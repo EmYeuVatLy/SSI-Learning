@@ -1,0 +1,34 @@
+<?php
+defined('MOODLE_INTERNAL') || die();
+function xmldb_local_ssi_upgrade($oldversion) {
+    global $DB;
+    if ($oldversion < 2026120801) {
+        $manager = $DB->get_manager();
+        $file = new xmldb_file(__DIR__.'/install.xml');
+        $file->loadXMLStructure();
+        $table = $file->getStructure()->getTable('local_ssi_daily');
+        if (!$manager->table_exists($table)) { $manager->create_table($table); }
+        // Preserve every original session. Aggregate a separate daily view for the new policy.
+        require_once(__DIR__.'/../locallib.php');
+        $days = [];
+        foreach ($DB->get_records('local_ssi_clock', null, 'timein ASC') as $old) {
+            $date = local_ssi_workdate($old->timein);
+            $key = $old->userid.':'.$date;
+            if (!isset($days[$key])) {
+                $shift = local_ssi_shift($old->timein);
+                $days[$key] = (object)['userid'=>$old->userid,'workdate'=>$date,'timein'=>$old->timein,
+                    'timeout'=>$old->timeout,'shiftstart'=>$shift->start,'shiftend'=>$shift->end,
+                    'latefrom'=>$shift->latefrom,'legacy'=>1];
+            } else {
+                $days[$key]->timeout = $old->timeout ? max($days[$key]->timeout, $old->timeout) : 0;
+            }
+        }
+        foreach ($days as $day) {
+            if (!$DB->record_exists('local_ssi_daily', ['userid'=>$day->userid,'workdate'=>$day->workdate])) {
+                $DB->insert_record('local_ssi_daily', $day);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026120801, 'local', 'ssi');
+    }
+    return true;
+}

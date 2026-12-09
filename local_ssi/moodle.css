@@ -1,0 +1,87 @@
+/* Be Vietnam Pro — self-hosted, SIL Open Font License (assets/fonts/OFL.txt). */
+@font-face{font-family:"Be Vietnam Pro";font-style:normal;font-weight:400;font-display:swap;src:url("/local/ssi/assets/fonts/BeVietnamPro-Regular.ttf") format("truetype")}
+@font-face{font-family:"Be Vietnam Pro";font-style:normal;font-weight:500;font-display:swap;src:url("/local/ssi/assets/fonts/BeVietnamPro-Medium.ttf") format("truetype")}
+@font-face{font-family:"Be Vietnam Pro";font-style:normal;font-weight:600;font-display:swap;src:url("/local/ssi/assets/fonts/BeVietnamPro-SemiBold.ttf") format("truetype")}
+@font-face{font-family:"Be Vietnam Pro";font-style:normal;font-weight:700;font-display:swap;src:url("/local/ssi/assets/fonts/BeVietnamPro-Bold.ttf") format("truetype")}
+/* Shared SSI skin for Moodle activities and sign in. */
+body:not(#page-local-ssi-index){font-family:"Be Vietnam Pro",sans-serif;background:#f6f7fb;color:#283244;-webkit-font-smoothing:antialiased}
+body:not(#page-local-ssi-index) h1,body:not(#page-local-ssi-index) h2,body:not(#page-local-ssi-index) h3{font-family:inherit;letter-spacing:-.025em;font-weight:650;color:#293346}
+body:not(#page-local-ssi-index) #header{background:#fff!important;border-bottom:1px solid #e9ecf2;box-shadow:none!important;min-height:54px}
+body:not(#page-local-ssi-index) #header .usermenu a,body:not(#page-local-ssi-index) #header .nav-link,body:not(#page-local-ssi-index) #header .icon{color:#626d80!important}
+body:not(#page-local-ssi-index) .header-main{background:white;border-bottom:1px solid #e9ecf2;padding:7px 22px!important;box-shadow:none}
+body:not(#page-local-ssi-index) .header-main .logo img{height:42px!important;width:42px!important;max-height:42px!important;border-radius:8px}
+body:not(#page-local-ssi-index) .header-main .navbar{padding:6px 0!important;min-height:58px}
+body:not(#page-local-ssi-index) .header-main .nav-link{font-size:14px!important;font-weight:500}
+body:not(#page-local-ssi-index) #page-header{margin-bottom:25px}
+body:not(#page-local-ssi-index) #page-header h1{font-size:29px;line-height:1.3}
+body:not(#page-local-ssi-index) #region-main{border-radius:14px;border:1px solid #e7eaf1;padding:25px!important;background:#fff;box-shadow:0 4px 22px #21304b04}
+body:not(#page-local-ssi-index) .course-section{border:1px solid #e9ecf2!important;border-radius:12px;margin-bottom:17px!important;padding:18px!important;background:white;transition:border-color .2s}
+body:not(#page-local-ssi-index) .course-section:hover{border-color:#d5dce7!important}
+body:not(#page-local-ssi-index) .activity-item{border-radius:10px!important;border-color:#edf0f5!important;padding:17px!important;transition:box-shadow .2s,transform .2s}
+body:not(#page-local-ssi-index) .activity-item:hover{box-shadow:0 5px 18px #2939520b;transform:translateY(-1px)}
+body:not(#page-local-ssi-index) .activityname a{font-size:15px;font-weight:550}
+body:not(#page-local-ssi-index) .btn{border-radius:8px!important;font-family:inherit;font-size:14px;transition:background .18s,box-shadow .18s,transform .18s}
+body:not(#page-local-ssi-index) .btn-primary{background:#d82038!important;border-color:#d82038!important;color:white!important;box-shadow:0 5px 12px -8px #ac142a}
+body:not(#page-local-ssi-index) .btn-primary:hover{background:#bd182e!important;transform:translateY(-1px)}
+body:not(#page-local-ssi-index) .form-control{border-radius:8px;border-color:#e0e5ed;min-height:42px;box-shadow:none}
+body:not(#page-local-ssi-index) .form-control:focus{border-color:#dd7585;box-shadow:0 0 0 3px #e11e3510}
+body:not(#page-local-ssi-index) .nav-tabs .nav-link{border-radius:7px 7px 0 0;font-size:14px}
+body:not(#page-local-ssi-index) .generaltable th{background:#f9fafc;font-size:13px;color:#7e899b;font-weight:550}
+body:not(#page-local-ssi-index) .generaltable td{font-size:14px;padding:14px;border-color:#edf0f5}
+body:not(#page-local-ssi-index) #page-footer .footer-bottom{background:#f6f7fb!important;color:#9ba4b3!important;padding:20px!important;font-size:11px;border-top:1px solid #e9ecf2}
+body#page-login-index{background:#f3f5f9!important;padding-top:0!important}
+#page-login-index #header,#page-login-index .header-main,#page-login-index #page-footer{display:none!important}
+#page-login-index #page{padding:0!important;margin:0!important;min-height:100vh}
+#page-login-index .login-container{border:0!important;box-shadow:none!important;background:transparent}
+#page-login-index .login-layout{min-height:100vh}
+#page-login-index .login-layout-left{background-position:80% center!important;position:relative;background-color:#9c1630!important}
+#page-login-index .login-layout-left:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#8d102beb,#c72844b8);pointer-events:none}
+#page-login-index .login-layout-left-content{position:relative;z-index:1;background:transparent!important;box-shadow:none!important;border-radius:0;padding:40px!important;max-width:520px!important}
+#page-login-index .login-layout-left-content:before{content:"SSI Training";display:block;color:white;font-size:38px;font-weight:700;letter-spacing:-.04em;margin-bottom:40px}
+#page-login-index .login-layout-left-content h2{font-size:29px;color:#fff!important;line-height:1.3;margin-bottom:20px}
+#page-login-index .login-layout-left-content p{color:#f2c7d0!important;font-size:16px;line-height:1.9}
+#page-login-index .login-layout-right{background:#fff!important}
+#page-login-index .loginform{max-width:410px;margin:auto}
+#page-login-index .loginform h1{font-size:30px;color:#273248;margin-bottom:12px}
+#page-login-index .loginform .form-control{background:#fafbfd;border:1px solid #e1e6ee;height:50px!important;border-radius:9px!important;font-size:15px}
+#page-login-index #loginbtn{height:48px;border-radius:9px!important}
+@media(max-width:767px){body:not(#page-local-ssi-index) .header-main{padding:4px 12px!important}body:not(#page-local-ssi-index) #region-main{padding:16px!important}body:not(#page-local-ssi-index) #page-header h1{font-size:23px}body:not(#page-local-ssi-index) .course-section{padding:12px!important}#page-login-index .login-layout-left-content{padding:25px!important}#page-login-index .login-layout-left-content:before{font-size:30px;margin-bottom:20px}}
+@media(prefers-reduced-motion:reduce){body:not(#page-local-ssi-index) *{transition:none!important;animation:none!important}}
+#page-login-index #username{width:100%!important;max-width:none!important}#page-login-index #password{width:100%!important;max-width:none!important;flex:1 1 auto}#page-login-index .login-input-wrapper,#page-login-index .toggle-sensitive-wrapper{width:100%!important;display:flex}#page-login-index .loginform:before{content:"SSI Training";display:block;padding:9px 0 9px 52px;background:url(/local/ssi/assets/ssi-official-logo.png) no-repeat left center;background-size:38px;color:#c6223a;font-size:19px;font-weight:700;margin-bottom:28px}#page-login-index .loginform .d-lg-none.small{display:none!important}
+
+/* Shared reading hierarchy across course pages, forms and sign in. */
+body:not(#page-local-ssi-index){font-family:"Be Vietnam Pro",sans-serif!important;font-size:15px;line-height:1.75;color:#273244}
+body:not(#page-local-ssi-index) h1,body:not(#page-local-ssi-index) h2,body:not(#page-local-ssi-index) h3,body:not(#page-local-ssi-index) h4,body:not(#page-local-ssi-index) h5,body:not(#page-local-ssi-index) h6,body:not(#page-local-ssi-index) input,body:not(#page-local-ssi-index) button,body:not(#page-local-ssi-index) select,body:not(#page-local-ssi-index) textarea,body:not(#page-local-ssi-index) .navbar,body:not(#page-local-ssi-index) .nav-link,body:not(#page-local-ssi-index) .btn,body:not(#page-local-ssi-index) .dropdown-menu,body:not(#page-local-ssi-index) #page-footer{font-family:"Be Vietnam Pro",sans-serif!important}
+body:not(#page-local-ssi-index) h1,body:not(#page-local-ssi-index) h2,body:not(#page-local-ssi-index) h3{font-weight:600;letter-spacing:-.025em;line-height:1.5}
+body:not(#page-local-ssi-index) .activityname a{font-size:16px;line-height:1.7;font-weight:500}
+body:not(#page-local-ssi-index) .course-section{border-color:#dce3ed!important;margin-bottom:24px!important;padding:22px!important}
+body:not(#page-local-ssi-index) .activity-item{padding:20px!important;border-color:#dfe5ed!important;box-shadow:none!important;transform:none!important}
+body:not(#page-local-ssi-index) .generaltable th{font-size:14px;font-weight:500;color:#4c5c72;background:#f1f4f8}
+body:not(#page-local-ssi-index) .generaltable td{font-size:15px;line-height:1.8;color:#35445b;padding:17px;border-color:#dfe5ed}
+body:not(#page-local-ssi-index) label{font-size:14px;color:#43536a;font-weight:500}
+body:not(#page-local-ssi-index) .form-control{font-family:"Be Vietnam Pro",sans-serif;font-size:15px;border-color:#c6d0de;min-height:46px;color:#263448}
+body:not(#page-local-ssi-index) .form-control::placeholder{color:#69788e}
+body:not(#page-local-ssi-index) .btn{font-size:14px;font-weight:500;min-height:42px}
+body:not(#page-local-ssi-index) .nav-tabs .nav-link{font-size:15px;padding:14px 20px}
+body:not(#page-local-ssi-index) .text-muted{color:#647287!important}
+#page-login-index .loginform h1{font-size:29px;font-weight:600;line-height:1.5}
+#page-login-index .loginform .form-control{font-size:16px}
+#page-login-index .login-layout-left-content p{color:#fff0f3!important;line-height:1.9}
+#page-login-index .loginform:before{font-family:"Be Vietnam Pro",sans-serif;font-weight:600}
+@media(max-width:767px){body:not(#page-local-ssi-index) .course-section{padding:15px!important}body:not(#page-local-ssi-index) .activity-item{padding:16px!important}}
+
+/* Keep quiz prose and choices at one readable size, independent of editor markup. */
+.que .qtext,.que .qtext p,.que .qtext span,.que .answer,.que .answer p,.que .answer label,.que .answer span{font-family:"Be Vietnam Pro",sans-serif!important;font-size:16px!important;line-height:1.85!important;letter-spacing:normal!important;word-spacing:normal!important;text-align:left!important}
+.que .formulation{background:#fff!important;border:1px solid #d8e0eb;border-radius:12px;padding:24px!important;color:#28364a!important}.que .qtext{margin-bottom:20px}.que .answer>div{padding:10px 12px;margin:8px 0;border:1px solid #e3e8f0;border-radius:9px;background:#fafbfd}.que .answer input{margin-right:9px}.que .info{background:#f3f5f9!important;border-color:#dfe5ef!important;border-radius:10px}.que .info h3{font-size:16px!important}
+body:not(#page-local-ssi-index) #header .nav-link,body:not(#page-local-ssi-index) #header .icon,body:not(#page-local-ssi-index) #header .usermenu a{color:#33445c!important}body:not(#page-local-ssi-index) #header .popover-region-toggle{min-width:42px;min-height:42px;display:flex;align-items:center;justify-content:center;border-radius:9px}body:not(#page-local-ssi-index) #header .popover-region-toggle:hover{background:#edf1f7}body:not(#page-local-ssi-index) #header .icon{font-size:19px!important;opacity:1!important}
+body.moodle-based-header #header{min-height:66px;padding:0 20px!important;background:#fff!important}.moodle-based-header #header .navbar-brand{font-family:"Be Vietnam Pro",sans-serif!important;color:#b21b34!important;font-size:18px!important;font-weight:600;display:flex;align-items:center;gap:10px}.moodle-based-header #header .navbar-brand img{max-height:40px!important;width:40px!important;height:40px!important}.moodle-based-header #header .navbar-brand.has-logo:after{content:"Training";color:#b21b34;font-size:18px;font-weight:600}.moodle-based-header #page-header{margin-top:8px!important;margin-bottom:16px!important}.moodle-based-header #page.drawers{padding-top:18px!important}
+.mform fieldset{margin-bottom:18px}.mform .fitem{margin-bottom:16px!important}.mform .fitem .col-form-label{line-height:1.6}.mform .form-control{max-width:760px}.mform .form-description{font-size:13px;line-height:1.75;color:#596980}#page-course-edit #region-main{max-width:1150px;margin:auto}#page-course-edit .mform fieldset legend{border-bottom:1px solid #e2e7ef;padding-bottom:10px;margin-bottom:18px}#page-course-edit .mform fieldset legend a{font-size:18px;color:#273b55}
+@media(max-width:600px){.que .formulation{padding:16px!important}.que .qtext,.que .qtext p,.que .qtext span,.que .answer,.que .answer p,.que .answer label,.que .answer span{font-size:15px!important}body.moodle-based-header #header{padding:0 10px!important}.moodle-based-header #header .navbar-brand.has-logo:after{font-size:16px}}
+
+/* Native notification and message actions use stable SVGs instead of theme icon-font fallbacks. */
+#header .popover-region-toggle .fa-bell:before,#header .popover-region-toggle .fa-message:before{content:""!important;display:block;width:20px;height:20px;background:currentColor;mask-repeat:no-repeat;mask-position:center;mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center;-webkit-mask-size:contain}
+#header .popover-region-toggle .fa-bell:before{mask-image:url(/local/ssi/assets/icon-bell.svg);-webkit-mask-image:url(/local/ssi/assets/icon-bell.svg)}
+#header .popover-region-toggle .fa-message:before{mask-image:url(/local/ssi/assets/icon-message.svg);-webkit-mask-image:url(/local/ssi/assets/icon-message.svg)}
+
+/* Academi explicitly paints regular icons white; keep the replacement glyphs visible on white. */
+#header .popover-region-toggle .fa-bell:before,#header .popover-region-toggle .fa-message:before{color:#33445c!important;background-color:#33445c!important}

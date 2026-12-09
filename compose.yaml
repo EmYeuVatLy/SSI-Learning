@@ -1,0 +1,64 @@
+# Local pilot only. Not a production deployment.
+services:
+  db:
+    restart: unless-stopped
+    image: postgres:17
+    environment:
+      POSTGRES_DB: moodle
+      POSTGRES_USER: moodle
+      POSTGRES_PASSWORD: ${MOODLE_DB_PASSWORD:?Set MOODLE_DB_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moodle -d moodle"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  web:
+    restart: unless-stopped
+    image: moodlehq/moodle-php-apache:8.3
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APACHE_DOCUMENT_ROOT: /var/www/html/public
+      MOODLE_DB_PASSWORD: ${MOODLE_DB_PASSWORD:?Set MOODLE_DB_PASSWORD in .env}
+      MOODLE_DEMO_PASSWORD: ${MOODLE_DEMO_PASSWORD:?Set MOODLE_DEMO_PASSWORD in .env}
+      SSI_SAMPLE_LEARNER_EMAIL: ${SSI_SAMPLE_LEARNER_EMAIL:-}
+    ports:
+      - "127.0.0.1:8000:80"
+    volumes:
+      - moodle_code:/var/www/html
+      - moodle_data:/var/www/moodledata
+      - ./composer.phar:/tmp/composer.phar:ro
+      - ./assets:/opt/ssi-assets:ro
+      - ./bootstrap.php:/opt/ssi-bootstrap.php:ro
+      - ./seed_courses.php:/opt/ssi-seed-courses.php:ro
+      - ./seed_activities.php:/opt/ssi-seed-activities.php:ro
+      - ./php.ini:/usr/local/etc/php/conf.d/ssi.ini:ro
+  cron:
+    image: moodlehq/moodle-php-apache:8.3
+    restart: unless-stopped
+    user: www-data
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MOODLE_DB_PASSWORD: ${MOODLE_DB_PASSWORD:?Set MOODLE_DB_PASSWORD in .env}
+    entrypoint: /bin/sh
+    command: ["-c", "while true; do php /var/www/html/admin/cli/cron.php --keep-alive=0; sleep 60; done"]
+    volumes:
+      - moodle_code:/var/www/html
+      - moodle_data:/var/www/moodledata
+      - ./php.ini:/usr/local/etc/php/conf.d/ssi.ini:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "3"
+volumes:
+  moodle_code:
+    external: true
+    name: ssi_moodle_code
+  postgres_data:
+  moodle_data:
