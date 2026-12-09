@@ -1,4 +1,5 @@
 # Local pilot only. Not a production deployment.
+name: ssi-moodle-pilot
 services:
   db:
     restart: unless-stopped

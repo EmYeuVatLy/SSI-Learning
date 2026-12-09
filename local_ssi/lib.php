@@ -3,6 +3,7 @@ defined('MOODLE_INTERNAL') || die();
 function local_ssi_extend_navigation(global_navigation $navigation) {
     if (isloggedin() && !isguestuser()) {
         $navigation->add('SSI Training', new moodle_url('/local/ssi/'), navigation_node::TYPE_CUSTOM);
+        $navigation->add('Thực tập & học việc', new moodle_url('/local/ssi/portal.php'), navigation_node::TYPE_CUSTOM);
     }
 }
 function local_ssi_extend_navigation_course($navigation, $course, $context) {

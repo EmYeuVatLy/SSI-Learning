@@ -30,5 +30,17 @@ function xmldb_local_ssi_upgrade($oldversion) {
         }
         upgrade_plugin_savepoint(true, 2026120801, 'local', 'ssi');
     }
+    if ($oldversion < 2026120902) {
+        $file = new xmldb_file(__DIR__.'/install.xml');
+        $file->loadXMLStructure();
+        foreach ($file->getStructure()->getTables() as $table) {
+            if (!$DB->get_manager()->table_exists($table)) {
+                $DB->get_manager()->create_table($table);
+            }
+        }
+        require_once(__DIR__.'/install.php');
+        local_ssi_install_default_policy();
+        upgrade_plugin_savepoint(true, 2026120902, 'local', 'ssi');
+    }
     return true;
 }

@@ -1,5 +1,11 @@
 <?php
 $string['pluginname'] = 'SSI Training';
+$string['ssi:manageinternships'] = 'Manage internship cohorts';
+$string['ssi:mentorinternships'] = 'Review assigned internship learners';
+$string['messageprovider:internship'] = 'Internship journals, tasks and reminders';
+$string['internshipreminders'] = 'SSI internship reminders and calendar';
+$string['privacy:metadata:internship'] = 'Internship memberships, reports, evidence, mentoring and revision history.';
+$string['privacy:metadata:internshipfield'] = 'User-linked internship information, evidence, review or dated change history.';
 $string['ssi:viewreports'] = 'View branch time records';
 $string['ssi:clock'] = 'Record own check in and check out';
 $string['privacy:metadata:local_ssi_clock'] = 'Stores employee check in and check out timestamps.';

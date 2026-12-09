@@ -1,28 +1,294 @@
-<?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/ssi/db" VERSION="20261208" COMMENT="SSI employee time records">
-  <TABLES><TABLE NAME="local_ssi_clock" COMMENT="Employee recorded work sessions">
-    <FIELDS>
-      <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
-      <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
-      <FIELD NAME="timein" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
-      <FIELD NAME="timeout" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
-    </FIELDS>
-    <KEYS><KEY NAME="primary" TYPE="primary" FIELDS="id"/><KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/></KEYS>
-    <INDEXES><INDEX NAME="user-time" UNIQUE="false" FIELDS="userid,timein"/></INDEXES>
-  </TABLE>
-  <TABLE NAME="local_ssi_daily" COMMENT="One work record per employee and Vietnam calendar day; shift snapshots">
-    <FIELDS>
-      <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
-      <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
-      <FIELD NAME="workdate" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
-      <FIELD NAME="timein" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
-      <FIELD NAME="timeout" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
-      <FIELD NAME="shiftstart" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
-      <FIELD NAME="shiftend" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
-      <FIELD NAME="latefrom" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
-      <FIELD NAME="legacy" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
-    </FIELDS>
-    <KEYS><KEY NAME="primary" TYPE="primary" FIELDS="id"/><KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/></KEYS>
-    <INDEXES><INDEX NAME="user-day" UNIQUE="true" FIELDS="userid,workdate"/></INDEXES>
-  </TABLE></TABLES>
+<?xml version='1.0' encoding='UTF-8'?>
+<XMLDB PATH="local/ssi/db" VERSION="20261209" COMMENT="SSI employee time records">
+  <TABLES>
+    <TABLE NAME="local_ssi_clock" COMMENT="Employee recorded work sessions">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="timein" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="timeout" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id" />
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="user-time" UNIQUE="false" FIELDS="userid,timein" />
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ssi_daily" COMMENT="One work record per employee and Vietnam calendar day; shift snapshots">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="workdate" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="timein" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="timeout" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" />
+        <FIELD NAME="shiftstart" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="shiftend" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="latefrom" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="legacy" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id" />
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="user-day" UNIQUE="true" FIELDS="userid,workdate" />
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ssi_program" COMMENT="Immutable effective-dated training and KPI policy versions">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="code" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="80" />
+        <FIELD NAME="version" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="effective" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="10" />
+        <FIELD NAME="name" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="200" />
+        <FIELD NAME="config" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="timecreated" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="code-version" UNIQUE="true" FIELDS="code,version" />
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ssi_batch" COMMENT="Internship intake; separate from a Moodle course">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="code" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="80" />
+        <FIELD NAME="name" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="200" />
+        <FIELD NAME="programid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="trainingstart" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="10" />
+        <FIELD NAME="enddate" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="10" />
+        <FIELD NAME="status" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="20" />
+        <FIELD NAME="timecreated" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="programid" TYPE="foreign" FIELDS="programid" REFTABLE="local_ssi_program" REFFIELDS="id" />
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="code" UNIQUE="true" FIELDS="code" />
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ssi_member" COMMENT="Stable learner membership and three independent start dates">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="batchid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="userid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="internstart" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="10" />
+        <FIELD NAME="trainingstart" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="10" />
+        <FIELD NAME="roadmapstart" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="10" />
+        <FIELD NAME="enddate" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="10" />
+        <FIELD NAME="status" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="20" />
+        <FIELD NAME="timecreated" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id" />
+        <KEY NAME="batchid" TYPE="foreign" FIELDS="batchid" REFTABLE="local_ssi_batch" REFFIELDS="id" />
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="batch-user" UNIQUE="true" FIELDS="batchid,userid" />
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ssi_scope" COMMENT="Explicit mentor and aggregate manager assignment">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="batchid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="userid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="role" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="20" />
+        <FIELD NAME="timecreated" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id" />
+        <KEY NAME="batchid" TYPE="foreign" FIELDS="batchid" REFTABLE="local_ssi_batch" REFFIELDS="id" />
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="batch-user-role" UNIQUE="true" FIELDS="batchid,userid,role" />
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ssi_journal" COMMENT="One versioned weekly journal per membership and calendar period">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="memberid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="period" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="10" />
+        <FIELD NAME="weeknum" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="stagekey" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="40" />
+        <FIELD NAME="programid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="status" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="30" />
+        <FIELD NAME="revision" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="data" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="score" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="submitted" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="approved" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="timecreated" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="timemodified" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="memberid" TYPE="foreign" FIELDS="memberid" REFTABLE="local_ssi_member" REFFIELDS="id" />
+        <KEY NAME="programid" TYPE="foreign" FIELDS="programid" REFTABLE="local_ssi_program" REFFIELDS="id" />
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="member-period" UNIQUE="true" FIELDS="memberid,period" />
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ssi_check" COMMENT="Checklist evidence and mentor confirmation">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="memberid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="itemkey" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="80" />
+        <FIELD NAME="status" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="20" />
+        <FIELD NAME="evidence" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="confirmedby" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="timemodified" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="memberid" TYPE="foreign" FIELDS="memberid" REFTABLE="local_ssi_member" REFFIELDS="id" />
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="member-item" UNIQUE="true" FIELDS="memberid,itemkey" />
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ssi_meeting" COMMENT="Mentoring meeting; private notes are separately permission checked">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="memberid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="mentorid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="occurred" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="shared" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="private" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="timecreated" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="memberid" TYPE="foreign" FIELDS="memberid" REFTABLE="local_ssi_member" REFFIELDS="id" />
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="local_ssi_task" COMMENT="Assigned follow-up task and result">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="memberid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="ownerid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="title" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="255" />
+        <FIELD NAME="duedate" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="10" />
+        <FIELD NAME="status" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="20" />
+        <FIELD NAME="evidence" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="createdby" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="timecreated" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="timemodified" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="memberid" TYPE="foreign" FIELDS="memberid" REFTABLE="local_ssi_member" REFFIELDS="id" />
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="local_ssi_baseline" COMMENT="Dated raw baseline with provenance; excluded from journal totals">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="memberid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="asof" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="10" />
+        <FIELD NAME="source" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="255" />
+        <FIELD NAME="raw" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="normalized" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="timecreated" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="memberid" TYPE="foreign" FIELDS="memberid" REFTABLE="local_ssi_member" REFFIELDS="id" />
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="local_ssi_attend" COMMENT="Training session confirmation or linked makeup; not a clock record">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="memberid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="sessionkey" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="80" />
+        <FIELD NAME="status" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="20" />
+        <FIELD NAME="makeupfor" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="80" />
+        <FIELD NAME="evidence" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="confirmedby" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="occurred" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="10" />
+        <FIELD NAME="timemodified" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="memberid" TYPE="foreign" FIELDS="memberid" REFTABLE="local_ssi_member" REFFIELDS="id" />
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="member-session" UNIQUE="true" FIELDS="memberid,sessionkey" />
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ssi_correction" COMMENT="Clock correction request retaining original record and decision">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="userid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="dailyid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="proposedin" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="proposedout" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="reason" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="status" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="20" />
+        <FIELD NAME="reviewerid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="response" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="timecreated" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="timemodified" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id" />
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="local_ssi_audit" COMMENT="Append-only application revisions and historical snapshots">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="batchid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="memberid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="actorid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="entity" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="30" />
+        <FIELD NAME="entityid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="action" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="40" />
+        <FIELD NAME="payload" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="timecreated" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="memberid" TYPE="foreign" FIELDS="memberid" REFTABLE="local_ssi_member" REFFIELDS="id" />
+        <KEY NAME="batchid" TYPE="foreign" FIELDS="batchid" REFTABLE="local_ssi_batch" REFFIELDS="id" />
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="local_ssi_notice" COMMENT="Idempotent notification delivery ledger">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="eventkey" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="160" />
+        <FIELD NAME="userid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="timecreated" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id" />
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="event-user" UNIQUE="true" FIELDS="eventkey,userid" />
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ssi_case" COMMENT="Support observation or explicitly verified incident; no automated HR decision">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="memberid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="status" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="20" />
+        <FIELD NAME="reason" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="evidence" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="verifiedby" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="timecreated" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="timemodified" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="memberid" TYPE="foreign" FIELDS="memberid" REFTABLE="local_ssi_member" REFFIELDS="id" />
+      </KEYS>
+    </TABLE>
+  </TABLES>
 </XMLDB>
