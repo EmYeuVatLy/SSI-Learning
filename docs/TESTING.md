@@ -70,3 +70,9 @@ Kết quả ngày 09/12/2026: 275 assertions chức năng đã qua (107 nền/c�
 Đây là lượt đo cuối sau khi đã dừng công việc phục hồi nặng; các lượt trước có độ trễ cao hơn. Máy Intel i5-12450HX, 23,7 GiB RAM, Docker được cấp 12 CPU và 11,54 GiB RAM. Xem JSON kết quả có cấu hình/phạm vi tại `VERIFICATION-2026-12-09.json`. Sau đo tải, giữ 3 learner giả và 3 vai trò hỗ trợ để xem UI; không giữ 100 account đang hoạt động.
 
 Không còn lỗi chặn sử dụng/sai quyền/sai dữ liệu trong luồng đã thống nhất; chốt quy tắc PENDING; các vai trò dùng thử; khớp dashboard/chi tiết/CSV; dữ liệu tồn tại qua recreate/restart; full restore có kết quả pass; tải được đo và thống nhất mức chấp nhận. Chỉ sau đó mới quyết định phương án máy chủ.
+
+## Ảnh giao diện bàn giao ngày 10/12/2026
+
+Ảnh chụp browser thực, chỉ hiển thị hồ sơ giả: [quản trị đợt](screenshots/admin-pilot.jpg), [hồ sơ desktop](screenshots/profile-desktop.jpg), [hồ sơ mobile](screenshots/profile-mobile.jpg). Ảnh hồ sơ được chụp bằng quyền quản trị để minh họa bố cục; hành trình và quyền riêng của người học đã kiểm tra bằng HTTP và browser ở vòng trước. Đây là ảnh chụp thủ công, không phải bộ visual regression tự động.
+
+Sau khi sửa nhãn thẻ khóa học để dùng tiêu chí completion của Moodle, đã chạy lại đủ 107 kiểm tra hồi quy nền, công và HTTP; tất cả đạt.

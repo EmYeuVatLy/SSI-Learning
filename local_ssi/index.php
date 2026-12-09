@@ -35,13 +35,14 @@ if ($q !== '') { $courses = array_filter($courses, fn($c) => core_text::strpos(c
 $open = $DB->get_record('local_ssi_daily', ['userid' => $USER->id, 'timeout' => 0]);
 $today = $DB->get_record('local_ssi_daily', ['userid'=>$USER->id,'workdate'=>local_ssi_workdate(time())]);
 $unread = $DB->count_records_select('notifications', 'useridto=:uid AND timeread IS NULL', ['uid'=>$USER->id]);
-$progressmap=[]; $completed=0; $totalprogress=0; $activities=[];
+$progressmap=[]; $completionmap=[]; $completed=0; $totalprogress=0; $activities=[];
 foreach($allcourses as $course) {
     $p=\core_completion\progress::get_course_progress_percentage($course,$USER->id);
     $progressmap[$course->id]=$p===null?null:(int)round($p);
     $totalprogress+=$p??0;
     $completion=new completion_info($course);
-    if ($completion->is_enabled() && $completion->is_course_complete($USER->id)) { $completed++; }
+    $completionmap[$course->id]=$completion->is_enabled() && $completion->is_course_complete($USER->id);
+    if ($completionmap[$course->id]) { $completed++; }
     if($view==='home') {
         foreach(get_fast_modinfo($course,$USER->id)->get_cms() as $cm) {
             if($cm->uservisible && in_array($cm->modname,['assign','quiz'],true)) {
@@ -79,8 +80,8 @@ if ($view === 'home' || $view === 'courses') {
         if(str_contains(core_text::strtolower($c->fullname),'an toàn')) { $art='security'; }
         if(str_contains(core_text::strtolower($c->fullname),'thị trường')) { $art='market'; }
         $cover = local_ssi_course_cover($c) ?? new moodle_url('/local/ssi/assets/course-'.$art.'.svg');
-        echo '<article class="ssi-card"><a class="ssi-course-art art-'.$art.'" href="'.new moodle_url('/course/view.php',['id'=>$c->id]).'" aria-label="'.s($c->fullname).'"><img src="'.$cover.'" alt=""><span class="ssi-art-brand">SSI <small>TRAINING</small></span></a><div class="ssi-card-body"><div class="ssi-card-meta"><span class="ssi-tag">Đào tạo nội bộ</span><span class="ssi-course-state">'.($progress>=100?'Hoàn thành':($progress>0?'Đang học':'Chưa bắt đầu')).'</span></div><h3>'.s($c->fullname).'</h3>';
-        if ($progress !== null) { echo '<label>Tiến độ: '.$progress.'%<progress max="100" value="'.$progress.'">'.$progress.'%</progress></label>'; }
+        echo '<article class="ssi-card"><a class="ssi-course-art art-'.$art.'" href="'.new moodle_url('/course/view.php',['id'=>$c->id]).'" aria-label="'.s($c->fullname).'"><img src="'.$cover.'" alt=""><span class="ssi-art-brand">SSI <small>TRAINING</small></span></a><div class="ssi-card-body"><div class="ssi-card-meta"><span class="ssi-tag">Đào tạo nội bộ</span><span class="ssi-course-state">'.($completionmap[$c->id]?'Đã hoàn thành khóa':($progress===null?'Chưa bật theo dõi':($progress>=100?'Hoàn tất hoạt động':($progress>0?'Đang học':'Chưa bắt đầu')))).'</span></div><h3>'.s($c->fullname).'</h3>';
+        if ($progress !== null) { echo '<label>Tiến độ hoạt động: '.$progress.'%<progress max="100" value="'.$progress.'">'.$progress.'%</progress></label>'; }
         echo '<div class="ssi-card-footer">'.local_ssi_icon('book').'<span>Học theo chủ đề</span>'.html_writer::link(new moodle_url('/course/view.php',['id'=>$c->id]),$progress>0?'Tiếp tục học':'Vào học', ['class'=>'ssi-course-link']).'</div></div></article>';
     }
     if (!$courses) { echo '<p>Chưa có khóa học phù hợp. HR sẽ gán khóa học vào tài khoản của bạn.</p>'; }

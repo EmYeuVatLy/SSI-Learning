@@ -80,5 +80,17 @@
     "learners": 3,
     "support_roles": 3,
     "description": "Clearly labelled fictional showcase; 100-account load fixtures cleaned"
-  }
+  },
+  "final_handoff_date": "2026-12-10",
+  "latest_backup_archive_checked": "20261209-235504",
+  "completion_label_regression": {
+    "assertions": 107,
+    "passed": true,
+    "note": "Course card completion uses Moodle course criteria; 100% activity progress has a distinct label"
+  },
+  "ui_evidence": [
+    "docs/screenshots/admin-pilot.jpg",
+    "docs/screenshots/profile-desktop.jpg",
+    "docs/screenshots/profile-mobile.jpg"
+  ]
 }
