@@ -3,7 +3,7 @@ name: ssi-moodle-pilot
 services:
   db:
     restart: unless-stopped
-    image: postgres:17
+    image: postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
     environment:
       POSTGRES_DB: moodle
       POSTGRES_USER: moodle
@@ -17,7 +17,7 @@ services:
       retries: 20
   web:
     restart: unless-stopped
-    image: moodlehq/moodle-php-apache:8.3
+    image: moodlehq/moodle-php-apache@sha256:514011c7f2cf58feb8f6bb8cbaabaaac74c52548b87e37202eadd167e5febc8f
     depends_on:
       db:
         condition: service_healthy
@@ -38,7 +38,7 @@ services:
       - ./seed_activities.php:/opt/ssi-seed-activities.php:ro
       - ./php.ini:/usr/local/etc/php/conf.d/ssi.ini:ro
   cron:
-    image: moodlehq/moodle-php-apache:8.3
+    image: moodlehq/moodle-php-apache@sha256:514011c7f2cf58feb8f6bb8cbaabaaac74c52548b87e37202eadd167e5febc8f
     restart: unless-stopped
     user: www-data
     depends_on:

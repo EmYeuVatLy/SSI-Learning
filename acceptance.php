@@ -1,5 +1,6 @@
 <?php
-// Run only against the local pilot; uses the named fictitious demo employee.
+// Local pilot only. Use the fictitious demo employee and roll back all database writes,
+// so repeated runs do not consume its quiz attempts or overwrite its visible grades.
 define('CLI_SCRIPT', true);
 require('/var/www/html/config.php');
 require_once($CFG->dirroot.'/mod/assign/locallib.php');
@@ -10,6 +11,9 @@ function check_ssi($condition,$message) {
     if(!$condition) { throw new RuntimeException('FAIL: '.$message); }
     echo 'PASS: '.$message."\n";
 }
+class ssi_acceptance_rollback extends Exception {}
+$transaction=$DB->start_delegated_transaction();
+try {
 $student=$DB->get_record('user',['username'=>'ssidemoemployee','email'=>'ssi-demo-employee@example.invalid'],'*',MUST_EXIST);
 $course=$DB->get_record('course',['idnumber'=>'ssi-onboarding-demo'],'*',MUST_EXIST);
 \core\session\manager::set_user($student);
@@ -80,3 +84,10 @@ $structure->save_log([(object)['studentid'=>$student->id,'sessionid'=>$session->
     'statusset'=>$status->id,'remarks'=>'Local acceptance test','timetaken'=>time(),'takenby'=>get_admin()->id]]);
 check_ssi($DB->record_exists('attendance_log',['studentid'=>$student->id,'sessionid'=>$session->id,'statusid'=>$status->id]),'Attendance status persists');
 echo "ALL ACCEPTANCE CHECKS PASSED\n";
+$transaction->rollback(new ssi_acceptance_rollback());
+} catch(ssi_acceptance_rollback $e) {
+    echo "Demo database state restored after acceptance checks.\n";
+} catch(Throwable $e) {
+    if(!$transaction->is_disposed()) { $transaction->rollback($e); }
+    throw $e;
+}

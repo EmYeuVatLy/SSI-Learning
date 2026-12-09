@@ -1,0 +1,11 @@
+{
+  "captured": "2026-12-09",
+  "moodle_php_image": "moodlehq/moodle-php-apache@sha256:514011c7f2cf58feb8f6bb8cbaabaaac74c52548b87e37202eadd167e5febc8f",
+  "postgres_image": "postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+  "moodle": "5.3.1+ (Build: 20261203)",
+  "php": "8.3.37",
+  "postgres": "17.12",
+  "academi_version": 2026101704,
+  "attendance_version": 2026111201,
+  "local_ssi_version": 2026120902
+}

@@ -1,5 +1,21 @@
 # SSI Learning — SSI Training
 
+## Phân hệ thực tập và học việc — 09/12/2026
+
+Đã bổ sung frontend, backend và schema cho đợt thực tập, phân công mentor/quản lý, chương trình có phiên bản, lộ trình, nhật ký tuần, KPI, checklist, học bù, kèm cặp, hiện trạng có nguồn, lịch sử theo ngày và đề nghị điều chỉnh công. Mở **Thực tập & học việc** trên menu hoặc `http://localhost:8000/local/ssi/portal.php`.
+
+| Tài liệu / công cụ | Nội dung |
+|---|---|
+| [Hướng dẫn sử dụng](docs/INTERNSHIP-USER-GUIDE.md) | Luồng người học, mentor, quản trị và các quy tắc đang chờ chốt |
+| [Theo dõi S01–S26](docs/ACCEPTANCE.md) | Phạm vi đã làm, bằng chứng và điều kiện nghiệm thu còn lại |
+| [Ánh xạ 14 sheet](docs/REFERENCE-MAP.md) | Những nội dung kế thừa và điều chỉnh so với workbook |
+| [Kiểm thử & phục hồi](docs/TESTING.md) | Tái lập kiểm tra, dữ liệu giả, tải và môi trường phục hồi riêng |
+| [Kết quả kiểm chứng](docs/VERIFICATION-2026-12-09.json) | 275 assertions chức năng, đo tải và bằng chứng full restore |
+| `Run-SSIInternshipTests.ps1` | Kiểm tra nghiệp vụ, Moodle assessment, HTTP và tải bằng tài khoản giả |
+| `Restore-SSILearningTest.ps1` | Kiểm chứng full backup bằng instance riêng, không ghi đè site đang dùng |
+
+Đây vẫn là bản thử nghiệm cục bộ. Chương trình/định mức là cấu hình tham chiếu cần chủ nhiệm xác nhận; Google OAuth và SMTP chưa cấu hình. Các phần “đã kiểm tra” ngày 08/12 bên dưới là lịch sử kiểm thử của bản cũ, không thay cho tracker hiện tại.
+
 Mã nguồn giao diện SSI, plugin Moodle `local_ssi`, cấu hình Docker và các script vận hành/kiểm thử. Repo này không chứa database, bài nộp, lịch sử chấm công, mật khẩu hay mã nguồn thư viện Moodle được tải về trên máy phát triển.
 
 ```powershell
