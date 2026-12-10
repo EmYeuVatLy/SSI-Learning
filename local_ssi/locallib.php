@@ -151,9 +151,13 @@ function local_ssi_report_dates(): array {
     }
     return [$from,$to];
 }
-function local_ssi_work_records(string $from, string $to): array {
+function local_ssi_work_records(string $from, string $to, int $userid=0): array {
     global $DB;
+    if($userid<0){throw new invalid_parameter_exception('Tài khoản không hợp lệ.');}
+    $params=['fromdate'=>$from,'todate'=>$to];
+    $userwhere='';
+    if($userid){$userwhere=' AND t.userid=:userid';$params['userid']=$userid;}
     return $DB->get_records_sql('SELECT t.*,u.username,u.firstname,u.lastname,u.firstnamephonetic,u.lastnamephonetic,
         u.middlename,u.alternatename,u.email FROM {local_ssi_daily} t JOIN {user} u ON u.id=t.userid
-        WHERE t.workdate>=:fromdate AND t.workdate<=:todate ORDER BY t.workdate DESC,t.timein DESC', ['fromdate'=>$from,'todate'=>$to]);
+        WHERE t.workdate>=:fromdate AND t.workdate<=:todate'.$userwhere.' ORDER BY t.workdate DESC,t.timein DESC', $params);
 }

@@ -16,7 +16,7 @@ $PAGE->set_course($course);
 $PAGE->set_context($context);
 $PAGE->set_title('Dashboard đợt đào tạo · '.format_string($course->fullname));
 $PAGE->set_heading(format_string($course->fullname));
-$PAGE->requires->css('/local/ssi/feedback.css');
+$PAGE->requires->css('/local/ssi/feedback.css?v='.filemtime(__DIR__.'/feedback.css'));
 $people = local_ssi_course_people($course);
 $groupid = optional_param('group', 0, PARAM_INT);
 $groups = groups_get_all_groups($id);

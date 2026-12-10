@@ -19,3 +19,14 @@
 body#page-local-ssi-course #page.drawers{margin-left:0!important;margin-right:0!important}
 @media(max-width:900px){.ssi-report-heading{align-items:flex-start;flex-direction:column}.ssi-chart-grid{grid-template-columns:1fr}.ssi-brand{padding-left:0;padding-right:0}.ssi-brand img{width:46px;height:46px}}
 @media(max-width:600px){.ssi-brand>span{display:block!important;font-size:21px}.ssi-brand{gap:10px}.ssi-brand img{width:44px;height:44px}.ssi-shift-times{gap:8px}.ssi-shift-times>div{padding:12px 8px}.ssi-shift-times strong{font-size:23px}.ssi-shift-times span{font-size:12px}.ssi-report-card{padding:17px}.ssi-bar-row{grid-template-columns:122px minmax(30px,1fr) 25px;gap:8px}.ssi-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ssi-metrics article{padding:15px}.ssi-report-heading h2{font-size:22px}}
+
+.ssi-clock-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 24px;border-bottom:1px solid #dce3ed;padding-bottom:12px}
+.ssi-clock-tabs a{padding:10px 16px;border-radius:8px;color:#43536a;background:#fff;border:1px solid #dce3ed}
+.ssi-clock-tabs a.active{background:#fcebef;color:#ac1530;border-color:#e7bbc5;font-weight:600}
+.ssi-workforce-filter{align-items:flex-end;padding:20px;border:1px solid #dce3ed;border-radius:12px;background:white;margin-bottom:12px}
+.ssi-workforce-filter>div{min-width:150px;flex:1}.ssi-workforce-filter>div:has(select){flex:2;min-width:220px}
+.ssi-workforce-filter label{display:block;font-size:13px;margin-bottom:6px}.ssi-workforce-filter input,.ssi-workforce-filter select{width:100%}
+.ssi-workforce .ssi-empty{padding:24px;border:1px dashed #c7d2e1;border-radius:10px;color:#56667c;font-size:14px}
+.ssi-day-shortcuts{gap:8px}.ssi-day-shortcuts .btn{font-size:12px;min-height:36px}
+.ssi-card h3 a{color:inherit}.ssi-card h3 a:hover{color:#ba1832;text-decoration:underline}
+@media(max-width:600px){.ssi-workforce-filter{padding:15px}.ssi-workforce-filter>div,.ssi-workforce-filter>div:has(select){min-width:0;flex:1 1 100%}.ssi-clock-tabs a{font-size:13px;padding:9px 12px}}

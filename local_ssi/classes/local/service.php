@@ -107,6 +107,9 @@ final class service {
         $id=(int)($data['id']??0); $old=$id?self::batch($id,true):null;
         $code=self::text($data['code'],80); $name=self::text($data['name'],200);
         if (!preg_match('/^[A-Za-z0-9_-]{2,80}$/D',$code) || !$name) { throw new \invalid_parameter_exception('Mã đợt 2–80 ký tự ASCII, tên không được trống.'); }
+        if($DB->record_exists_select('local_ssi_batch','code=:code AND id<>:id',['code'=>$code,'id'=>$id])) {
+            throw new \invalid_parameter_exception('Mã đợt đã được sử dụng. Chọn mã khác hoặc mở đợt hiện có để chỉnh sửa.');
+        }
         $start=policy::date($data['trainingstart']); $end=policy::date($data['enddate']);
         if ($end<$start) { throw new \invalid_parameter_exception('Ngày kết thúc phải sau ngày bắt đầu.'); }
         self::program((int)$data['programid']);

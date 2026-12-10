@@ -1,5 +1,8 @@
 """HTTP regression suite using a separate fictitious employee and temporary course."""
 import concurrent.futures
+import csv
+import io
+from urllib.parse import urlencode
 import json
 import re
 import sys
@@ -62,10 +65,15 @@ anonymous = requests.get(BASE + '/local/ssi/', allow_redirects=False, timeout=30
 check(anonymous.status_code == 303 and 'login' in anonymous.headers.get('Location', ''), 'Anonymous visitor is redirected to sign in')
 student = login(fixture['username'], fixture['password'])
 other_session = login(fixture['username'], fixture['password'])
-for path in ('/local/ssi/?view=manage', '/local/ssi/schedule.php', '/local/ssi/workforce.php', '/local/ssi/report.php', '/local/ssi/clockdemo.php', f"/local/ssi/course.php?id={fixture['courseid']}"):
+for path in ('/local/ssi/?view=manage', '/local/ssi/schedule.php', '/local/ssi/workforce.php', '/local/ssi/?view=clock&scope=team', '/local/ssi/report.php', '/local/ssi/clockdemo.php', f"/local/ssi/course.php?id={fixture['courseid']}"):
     page = student.get(BASE + path, timeout=30)
     check('errorcode' in page.text or page.status_code == 403, 'Learner denied protected endpoint: ' + path)
 page = get(student, '/local/ssi/?view=courses')
+soup = BeautifulSoup(page.text, 'html.parser')
+check(soup.select_one('.ssi-card h3 a') is not None, 'Course title is an actionable native Moodle link')
+course_link = soup.select_one('.ssi-course-link')['href']
+opened = student.get(course_link, timeout=30)
+check('/course/view.php' in opened.url and 'errorcode' not in opened.text, 'Learner can enter assigned course from its actual card link')
 check('ssi-qa-cover.png' in page.text, 'Course card uses the uploaded native Moodle image')
 check('HỌC TẬP & PHÁT TRIỂN' not in page.text and '<span>Training</span>' in page.text, 'Brand is SSI Training without the old subtitle')
 page = get(student, '/local/ssi/?view=courses&q=zzzz-no-course')
@@ -145,6 +153,26 @@ saved_values = form_data(saved, 'form.mform')
 check(all(saved_values[key] == valid_schedule[key] for key in ('shiftstart','shiftend','latefrom')), 'Saved shift settings round-trip without changing the branch schedule')
 page = get(admin, '/local/ssi/workforce.php')
 check('ssiqa-http@example.invalid' in page.text and 'Bảng công theo ngày' in page.text, 'Admin workforce report reads the persisted HTTP check-in')
+filters={'from':fixture['clockdates'][1],'to':fixture['clockdates'][1],'userid':fixture['otheruserid']}
+path='/local/ssi/?view=clock&scope=team&'+urlencode(filters)
+page=get(admin,path)
+soup=BeautifulSoup(page.text,'html.parser'); rows=soup.select('.ssi-workforce table tbody tr')
+check(len(rows)==1 and 'ssiqa-http-other@example.invalid' in rows[0].get_text() and fixture['clockdates'][1] in rows[0].get_text(), 'Admin clock tab filters another person on the selected day')
+check(soup.select_one('select[name=userid] option[selected]')['value']==str(fixture['otheruserid']), 'Person filter remains selected after viewing attendance')
+export=soup.select_one('a[href*="report.php"]')['href']
+filtered=admin.get(export,timeout=30)
+csvrows=list(csv.reader(io.StringIO(filtered.content.decode('utf-8-sig'))))
+check(len(csvrows)==2 and csvrows[1][1]=='ssiqa-http-other' and csvrows[1][0]==fixture['clockdates'][1], 'CSV matches the exact day and person filters')
+filters['userid']=fixture['userid'];page=get(admin,'/local/ssi/workforce.php?'+urlencode(filters))
+check('Không có bản ghi theo bộ lọc này' in page.text, 'A person without a record on that day gets an explicit empty result')
+page=get(admin,'/local/ssi/?view=clock&scope=mine')
+check('Ca làm việc hôm nay' in page.text and '60 ngày ghi nhận' in page.text, 'Admin can switch back to personal clock records')
+page=get(admin,'/local/ssi/?view=manage')
+soup=BeautifulSoup(page.text,'html.parser')
+course=soup.find('a',string='Mở khóa học',href=lambda h:h and h.endswith('id='+str(fixture['courseid'])))
+check(course is not None, 'Admin course dashboard provides a direct open-course action')
+opened=admin.get(course['href'],timeout=30)
+check('/course/view.php' in opened.url and 'errorcode' not in opened.text, 'Admin can enter the course from its management action')
 page = get(admin, '/local/ssi/report.php')
 csv = page.content.decode('utf-8-sig')
 check('text/csv' in page.headers.get('Content-Type', '') and 'ssiqa-http' in csv and 'Ngưỡng trễ' in csv, 'CSV exports the new daily schedule and arrival fields')

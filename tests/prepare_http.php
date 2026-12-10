@@ -4,6 +4,13 @@ use local_ssi\local\{service as S,policy as P};
 \core\session\manager::set_user(get_admin());
 $path=$CFG->dataroot.'/temp/ssi-internship-fixture.json';
 if(($argv[1]??'')==='cleanup') {
+    foreach($DB->get_records('local_ssi_batch',['code'=>'SSI-QA-HTTP-FORM']) as $b){ssi_qa_cleanup([$b->id],[]);}
+    foreach($DB->get_records('local_ssi_program',['code'=>'SSI-QA-HTTP-FORM']) as $p){
+        if($DB->record_exists('local_ssi_batch',['programid'=>$p->id])){throw new RuntimeException('QA program is still referenced; preserve it for review.');}
+        $DB->delete_records('local_ssi_audit',['entity'=>'program','entityid'=>$p->id]);
+        $DB->delete_records('local_ssi_program',['id'=>$p->id]);
+    }
+
     if(is_file($path)) { $f=json_decode(file_get_contents($path),true); ssi_qa_cleanup($f['batches'],array_column($f['users'],'id')); unlink($path); }
     else {
         // Recovery after container recreation: only these two reserved QA intakes and exact fake usernames.
@@ -19,7 +26,11 @@ if(($argv[1]??'')==='cleanup') {
 if(is_file($path)) { throw new RuntimeException('Fixture already exists. Reuse or explicitly clean it first.'); }
 $count=max(3,min(100,(int)($argv[1]??100))); $password='QA-'.bin2hex(random_bytes(16)).'!';
 $p=S::program(); $start=P::today(time()-10*DAYSECS); $end=P::today(time()+90*DAYSECS);
-$f=['password'=>$password,'users'=>[],'batches'=>[],'members'=>[]];
+$testprogram=clone $p; unset($testprogram->id);
+$testprogram->code='SSI-QA-HTTP-FORM'; $testprogram->version=1; $testprogram->name='DỮ LIỆU GIẢ • Form policy';
+$testprogram->timecreated=time(); $testprogram->effective='2026-01-01';
+$formprogramid=$DB->insert_record('local_ssi_program',$testprogram);
+$f=['password'=>$password,'users'=>[],'batches'=>[],'members'=>[],'formprogramid'=>$formprogramid];
 try {
     foreach(['A','B'] as $letter) { $f['batches'][]=S::save_batch(['code'=>'SSI-QA-PILOT-'.$letter,'name'=>'DỮ LIỆU GIẢ • Đợt thử '.$letter,'programid'=>$p->id,'trainingstart'=>$start,'enddate'=>$end,'status'=>'active']); }
     for($i=1;$i<=$count+3;$i++) {

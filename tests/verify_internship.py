@@ -5,6 +5,8 @@ import re
 import statistics
 import sys
 import time
+from datetime import date, timedelta
+from urllib.parse import urljoin, urlparse, parse_qs
 from pathlib import Path
 
 import requests
@@ -61,7 +63,8 @@ def post_form(s, path, values):
     data = form_values(page)
     data.update(values)
     data['submitbutton'] = 'Lưu thay đổi'
-    r = s.post(BASE + path, data=data, timeout=60)
+    action = BeautifulSoup(page.text, 'html.parser').select_one('form.mform')['action']
+    r = s.post(urljoin(page.url, action), data=data, timeout=60)
     check(r.status_code == 200 and 'errorcode' not in r.text, 'POST completes ' + path)
     return r
 
@@ -107,7 +110,7 @@ path = f'/local/ssi/portal.php?mid={mid}&form=check&tab=checklist&item=task1'
 page = get(student, path)
 data = form_values(page)
 data.update({'sesskey': 'forged', 'evidence': 'CSRF-MUST-NOT-PERSIST', 'operation': 'submit', 'submitbutton': 'Lưu'})
-student.post(BASE + path, data=data, timeout=30)
+student.post(urljoin(page.url, BeautifulSoup(page.text, 'html.parser').select_one('form.mform')['action']), data=data, timeout=30)
 check('CSRF-MUST-NOT-PERSIST' not in get(student, f'/local/ssi/portal.php?mid={mid}&tab=checklist').text, 'Forged CSRF cannot save checklist')
 payload = '<script>alert("qa")</script> minh chứng QA'
 r = post_form(student, path, {'evidence': payload, 'operation': 'submit'})
@@ -121,9 +124,9 @@ page = get(student, path)
 data = form_values(page)
 data.update({'metric_video': '0', 'metric_followers': '0', 'summary': 'HTTP-QA báo cáo không phát sinh', 'evidence': 'Dữ liệu giả', 'operation': 'submit', 'submitbutton': 'Lưu'})
 stale = dict(data)
-r = student.post(BASE + path, data=data, timeout=30)
+r = student.post(urljoin(page.url, BeautifulSoup(page.text, 'html.parser').select_one('form.mform')['action']), data=data, timeout=30)
 check('Chờ duyệt' in r.text, 'Zero video journal submits via real Moodle form')
-r = student.post(BASE + path, data=stale, timeout=30)
+r = student.post(urljoin(page.url, BeautifulSoup(page.text, 'html.parser').select_one('form.mform')['action']), data=stale, timeout=30)
 check('errorcode' not in r.text, 'HTTP duplicate submit does not create server exception')
 r = post_form(mentor, path, {'feedback': 'HTTP-QA đã đối chiếu', 'operation': 'approve'})
 check('Đã duyệt' in r.text, 'Mentor approves journal via HTTP')
@@ -137,6 +140,42 @@ r = post_form(mentor, path, {'evidence': 'HTTP-QA đã xác nhận', 'operation'
 check('Đã xác nhận' in r.text, 'Mentor confirms task completion')
 r = get(student, f'/local/ssi/portal.php?mid={mid}&tab=mentoring')
 check(f'&amp;task={FIXTURE["task"]}' not in r.text, 'Completed task does not offer an invalid learner edit action')
+
+# Follow the HTML form action, without preserving the original query URL by hand.
+# This catches the browser-only bug where Moodle stripped form/bid/mid/item/task.
+path = '/local/ssi/portal.php?form=batch'
+page = get(admin, path)
+soup = BeautifulSoup(page.text, 'html.parser')
+check(soup.select_one('input[name=form]')['value'] == 'batch', 'Real form preserves operation as a hidden parameter')
+check(soup.select_one('input[name=enddate]')['type'] == 'date', 'Intake dates use a native date picker')
+start = date.today().isoformat()
+end = (date.today() + timedelta(days=90)).isoformat()
+values = {'code':'SSI-QA-HTTP-FORM','name':'DỮ LIỆU GIẢ • tạo đợt qua nút Lưu',
+          'programid':str(FIXTURE['formprogramid']),'trainingstart':start,'enddate':end,'status':'active'}
+r = post_form(admin, path, values | {'enddate':'2000-01-01'})
+check('Ngày kết thúc phải' in r.text and BeautifulSoup(r.text,'html.parser').select_one('form.mform') is not None, 'Invalid end date stays on the form with a field error')
+r = post_form(admin, path, values)
+formbid = int(parse_qs(urlparse(r.url).query)['bid'][0])
+check('DỮ LIỆU GIẢ • tạo đợt qua nút Lưu' in r.text and formbid > 0, 'Browser-action POST creates a real intake and opens it')
+r = post_form(admin, path, values)
+check('Mã đợt đã được sử dụng' in r.text and 'errorcode' not in r.text, 'Duplicate intake code gives a recoverable error')
+r = post_form(admin, f'/local/ssi/portal.php?bid={formbid}&form=batch', {'name':'DỮ LIỆU GIẢ • đã sửa qua form'})
+check('DỮ LIỆU GIẢ • đã sửa qua form' in r.text, 'Intake edit preserves its target ID through the form action')
+r = post_form(admin, f'/local/ssi/portal.php?bid={formbid}&form=member', {
+    'userid':str(FIXTURE['users'][0]['id']),'internstart':start,'trainingstart':start,'roadmapstart':start,'enddate':end,'status':'active'})
+check('Hồ sơ #' in r.text and 'DỮ LIỆU GIẢ • đã sửa qua form' in r.text, 'Add-member browser action retains the selected intake')
+r = post_form(admin, f'/local/ssi/portal.php?bid={formbid}&form=scope', {'userid':str(FIXTURE['mentor']['id']),'role':'mentor','operation':'assign'})
+check('Đã lưu thay đổi' in r.text, 'Mentor assignment submits through its actual action')
+path = f'/local/ssi/portal.php?bid={formbid}&form=policy'
+page = get(admin, path)
+soup = BeautifulSoup(page.text, 'html.parser')
+check(len(soup.select('details.ssi-policy-section')) == 7 and len(soup.select('details.ssi-policy-section[open]')) == 1,
+      'Program form starts with seven compact sections and only general settings open')
+check(len(soup.select('details.ssi-policy-subsection')) == 16, 'Seven sessions and nine stages have independent disclosures')
+r = post_form(admin, path, {'name':'DỮ LIỆU GIẢ • phiên bản form đã lưu','pass':'92','improve':'71'})
+check('Đã lưu thay đổi' in r.text and 'errorcode' not in r.text, 'Program settings save through the actual browser action')
+r = get(admin, '/local/ssi/portal.php?form=batch')
+check('DỮ LIỆU GIẢ • phiên bản form đã lưu' in r.text, 'Saved isolated program version is available to intake selection')
 
 # Administrative forms use the same real HTTP endpoint as the product.
 for kind in ('batch', 'member', 'scope', 'policy'):

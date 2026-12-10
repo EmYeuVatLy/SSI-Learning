@@ -21,7 +21,7 @@ $mentor=in_array($role,['admin','mentor']);
 $base=['bid'=>$bid,'mid'=>$mid,'tab'=>$tab];
 $PAGE->set_url(V::url($base)); $PAGE->set_context($context); $PAGE->set_pagelayout('standard');
 $PAGE->set_title('Thực tập & học việc | SSI Training'); $PAGE->set_heading('SSI Training');
-$PAGE->requires->css('/local/ssi/styles.css'); $PAGE->requires->css('/local/ssi/portal.css');
+$PAGE->requires->css('/local/ssi/styles.css'); $PAGE->requires->css('/local/ssi/portal.css?v='.filemtime(__DIR__.'/portal.css'));
 $PAGE->navbar->add('SSI Training',new moodle_url('/local/ssi/'));
 $PAGE->navbar->add('Thực tập & học việc',V::url());
 if ($member) { $PAGE->navbar->add(fullname(core_user::get_user($member->userid))); }
@@ -57,41 +57,45 @@ if ($formkind) {
         case 'policy':
             S::require_admin(); $p=S::program($batch?$batch->programid:null);
             $policyconfig=S::decode($p->config);
-            $fields=['name'=>['Tên phiên bản','text'],'effective'=>['Ngày hiệu lực (từ ngày mai)','date'],
+            $fields=['generalheader'=>['1. Thông tin phiên bản','header'],'name'=>['Tên phiên bản','text'],'effective'=>['Ngày hiệu lực (từ ngày mai)','date'],
+                'ruleheader'=>['2. Ngưỡng đánh giá và nhắc hạn','header'],
                 'pass'=>['Ngưỡng đạt KPI (%)','text'],'improve'=>['Ngưỡng cần cải thiện (%)','text'],
                 'journalhour'=>['Giờ hạn gửi Chủ nhật (0–23, Việt Nam)','text'],
                 'endingdays'=>['Nhắc sắp kết thúc trước (ngày)','text'],'lateweeks'=>['Nhắc khi trễ nhật ký (tuần)','text'],
-                'assumptions'=>['Các giả định / quyết định nghiệp vụ (mỗi dòng một nội dung)','textarea']];
+                ];
             $defaults=['name'=>$p->name,'effective'=>P::today(time()+DAYSECS),'assumptions'=>implode("\n",$policyconfig['assumptions'])];
             foreach(['pass','improve','journalhour','endingdays','lateweeks'] as $k) { $defaults[$k]=$policyconfig[$k]; }
             $courses=[0=>'Chưa gắn khóa học'];
             foreach($DB->get_records_select('course','id<>:site',['site'=>SITEID],'fullname','id,fullname') as $c) { $courses[$c->id]=$c->fullname; }
-            $fields['sessionheader']=['Chương trình đào tạo • bảy buổi','header'];
+            $fields['sessionheader']=['3. Lịch đào tạo • 7 buổi','header'];
             foreach($policyconfig['sessions'] as $key=>$s) {
+                $fields['sessiongroup_'.$key]=[$s['label'],'subheader'];
                 foreach(['label'=>['Tên buổi','text'],'week'=>['Tuần đào tạo','text'],'day'=>['Ngày lệch trong tuần (0–6)','text'],'courseid'=>['Khóa học Moodle','select',$courses]] as $field=>$spec) {
-                    $fields['session_'.$key.'_'.$field]=[$s['label'].' • '.$spec[0],$spec[1],$spec[2]??[]];
+                    $fields['session_'.$key.'_'.$field]=[$spec[0],$spec[1],$spec[2]??[]];
                     $defaults['session_'.$key.'_'.$field]=$s[$field];
                 }
             }
-            $fields['kpiheader']=['Định mức theo giai đoạn','header'];
+            $fields['kpiheader']=['4. Lộ trình và mục tiêu • 9 giai đoạn','header'];
             foreach($policyconfig['stages'] as $i=>$stage) {
-                $fields['stageheader'.$i]=[$stage[1].' • định mức từng chỉ tiêu (trống = không áp dụng)','header'];
-                $fields['stage_'.$i.'_name']=[$stage[1].' • tên giai đoạn','text']; $defaults['stage_'.$i.'_name']=$stage[1];
-                $fields['stage_'.$i.'_start']=[$stage[1].' • từ tuần','text']; $defaults['stage_'.$i.'_start']=$stage[2];
-                $fields['stage_'.$i.'_end']=[$stage[1].' • đến tuần (5200 = duy trì dài hạn)','text']; $defaults['stage_'.$i.'_end']=$stage[3];
+                $fields['stageheader'.$i]=[$stage[1].' • tuần '.$stage[2].'–'.($stage[3]===5200?'duy trì':$stage[3]),'subheader'];
+                $fields['stage_'.$i.'_name']=['Tên giai đoạn','text']; $defaults['stage_'.$i.'_name']=$stage[1];
+                $fields['stage_'.$i.'_start']=['Từ tuần','text']; $defaults['stage_'.$i.'_start']=$stage[2];
+                $fields['stage_'.$i.'_end']=['Đến tuần (5200 = duy trì dài hạn)','text']; $defaults['stage_'.$i.'_end']=$stage[3];
                 foreach($policyconfig['metrics'] as $key=>$m) {
                     $field='target_'.$i.'_'.$key; $m=$policyconfig['metrics'][$key];
-                    $fields[$field]=[$stage[1].' • '.$m['label'].' ('.$m['unit'].')','text']; $defaults[$field]=$stage[4][$key]??''; $optional[]=$field;
+                    $fields[$field]=[$m['label'].' ('.$m['unit'].') • trống = không áp dụng','text']; $defaults[$field]=$stage[4][$key]??''; $optional[]=$field;
                 }
             }
-            $fields['operatorheader']=['Cách đối chiếu từng chỉ tiêu','header'];
+            $fields['operatorheader']=['5. Cách đối chiếu chỉ tiêu','header'];
             foreach($policyconfig['metrics'] as $key=>$m) {
                 $aggregation=['sum'=>'Cộng phát sinh','latest'=>'Số dư cuối kỳ','weighted'=>'Trung bình có trọng số','ratio'=>'Tỷ lệ'];
                 $periodlabel=['week'=>'từng tuần','period'=>'kỳ báo cáo','stage'=>'trong giai đoạn'];
                 $field='operator_'.$key; $fields[$field]=[$m['label'].' • '.$aggregation[$m['aggregation']].' / '.$periodlabel[$m['period']],'select',['>='=>'Lớn hơn hoặc bằng','>'=>'Lớn hơn']]; $defaults[$field]=$m['operator'];
             }
-            $fields['checkheader']=['Hạn hoàn thành checklist','header'];
+            $fields['checkheader']=['6. Hạn checklist • 20 nhiệm vụ','header'];
             foreach($policyconfig['checklist'] as $key=>$item) { $fields['due_'.$key]=[$item['label'].' • hạn tuần','text']; $defaults['due_'.$key]=$item['dueweek']; }
+            $fields['assumptionheader']=['7. Giả định và quyết định nghiệp vụ','header'];
+            $fields['assumptions']=['Nội dung cần xác nhận (mỗi dòng một nội dung)','textarea'];
             $hint='Tạo phiên bản bất biến cùng mã chương trình, chỉ áp dụng cho kỳ mới từ ngày hiệu lực. Nhật ký đã có giữ nguyên phiên bản. Các giả định PENDING cần chủ nhiệm xác nhận.'; break;
         case 'journal':
             if (!$member) { throw new invalid_parameter_exception('Chọn hồ sơ.'); }
@@ -169,7 +173,16 @@ if ($formkind) {
 }
 $form=null; $formerror='';
 if ($formkind) {
-    $form=new \local_ssi\form\internship(null,['kind'=>$formkind,'fields'=>$fields,'optional'=>$optional,'hint'=>$hint,'submit'=>$submit]);
+    // A null Moodle form action strips the query string. Preserve the operation and
+    // its typed context as hidden parameters so real browser submissions reach it.
+    $formparams=$base+['form'=>$formkind,'asof'=>$asof];
+    foreach(['editmember','task','request'] as $param) {
+        $value=optional_param($param,0,PARAM_INT);
+        if($value){$formparams[$param]=$value;}
+    }
+    if($formkind==='check'){$formparams['item']=$key;}
+    if($formkind==='journal'){$formparams['period']=$period;}
+    $form=new \local_ssi\form\internship(V::url($formparams),['kind'=>$formkind,'fields'=>$fields,'optional'=>$optional,'hint'=>$hint,'submit'=>$submit]);
     $form->set_data($defaults);
     if ($form->is_cancelled()) { redirect(V::url($base)); }
     if ($d=$form->get_data()) {

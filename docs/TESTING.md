@@ -80,3 +80,7 @@ Sau khi sửa nhãn thẻ khóa học để dùng tiêu chí completion của Mo
 ## Kho Docker đã chuyển sang D ngày 10/12/2026
 
 Đã kiểm tra phục hồi mới bằng persistent volumes, bao gồm restart DB/web và 38 file hashes. Không còn giới hạn chỉ xác minh DB RAM của lượt trước. Khi chạy restore, dùng `-DockerDataDrive "D:\"`. Chi tiết vị trí, kiểm tra và giới hạn: [DOCKER-STORAGE.md](DOCKER-STORAGE.md), bằng chứng [VERIFICATION-2026-12-10-STORAGE.json](VERIFICATION-2026-12-10-STORAGE.json).
+
+## Sửa thao tác admin ngày 10/12/2026
+
+Bộ kiểm tra mở rộng đạt 318 assertions. Luồng HTTP theo action/hidden fields thật; kiểm tra thêm DOM và bấm Lưu trên browser. Xem [ADMIN-FIXES-2026-12-10.md](ADMIN-FIXES-2026-12-10.md).

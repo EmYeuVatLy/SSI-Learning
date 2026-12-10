@@ -9,6 +9,7 @@ require_once($CFG->dirroot.'/local/ssi/locallib.php');
 \core\session\manager::set_user(get_admin());
 $user=$DB->get_record('user',['username'=>'ssiqa-http','email'=>'ssiqa-http@example.invalid','deleted'=>0]);
 $course=$DB->get_record('course',['idnumber'=>'ssi-qa-feedback']);
+$other=$DB->get_record('user',['username'=>'ssiqa-http-other','email'=>'ssiqa-http-other@example.invalid','deleted'=>0]);
 if (($argv[1]??'') === 'cleanup') {
     if ($course) { delete_course($course,false); }
     if ($user) {
@@ -21,6 +22,7 @@ if (($argv[1]??'') === 'cleanup') {
         }
         delete_user($user);
     }
+    if($other){$DB->delete_records('local_ssi_daily',['userid'=>$other->id]);$DB->delete_records('local_ssi_clock',['userid'=>$other->id]);delete_user($other);}
     @unlink('/tmp/ssi-http-fixture.json');
     echo "Isolated HTTP fixtures removed.\n";exit;
 }
@@ -31,6 +33,18 @@ if (!$user) {
     $user->id=user_create_user($user);
 } else { update_internal_user_password($user,$password); }
 $DB->delete_records('local_ssi_daily',['userid'=>$user->id]);
+if(!$other){
+    $other=(object)['username'=>'ssiqa-http-other','email'=>'ssiqa-http-other@example.invalid','firstname'=>'QA','lastname'=>'Other Clock',
+        'auth'=>'manual','password'=>$password,'confirmed'=>1,'mnethostid'=>$CFG->mnet_localhost_id];
+    $other->id=user_create_user($other);
+}
+$DB->delete_records('local_ssi_daily',['userid'=>$other->id]);
+$clockdates=[];
+foreach([0,1] as $days){
+    $day=local_ssi_workdate(time()-$days*DAYSECS); $clockdates[]=$day;
+    $at=(new DateTimeImmutable($day.' 09:00:00',new DateTimeZone('Asia/Ho_Chi_Minh')))->getTimestamp();
+    local_ssi_clock($other->id,'in',$at,false);local_ssi_clock($other->id,'out',$at+8*HOURSECS,false);
+}
 if (!$course) {
     $category=$DB->get_field('course_categories','id',[],IGNORE_MULTIPLE);
     $course=create_course((object)['fullname'=>'QA Đợt đào tạo tháng 1','shortname'=>'SSI-QA-Feedback',
@@ -51,6 +65,6 @@ if (!$group) {$group=(object)['courseid'=>$course->id,'name'=>'QA Nhóm A','desc
 groups_add_member($group->id,$user->id);
 $uploadrepo=$DB->get_field_sql("SELECT i.id FROM {repository_instances} i JOIN {repository} r ON r.id=i.typeid WHERE r.type='upload'");
 $data=['username'=>$user->username,'password'=>$password,'userid'=>$user->id,'courseid'=>$course->id,
-    'groupid'=>$group->id,'contextid'=>$context->id,'uploadrepo'=>$uploadrepo];
+    'otheruserid'=>$other->id,'clockdates'=>$clockdates,'groupid'=>$group->id,'contextid'=>$context->id,'uploadrepo'=>$uploadrepo];
 file_put_contents('/tmp/ssi-http-fixture.json',json_encode($data));chmod('/tmp/ssi-http-fixture.json',0600);
 echo "HTTP fixture prepared with temporary QA course and fictitious employee.\n";
