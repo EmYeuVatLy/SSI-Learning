@@ -68,7 +68,7 @@ foreach (['home'=>['Tổng quan','home'], 'courses'=>['Khóa học của tôi','
     echo html_writer::link(new moodle_url('/local/ssi/', ['view'=>$key]), local_ssi_icon($icon).'<span>'.$title.'</span>', ['class'=>$view===$key?'active':'','aria-current'=>$view===$key?'page':'false']);
 }
 echo html_writer::link(new moodle_url('/calendar/view.php'),local_ssi_icon('calendar').'<span>Lịch học</span>');
-echo html_writer::link(new moodle_url('/local/ssi/portal.php'),local_ssi_icon('chart').'<span>Thực tập & học việc</span>');
+echo html_writer::link(new moodle_url('/local/ssi/portal.php'),local_ssi_icon('book').'<span>Thực tập & học việc</span>');
 echo html_writer::link(new moodle_url('/grade/report/overview/index.php'),local_ssi_icon('chart').'<span>Kết quả học tập</span>');
 if ($manage || $reports) { echo html_writer::link(new moodle_url('/local/ssi/', ['view'=>'manage']),local_ssi_icon('settings').'<span>Quản trị & báo cáo</span>', ['class'=>$view==='manage'?'active':'']); }
 echo html_writer::link(new moodle_url('/login/logout.php',['sesskey'=>sesskey()]),local_ssi_icon('user').'<span>Đăng xuất</span>');
