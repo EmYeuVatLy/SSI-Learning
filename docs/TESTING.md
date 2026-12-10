@@ -76,3 +76,7 @@ Không còn lỗi chặn sử dụng/sai quyền/sai dữ liệu trong luồng �
 Ảnh chụp browser thực, chỉ hiển thị hồ sơ giả: [quản trị đợt](screenshots/admin-pilot.jpg), [hồ sơ desktop](screenshots/profile-desktop.jpg), [hồ sơ mobile](screenshots/profile-mobile.jpg). Ảnh hồ sơ được chụp bằng quyền quản trị để minh họa bố cục; hành trình và quyền riêng của người học đã kiểm tra bằng HTTP và browser ở vòng trước. Đây là ảnh chụp thủ công, không phải bộ visual regression tự động.
 
 Sau khi sửa nhãn thẻ khóa học để dùng tiêu chí completion của Moodle, đã chạy lại đủ 107 kiểm tra hồi quy nền, công và HTTP; tất cả đạt.
+
+## Kho Docker đã chuyển sang D ngày 10/12/2026
+
+Đã kiểm tra phục hồi mới bằng persistent volumes, bao gồm restart DB/web và 38 file hashes. Không còn giới hạn chỉ xác minh DB RAM của lượt trước. Khi chạy restore, dùng `-DockerDataDrive "D:\"`. Chi tiết vị trí, kiểm tra và giới hạn: [DOCKER-STORAGE.md](DOCKER-STORAGE.md), bằng chứng [VERIFICATION-2026-12-10-STORAGE.json](VERIFICATION-2026-12-10-STORAGE.json).

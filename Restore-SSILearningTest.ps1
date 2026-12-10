@@ -94,7 +94,7 @@ $restoredConfig=(Get-Content -LiteralPath (Join-Path $resolvedBackup 'config.exa
 $restoredConfig=$restoredConfig.Replace("require_once(__DIR__", "`$CFG->sessioncookie = 'SSIRestore$Port';`n`$CFG->noemailever = true;`nrequire_once(__DIR__")
 $restoredConfigPath=Join-Path $review 'config.php'
 [IO.File]::WriteAllText($restoredConfigPath,$restoredConfig,(New-Object Text.UTF8Encoding($false)))
-$result=@{project=$project;port=$Port;backup=(Split-Path -Leaf $resolvedBackup);workspaceStorage=[bool]$UseWorkspaceStorage;memoryDatabase=[bool]$UseMemoryDatabase;started=(Get-Date -Format o);passed=$false}
+$result=@{project=$project;port=$Port;backup=(Split-Path -Leaf $resolvedBackup);workspaceStorage=[bool]$UseWorkspaceStorage;memoryDatabase=[bool]$UseMemoryDatabase;dockerDataDrive=$drive.Name;restartVerified=$false;started=(Get-Date -Format o);passed=$false}
 try {
     Invoke-DockerChecked compose -p $project -f $compose up -d
     $web=(& docker compose -p $project -f $compose ps -q web).Trim()
@@ -124,6 +124,16 @@ try {
     Invoke-DockerChecked exec -u www-data $web php admin/cli/purge_caches.php
     Invoke-DockerChecked cp (Join-Path $PSScriptRoot 'tests\restore_check.php') "${web}:/opt/restore_check.php"
     Invoke-DockerChecked exec -u www-data $web php /opt/restore_check.php
+    if(-not $UseMemoryDatabase) {
+        # Verify the restored database and files survive a real service restart.
+        Invoke-DockerChecked compose -p $project -f $compose restart db web
+        $ready=$false
+        for($i=0;$i -lt 30;$i++) { & docker exec $db pg_isready -U moodle -d moodle 2>$null | Out-Null; if($LASTEXITCODE -eq 0){$ready=$true;break}; Start-Sleep -Seconds 1 }
+        if(-not $ready){throw 'Restored database did not recover after restart.'}
+        Invoke-DockerChecked exec -u www-data $web php /opt/restore_check.php
+        $result.restartVerified=$true
+        Write-Output 'PASS: restored persistent database and files survived service restart.'
+    }
     # Docker Desktop cannot publish a host port through an internal-only network reliably.
     # Exercise real Apache HTTP inside that network, preserving the canonical Host/cookie URL.
     Invoke-DockerChecked cp (Join-Path $PSScriptRoot 'tests\verify_restore_internal.php') "${web}:/opt/verify_restore_internal.php"
