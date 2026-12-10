@@ -1,5 +1,6 @@
 <?php
 defined('MOODLE_INTERNAL') || die();
+require_once(__DIR__.'/clocklib.php');
 function local_ssi_icon(string $name): string {
     $paths = [
         'home'=>'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
@@ -64,42 +65,24 @@ function local_ssi_clock(int $userid, string $action, ?int $now = null, bool $no
         if ($action === 'in' && !$open && !$DB->record_exists('local_ssi_daily', ['userid'=>$userid,'workdate'=>local_ssi_workdate($now)])) {
             $shift = local_ssi_shift($now);
             $day = (object)['userid'=>$userid,'workdate'=>local_ssi_workdate($now),'timein'=>$now,'timeout'=>0,
-                'shiftstart'=>$shift->start,'shiftend'=>$shift->end,'latefrom'=>$shift->latefrom,'legacy'=>0];
+                'shiftstart'=>$shift->start,'shiftend'=>$shift->end,'latefrom'=>$shift->latefrom,'legacy'=>0,'notifyenabled'=>$notify?1:0];
             $transaction = $DB->start_delegated_transaction();
             $day->id = $DB->insert_record('local_ssi_daily', $day);
-            if ($notify) { local_ssi_notify_clock($day); }
             $transaction->allow_commit();
+            if ($notify) { local_ssi_notify_clock_event($day,'in'); }
             return true;
         }
         if ($action === 'out' && $open) {
             $open->timeout = max($now, $open->timein);
             $DB->update_record('local_ssi_daily', $open);
+            if($notify && !empty($open->notifyenabled)){local_ssi_notify_clock_event($open,'out');}
             return true;
         }
         return false;
     } finally { $lock->release(); }
 }
 function local_ssi_notify_clock(object $day, ?array $recipients = null): void {
-    global $DB, $CFG;
-    $employee = $DB->get_record('user', ['id'=>$day->userid], '*', MUST_EXIST);
-    foreach ($recipients ?? get_admins() as $admin) {
-        if ($admin->id == $day->userid || $admin->suspended || $admin->deleted) { continue; }
-        $message = new \core\message\message();
-        $message->component = 'local_ssi';
-        $message->name = 'clockin';
-        $message->userfrom = \core_user::get_noreply_user();
-        $message->userto = $admin;
-        $message->subject = fullname($employee).' vừa vào ca · '.local_ssi_status($day);
-        $message->fullmessage = fullname($employee).' ('.$employee->email.') vào ca ngày '.$day->workdate.
-            ' lúc '.local_ssi_hm($day->timein).'. '.local_ssi_status($day).'. Giờ Việt Nam. Vui lòng đối soát với thực tế.';
-        $message->fullmessageformat = FORMAT_PLAIN;
-        $message->fullmessagehtml = '';
-        $message->smallmessage = $message->fullmessage;
-        $message->notification = 1;
-        $message->contexturl = $CFG->wwwroot.'/local/ssi/workforce.php';
-        $message->contexturlname = 'Bảng công SSI';
-        message_send($message);
-    }
+    local_ssi_notify_clock_event($day,'in',$recipients);
 }
 function local_ssi_course_cover(object $course): ?moodle_url {
     global $CFG;

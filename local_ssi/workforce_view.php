@@ -11,11 +11,14 @@ function local_ssi_workforce_view(bool $embedded=false): void {
     }
     $userid=optional_param('userid',0,PARAM_INT);
     $rows=local_ssi_work_records($from,$to,$userid);
+    $reviewmap=local_ssi_clock_reviews(array_keys($rows));
+    $confirmed=0;$pending=0;$rejected=0;
+    foreach($rows as $day){$rs=$reviewmap[$day->id]??[];if(local_ssi_clock_verified($day,$rs)){$confirmed++;}elseif(in_array('rejected',[local_ssi_clock_review_state($day,'in',$rs),local_ssi_clock_review_state($day,'out',$rs)],true)){$rejected++;}elseif(!$day->legacy){$pending++;}}
     $path=$embedded?'/local/ssi/':'/local/ssi/workforce.php';
     $base=$embedded?['view'=>'clock','scope'=>'team']:[];
     $people=$DB->get_records_select('user','id>1 AND deleted=0',null,'lastname,firstname',
         'id,firstname,lastname,firstnamephonetic,lastnamephonetic,middlename,alternatename,email');
-    echo '<section class="ssi-report-page ssi-workforce"><div class="ssi-report-heading"><div><span class="ssi-kicker">QUẢN TRỊ / CHẤM CÔNG</span><h2>Bảng công theo ngày</h2><p>Xem người khác theo ngày hoặc khoảng ngày. Giờ Việt Nam; giữ nguyên lịch ca tại lúc ghi nhận.</p></div></div>';
+    echo '<section class="ssi-report-page ssi-workforce"><div class="ssi-report-heading"><div><span class="ssi-kicker">QUẢN TRỊ / CHẤM CÔNG</span><h2>Bảng công theo ngày</h2><p>Xem người khác theo ngày hoặc khoảng ngày. Giờ Việt Nam; giữ nguyên lịch ca tại lúc ghi nhận. Chỉ khi admin xác nhận cả vào và ra mới có thời lượng đã xác nhận.</p></div></div>';
     echo '<form method="get" class="ssi-filter ssi-workforce-filter" action="'.new moodle_url($path).'">';
     foreach($base as $key=>$value){echo '<input type="hidden" name="'.s($key).'" value="'.s($value).'">';}
     echo '<div><label for="from">Từ ngày</label><input type="date" id="from" name="from" value="'.s($from).'" class="form-control" required></div><div><label for="to">Đến ngày</label><input type="date" id="to" name="to" value="'.s($to).'" class="form-control" required></div><div><label for="userid">Người chấm công</label><select id="userid" name="userid" class="form-select"><option value="0">Tất cả mọi người</option>';
@@ -26,22 +29,24 @@ function local_ssi_workforce_view(bool $embedded=false): void {
         echo html_writer::link(new moodle_url($path,$base+['from'=>$start,'to'=>$end,'userid'=>$userid]),$label,['class'=>'btn btn-outline-secondary']);
     }
     echo '</div>';
-    $late=count(array_filter($rows,fn($r)=>!$r->legacy && $r->timein>$r->latefrom));
     $open=count(array_filter($rows,fn($r)=>!$r->timeout));
     $count=count(array_unique(array_column($rows,'userid')));
     echo '<div class="ssi-metrics">';
-    foreach([[count($rows),'Ngày công ghi nhận'],[$count,'Người có ghi nhận'],[$late,'Lượt vào trễ'],[$open,'Chưa kết thúc ca']] as [$value,$label]){
+    foreach([[count($rows),'Ngày đã ghi nhận'],[$count,'Người có ghi nhận'],[$pending,'Chờ admin xác nhận'],[$confirmed,'Đã xác nhận đủ'],[$rejected,'Có lượt bị từ chối'],[$open,'Chưa kết thúc ca']] as [$value,$label]){
         echo '<article><strong>'.$value.'</strong><span>'.$label.'</span></article>';
     }
     echo '</div>';
     $table=new html_table();
-    $table->head=['Ngày','Người chấm công','Ca làm việc','Vào / Ra','Tình trạng','Về sớm','Thời lượng ghi nhận'];
+    $table->head=['Ngày','Người chấm công','Ca làm việc','Người học tự ghi nhận','Xác nhận admin','Thời lượng đã xác nhận'];
     foreach($rows as $r){
         $early=$r->timeout?(int)ceil(max(0,$r->shiftend-$r->timeout)/60):0;
+        $rs=$reviewmap[$r->id]??[];$verified=local_ssi_clock_verified($r,$rs);
         $table->data[]=[s($r->workdate),s(fullname($r)).'<small class="d-block">'.s($r->email).'</small>',
             $r->legacy?'Chưa đặt lịch ca':local_ssi_hm($r->shiftstart).'–'.local_ssi_hm($r->shiftend),
-            local_ssi_hm($r->timein).' / '.($r->timeout?local_ssi_hm($r->timeout):'Đang trong ca'),local_ssi_status($r),
-            $r->legacy?'—':($early?$early.' phút':'—'),$r->timeout?format_time(local_ssi_duration($r)):'—'];
+            '<strong>'.local_ssi_hm($r->timein).' / '.($r->timeout?local_ssi_hm($r->timeout):'Đang trong ca').'</strong><small class="d-block">'.s(local_ssi_status($r)).'</small>'.
+            (!$r->legacy && $early?'<small class="d-block">Về sớm '.$early.' phút</small>':'').
+            ($r->timeout?'<small class="d-block">Thời lượng: '.s(format_time(local_ssi_duration($r))).'</small>':''),
+            local_ssi_clock_review_html($r,$rs,true),$verified?format_time($verified->timeout-$verified->timein).'<small class="d-block">'.s(local_ssi_status($verified)).' • về sớm '.(int)ceil(max(0,$r->shiftend-$verified->timeout)/60).' phút</small>':'Chưa xác nhận đủ'];
     }
     echo '<section class="ssi-report-card"><h3>'.s($from===$to?'Ngày '.$from:$from.' → '.$to).'</h3>';
     if($rows){echo '<div class="ssi-table-scroll" tabindex="0" aria-label="Bảng công, cuộn ngang khi cần">'.html_writer::table($table).'</div>';}

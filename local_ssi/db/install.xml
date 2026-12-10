@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<XMLDB PATH="local/ssi/db" VERSION="20261209" COMMENT="SSI employee time records">
+<XMLDB PATH="local/ssi/db" VERSION="20261210" COMMENT="SSI employee time records">
   <TABLES>
     <TABLE NAME="local_ssi_clock" COMMENT="Employee recorded work sessions">
       <FIELDS>
@@ -27,6 +27,7 @@
         <FIELD NAME="shiftend" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
         <FIELD NAME="latefrom" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
         <FIELD NAME="legacy" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" />
+        <FIELD NAME="notifyenabled" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" />
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id" />
@@ -289,6 +290,50 @@
         <KEY NAME="primary" TYPE="primary" FIELDS="id" />
         <KEY NAME="memberid" TYPE="foreign" FIELDS="memberid" REFTABLE="local_ssi_member" REFFIELDS="id" />
       </KEYS>
+    </TABLE>
+    <TABLE NAME="local_ssi_clockreview" COMMENT="Separate admin observation and decision for each clock event">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="dailyid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="eventtype" TYPE="char" LENGTH="3" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="observedat" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" />
+        <FIELD NAME="reviewedby" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="reason" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="recordhash" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="revision" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="dailyid" TYPE="foreign" FIELDS="dailyid" REFTABLE="local_ssi_daily" REFFIELDS="id" />
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id" />
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="daily-event" UNIQUE="true" FIELDS="dailyid,eventtype" />
+        <INDEX NAME="reviewer" UNIQUE="false" FIELDS="reviewedby" />
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ssi_clocknotice" COMMENT="Idempotent admin notification delivery ledger">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="dailyid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="eventtype" TYPE="char" LENGTH="3" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="recipientid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="notificationid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id" />
+        <KEY NAME="dailyid" TYPE="foreign" FIELDS="dailyid" REFTABLE="local_ssi_daily" REFFIELDS="id" />
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id" />
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="event-recipient" UNIQUE="true" FIELDS="dailyid,eventtype,recipientid" />
+      </INDEXES>
     </TABLE>
   </TABLES>
 </XMLDB>

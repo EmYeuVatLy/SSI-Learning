@@ -13,6 +13,7 @@ $other=$DB->get_record('user',['username'=>'ssiqa-http-other','email'=>'ssiqa-ht
 if (($argv[1]??'') === 'cleanup') {
     if ($course) { delete_course($course,false); }
     if ($user) {
+        local_ssi_delete_clock_verification($user->id);
         $DB->delete_records('local_ssi_daily',['userid'=>$user->id]);
         $DB->delete_records('local_ssi_clock',['userid'=>$user->id]);
         foreach($DB->get_records_select('notifications','component=:component AND fullmessage LIKE :pattern',
@@ -22,9 +23,21 @@ if (($argv[1]??'') === 'cleanup') {
         }
         delete_user($user);
     }
-    if($other){$DB->delete_records('local_ssi_daily',['userid'=>$other->id]);$DB->delete_records('local_ssi_clock',['userid'=>$other->id]);delete_user($other);}
+    if($other){local_ssi_delete_clock_verification($other->id);$DB->delete_records('local_ssi_daily',['userid'=>$other->id]);$DB->delete_records('local_ssi_clock',['userid'=>$other->id]);delete_user($other);}
     @unlink('/tmp/ssi-http-fixture.json');
     echo "Isolated HTTP fixtures removed.\n";exit;
+}
+if(($argv[1]??'')==='verify-notices'){
+    if(!$user){throw new RuntimeException('Missing marked QA employee.');}
+    $d=$DB->get_record('local_ssi_daily',['userid'=>$user->id,'workdate'=>local_ssi_workdate(time())],'*',MUST_EXIST);$count=0;
+    foreach(get_admins() as $a){if($a->id==$user->id || $a->suspended || $a->deleted){continue;}
+        foreach(['in'=>'clockin','out'=>'clockout'] as $event=>$provider){
+            $n=$DB->get_record('local_ssi_clocknotice',['dailyid'=>$d->id,'eventtype'=>$event,'recipientid'=>$a->id],'*',MUST_EXIST);
+            if(!$DB->record_exists('notifications',['id'=>$n->notificationid,'useridto'=>$a->id,'component'=>'local_ssi','eventtype'=>$provider])){throw new RuntimeException('Admin account delivery missing.');}
+            $count++;
+        }
+    }
+    echo 'PASS: '.$count." clock-in/out account deliveries verified across all active site admins, including popup-disabled accounts.\n";exit;
 }
 $password='Qa-'.bin2hex(random_bytes(12)).'!';
 if (!$user) {
@@ -64,7 +77,7 @@ $group=$DB->get_record('groups',['courseid'=>$course->id,'name'=>'QA Nhóm A']);
 if (!$group) {$group=(object)['courseid'=>$course->id,'name'=>'QA Nhóm A','description'=>'Isolated QA group'];$group->id=groups_create_group($group);}
 groups_add_member($group->id,$user->id);
 $uploadrepo=$DB->get_field_sql("SELECT i.id FROM {repository_instances} i JOIN {repository} r ON r.id=i.typeid WHERE r.type='upload'");
-$data=['username'=>$user->username,'password'=>$password,'userid'=>$user->id,'courseid'=>$course->id,
+$data=['username'=>$user->username,'password'=>$password,'userid'=>$user->id,'adminid'=>get_admin()->id,'courseid'=>$course->id,
     'otheruserid'=>$other->id,'clockdates'=>$clockdates,'groupid'=>$group->id,'contextid'=>$context->id,'uploadrepo'=>$uploadrepo];
 file_put_contents('/tmp/ssi-http-fixture.json',json_encode($data));chmod('/tmp/ssi-http-fixture.json',0600);
 echo "HTTP fixture prepared with temporary QA course and fictitious employee.\n";

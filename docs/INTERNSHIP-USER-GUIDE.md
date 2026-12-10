@@ -65,6 +65,8 @@ Ghi nhận cần hỗ trợ khác với vi phạm đã xác nhận. Vi phạm ch
 
 ## 6. Chấm công và đối soát
 
+Khi bắt đầu/kết thúc ca, site admin nhận thông báo trong tài khoản. Trong **Chấm công → Bảng công mọi người**, chọn **Xác nhận vào/ra**, nhập quyết định, ngày giờ thực tế và căn cứ. Chỉ đủ hai xác nhận hợp lệ mới có thời lượng đã xác nhận; người học xem kết quả trong chấm công cá nhân. Không tự xác nhận công của mình. Xem [hướng dẫn chi tiết](CLOCK-VERIFICATION.md).
+
 Vào/ra ca sử dụng giờ máy chủ Việt Nam, một bản ghi mỗi ngày. Ca chưa kết thúc từ hôm trước cần đóng hoặc đối soát trước khi vào ca mới. **Đề nghị điều chỉnh & đối soát công** cho người học gửi giờ vào/ra đề nghị và lý do; quản trị duyệt hoặc từ chối. Không được tự duyệt yêu cầu của mình. Bản ghi gốc và quyết định được lưu trong audit; lịch ca cũ không bị thay khi đổi cấu hình ca mới.
 
 **Thử chấm công** của quản trị chỉ dùng phiên trình duyệt, không ghi công thật và không gửi thông báo thật.

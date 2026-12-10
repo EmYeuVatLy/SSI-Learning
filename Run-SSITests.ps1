@@ -13,10 +13,13 @@ foreach ($name in @('acceptance','feedback_acceptance','http_fixture')) {
 }
 Invoke-Checked 'docker' @('compose','exec','-u','www-data','-T','web','php','/opt/ssi-acceptance.php')
 Invoke-Checked 'docker' @('compose','exec','-u','www-data','-T','web','php','/opt/ssi-feedback_acceptance.php')
+Invoke-Checked 'docker' @('cp',(Join-Path $PSScriptRoot 'tests\.'),'ssi-moodle-pilot-web-1:/opt/ssi-tests/')
+Invoke-Checked 'docker' @('compose','exec','-u','www-data','-T','web','php','/opt/ssi-tests/clock_review_acceptance.php')
 try {
     Invoke-Checked 'docker' @('compose','exec','-u','www-data','-T','web','php','/opt/ssi-http_fixture.php')
     Invoke-Checked 'docker' @('cp','ssi-moodle-pilot-web-1:/tmp/ssi-http-fixture.json',(Join-Path $review 'fixture.json'))
     Invoke-Checked 'python' @('-u','verify_feedback.py')
+    Invoke-Checked 'docker' @('compose','exec','-u','www-data','-T','web','php','/opt/ssi-http_fixture.php','verify-notices')
 } finally {
     Invoke-Checked 'docker' @('compose','exec','-u','www-data','-T','web','php','/opt/ssi-http_fixture.php','cleanup')
     $fixturePath = Join-Path $review 'fixture.json'

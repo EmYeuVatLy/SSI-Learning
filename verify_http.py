@@ -15,6 +15,7 @@ try:
     run('docker', 'compose', 'exec', '-u', 'www-data', '-T', 'web', 'php', '/opt/ssi-http-fixture.php')
     run('docker', 'cp', 'ssi-moodle-pilot-web-1:/tmp/ssi-http-fixture.json', str(ROOT / '.review/fixture.json'))
     run('python', '-u', 'verify_feedback.py')
+    run('docker', 'compose', 'exec', '-u', 'www-data', '-T', 'web', 'php', '/opt/ssi-http-fixture.php', 'verify-notices')
 finally:
     run('docker', 'compose', 'exec', '-u', 'www-data', '-T', 'web', 'php', '/opt/ssi-http-fixture.php', 'cleanup')
     (ROOT / '.review/fixture.json').unlink(missing_ok=True)

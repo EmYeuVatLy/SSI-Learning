@@ -1,5 +1,11 @@
 # SSI Learning — SSI Training
 
+## Xác nhận chấm công — 10/12/2026
+
+Đã thêm xác nhận riêng giờ vào/ra của site admin, ghi giờ thực tế có căn cứ, lịch sử xử lý và thông báo trong tài khoản admin khi bắt đầu/kết thúc ca. Giờ tự bấm được giữ riêng; chỉ công có đủ hai xác nhận hợp lệ mới có thời lượng đã xác nhận. Xem [hướng dẫn xác nhận](docs/CLOCK-VERIFICATION.md) và [kiểm thử](docs/TESTING.md). Bản này tiếp tục chạy thử trên localhost.
+
+**Kiểm chứng bản mới:** 389 kiểm tra đạt; bốn thông báo vào/ra tới hai admin được xác minh, gồm tài khoản tắt popup. Đã thử lưu trên trình duyệt và phục hồi full backup qua HTTP trong môi trường riêng, 40 file hashes khớp trước/sau restart. [Bằng chứng đã làm sạch](docs/VERIFICATION-2026-12-10-CLOCK.json).
+
 ## Phân hệ thực tập và học việc — 09/12/2026
 
 Đã bổ sung frontend, backend và schema cho đợt thực tập, phân công mentor/quản lý, chương trình có phiên bản, lộ trình, nhật ký tuần, KPI, checklist, học bù, kèm cặp, hiện trạng có nguồn, lịch sử theo ngày và đề nghị điều chỉnh công. Mở **Thực tập & học việc** trên menu hoặc `http://localhost:8000/local/ssi/portal.php`.
@@ -83,7 +89,7 @@ Khởi động lại bản đã cài: chạy `./Start-SSILearning.ps1` trong Pow
 
 - Nhân viên: dashboard SSI, tìm khóa đã được giao, tiến độ, tài liệu, diễn đàn hỏi đáp, nộp bài (3 tệp, tối đa 10 MB/tệp) và văn bản, quiz 3 câu/10 phút/3 lần, xem điểm, lịch và điểm danh.
 - Admin/HR theo quyền Moodle: tạo/import/khóa tài khoản, cohort theo phòng ban, gán khóa, tạo/sửa hoạt động, chấm bài, sổ điểm và báo cáo. Khu tổng hợp quản trị: `/local/ssi/?view=manage`.
-- Chấm công: `/local/ssi/?view=clock`, giờ do máy chủ ghi; chặn mở hai ca cùng lúc bằng khóa theo user. Lịch sử mới được lưu trong bảng `local_ssi_daily`, các phiên cũ giữ trong `local_ssi_clock`; báo cáo CSV theo khoảng ngày chỉ cấp cho capability `local/ssi:viewreports` (admin/manager mặc định). Chưa có quy trình phê duyệt bảng công/tính lương hoặc HRIS.
+- Chấm công: `/local/ssi/?view=clock`, giờ do máy chủ ghi; chặn mở hai ca cùng lúc bằng khóa theo user. Giờ vào/ra cần site admin đối chiếu riêng; báo cáo CSV theo khoảng ngày cấp cho capability `local/ssi:viewreports` (admin/manager mặc định). Chưa tích hợp tính lương hoặc HRIS.
 - Chạy cron mỗi phút trong service `cron`; service này và web/database tự khởi động lại khi Docker chạy. Tệp và dữ liệu nằm trong volume bền vững.
 - `local_ssi/classes/privacy/provider.php` hỗ trợ các luồng xuất/xóa dữ liệu cá nhân qua công cụ Privacy của Moodle.
 

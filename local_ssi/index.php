@@ -6,7 +6,7 @@ require_login();
 if (isguestuser()) { throw new moodle_exception('noguest'); }
 $context = context_system::instance();
 $view = optional_param('view', 'home', PARAM_ALPHA);
-if (!in_array($view, ['home', 'courses', 'clock', 'manage'], true)) { $view = 'home'; }
+if (!in_array($view, ['home', 'courses', 'clock', 'manage', 'notifications'], true)) { $view = 'home'; }
 $manage = has_capability('moodle/user:create', $context) && has_capability('moodle/course:create', $context);
 $reports = has_capability('local/ssi:viewreports', $context);
 $clockscope=optional_param('scope',$reports?'team':'mine',PARAM_ALPHA);
@@ -22,14 +22,20 @@ $PAGE->set_heading('SSI Training');
 $PAGE->requires->css('/local/ssi/styles.css');
 $PAGE->requires->css('/local/ssi/clarity.css');
 $PAGE->requires->css('/local/ssi/feedback.css?v='.filemtime(__DIR__.'/feedback.css'));
+$PAGE->requires->js('/local/ssi/notifications.js');
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $view==='notifications') {
+    require_sesskey();
+    local_ssi_read_clock_notice(required_param('notificationid',PARAM_INT));
+    redirect(new moodle_url('/local/ssi/',['view'=>'notifications']));
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_sesskey();
     require_capability('local/ssi:clock', $context);
     $action = required_param('clockaction', PARAM_ALPHA);
     if (!in_array($action, ['in', 'out'], true)) { throw new invalid_parameter_exception('Invalid action'); }
     $changed = local_ssi_clock($USER->id, $action);
-    redirect(new moodle_url('/local/ssi/', ['view' => 'clock','scope'=>'mine']), $changed ? 'Đã ghi nhận giờ chấm công.' : 'Ngày này đã được ghi nhận hoặc bạn cần kết thúc ca đang mở.', null, $changed ? \core\output\notification::NOTIFY_SUCCESS : \core\output\notification::NOTIFY_WARNING);
+    redirect(new moodle_url('/local/ssi/', ['view' => 'clock','scope'=>'mine']), $changed ? 'Đã ghi nhận giờ chấm công. Đang chờ admin đối chiếu và xác nhận.' : 'Ngày này đã được ghi nhận hoặc bạn cần kết thúc ca đang mở.', null, $changed ? \core\output\notification::NOTIFY_SUCCESS : \core\output\notification::NOTIFY_WARNING);
 }
 $courses = enrol_get_my_courses('summary,enablecompletion', 'fullname ASC');
 $q = optional_param('q', '', PARAM_TEXT);
@@ -37,7 +43,7 @@ $allcourses = $courses;
 if ($q !== '') { $courses = array_filter($courses, fn($c) => core_text::strpos(core_text::strtolower($c->fullname), core_text::strtolower($q)) !== false); }
 $open = $DB->get_record('local_ssi_daily', ['userid' => $USER->id, 'timeout' => 0]);
 $today = $DB->get_record('local_ssi_daily', ['userid'=>$USER->id,'workdate'=>local_ssi_workdate(time())]);
-$unread = $DB->count_records_select('notifications', 'useridto=:uid AND timeread IS NULL', ['uid'=>$USER->id]);
+$unread = $DB->count_records_select('notifications', 'component=:component AND useridto=:uid AND timeread IS NULL', ['component'=>'local_ssi','uid'=>$USER->id]);
 $progressmap=[]; $completionmap=[]; $completed=0; $totalprogress=0; $activities=[];
 foreach($allcourses as $course) {
     $p=\core_completion\progress::get_course_progress_percentage($course,$USER->id);
@@ -55,7 +61,7 @@ foreach($allcourses as $course) {
     }
 }
 $average=count($allcourses)?(int)round($totalprogress/count($allcourses)):0;
-$titles=['home'=>'Tổng quan học tập','courses'=>'Khóa học của tôi','clock'=>($clockscope==='team'?'Bảng công mọi người':'Chấm công cá nhân'),'manage'=>'Quản trị & báo cáo'];
+$titles=['home'=>'Tổng quan học tập','courses'=>'Khóa học của tôi','clock'=>($clockscope==='team'?'Bảng công mọi người':'Chấm công cá nhân'),'manage'=>'Quản trị & báo cáo','notifications'=>'Thông báo SSI'];
 echo $OUTPUT->header();
 echo '<div class="ssi-app"><aside class="ssi-sidebar"><a class="ssi-brand" href="'.$CFG->wwwroot.'/local/ssi/"><img src="assets/ssi-official-logo.png" alt="SSI"><span>Training</span></a><span class="ssi-nav-label">KHÔNG GIAN CỦA BẠN</span><nav class="ssi-nav" aria-label="SSI Training">';
 foreach (['home'=>['Tổng quan','home'], 'courses'=>['Khóa học của tôi','book'], 'clock'=>['Chấm công','clock']] as $key=>[$title,$icon]) {
@@ -66,7 +72,9 @@ echo html_writer::link(new moodle_url('/local/ssi/portal.php'),local_ssi_icon('c
 echo html_writer::link(new moodle_url('/grade/report/overview/index.php'),local_ssi_icon('chart').'<span>Kết quả học tập</span>');
 if ($manage || $reports) { echo html_writer::link(new moodle_url('/local/ssi/', ['view'=>'manage']),local_ssi_icon('settings').'<span>Quản trị & báo cáo</span>', ['class'=>$view==='manage'?'active':'']); }
 echo html_writer::link(new moodle_url('/login/logout.php',['sesskey'=>sesskey()]),local_ssi_icon('user').'<span>Đăng xuất</span>');
-echo '</nav><div class="ssi-sidebar-bottom"><div class="ssi-support">'.local_ssi_icon('help').'<strong>Cần hỗ trợ học tập?</strong><p>Trao đổi với người đào tạo trong diễn đàn của khóa học.</p>'.html_writer::link(new moodle_url('/local/ssi/',['view'=>'courses']),'Xem khóa học').'</div>'.html_writer::link(new moodle_url('/user/profile.php'),'<span class="ssi-avatar">'.s(core_text::substr($USER->firstname,0,1)).'</span><span>'.s(fullname($USER)).'<small>Hồ sơ cá nhân</small></span>',['class'=>'ssi-profile']).'</div></aside><div class="ssi-workspace"><header class="ssi-topbar"><div><span class="ssi-breadcrumb">Không gian nhân viên /</span><strong>'.$titles[$view].'</strong></div><div class="ssi-topbar-right">'.html_writer::link(new moodle_url('/message/output/popup/notifications.php'),local_ssi_icon('bell').($unread?'<span class="ssi-notification-count">'.$unread.'</span>':''),['aria-label'=>'Thông báo: '.$unread.' chưa đọc','class'=>'ssi-notification']).html_writer::link(new moodle_url('/calendar/view.php'),local_ssi_icon('calendar').'<span>'.userdate(time(),'%d/%m/%Y').'</span>').html_writer::link(new moodle_url('/user/profile.php'),'<span class="ssi-avatar">'.s(core_text::substr($USER->firstname,0,1)).'</span>',['aria-label'=>'Hồ sơ cá nhân']).'</div></header><div class="ssi-content">';
+echo '</nav><div class="ssi-sidebar-bottom"><div class="ssi-support">'.local_ssi_icon('help').'<strong>Cần hỗ trợ học tập?</strong><p>Trao đổi với người đào tạo trong diễn đàn của khóa học.</p>'.html_writer::link(new moodle_url('/local/ssi/',['view'=>'courses']),'Xem khóa học').'</div>'.html_writer::link(new moodle_url('/user/profile.php'),'<span class="ssi-avatar">'.s(core_text::substr($USER->firstname,0,1)).'</span><span>'.s(fullname($USER)).'<small>Hồ sơ cá nhân</small></span>',['class'=>'ssi-profile']).'</div></aside><div class="ssi-workspace"><header class="ssi-topbar"><div><span class="ssi-breadcrumb">Không gian nhân viên /</span><strong>'.$titles[$view].'</strong></div><div class="ssi-topbar-right">'.html_writer::link(new moodle_url('/local/ssi/',['view'=>'notifications']),local_ssi_icon('bell').'<span class="ssi-notification-count" role="status" aria-live="polite"'.(!$unread?' hidden':'').'>'.($unread>99?'99+':$unread).'</span>',['aria-label'=>'Thông báo: '.$unread.' chưa đọc','class'=>'ssi-notification','data-count-url'=>(new moodle_url('/local/ssi/noticecount.php',['sesskey'=>sesskey()]))->out(false)]).html_writer::link(new moodle_url('/calendar/view.php'),local_ssi_icon('calendar').'<span>'.userdate(time(),'%d/%m/%Y').'</span>').html_writer::link(new moodle_url('/user/profile.php'),'<span class="ssi-avatar">'.s(core_text::substr($USER->firstname,0,1)).'</span>',['aria-label'=>'Hồ sơ cá nhân']).'</div></header><div class="ssi-content">';
+
+if($view==='notifications'){require_once(__DIR__.'/notices_view.php');local_ssi_notices_view();}
 
 if ($view === 'home') {
     echo '<div class="ssi-activity-panel"><h2>Thực tập & học việc</h2><p>Lộ trình, nhật ký tuần, KPI và phản hồi mentor.</p>'.html_writer::link(new moodle_url('/local/ssi/portal.php'),'Mở không gian thực tập',['class'=>'ssi-button']).'</div>';
@@ -115,15 +123,19 @@ if ($view === 'clock') {
         } else {
             echo '<button class="ssi-button ssi-clock-locked" type="button" disabled aria-describedby="ssi-clock-state">Đã chấm công hôm nay</button>';
         }
+        $currentday=$open?:$today;
+        if($currentday){$currentreviews=local_ssi_clock_reviews([$currentday->id])[$currentday->id]??[];echo '<div class="ssi-personal-review"><h3>Xác nhận của admin</h3>'.local_ssi_clock_review_html($currentday,$currentreviews).'</div>';}
         if (has_capability('moodle/site:config', $context)) {
             echo '<div class="ssi-clock-admin-actions">'.html_writer::link(new moodle_url('/local/ssi/schedule.php'),'Đặt giờ ca & ngưỡng trễ',['class'=>'ssi-button ssi-button-secondary']).html_writer::link(new moodle_url('/local/ssi/clockdemo.php'),'Thử chấm công',['class'=>'ssi-button ssi-button-secondary']).'</div>';
         }
         echo '<p class="ssi-note">Admin nhận thông báo khi bạn vào ca. Số phút trễ tính sau ngưỡng trên; lịch sử giữ nguyên lịch ca tại lúc ghi nhận. HR đối soát dữ liệu trước khi duyệt công.</p></section>';
         $rows=$DB->get_records('local_ssi_daily',['userid'=>$USER->id],'workdate DESC','*',0,60);
-        $table=new html_table(); $table->head=['Ngày','Giờ ca','Vào / Ra','Tình trạng','Về sớm','Thời lượng'];
+        $reviewmap=local_ssi_clock_reviews(array_keys($rows));
+        $table=new html_table(); $table->head=['Ngày','Giờ ca','Giờ tự ghi nhận','Tình trạng tự ghi nhận','Về sớm','Thời lượng tự ghi nhận','Xác nhận admin','Thời lượng đã xác nhận'];
         foreach($rows as $r) {
+            $rs=$reviewmap[$r->id]??[];$verified=local_ssi_clock_verified($r,$rs);
             $early=$r->timeout&&!$r->legacy?(int)ceil(max(0,$r->shiftend-$r->timeout)/60):0;
-            $table->data[]=[s($r->workdate),($r->legacy?'Chưa đặt lịch ca':local_ssi_hm($r->shiftstart).'–'.local_ssi_hm($r->shiftend)),local_ssi_hm($r->timein).' / '.($r->timeout?local_ssi_hm($r->timeout):'Đang trong ca'),local_ssi_status($r),$early?$early.' phút':'—',$r->timeout?format_time(local_ssi_duration($r)):'—'];
+            $table->data[]=[s($r->workdate),($r->legacy?'Chưa đặt lịch ca':local_ssi_hm($r->shiftstart).'–'.local_ssi_hm($r->shiftend)),local_ssi_hm($r->timein).' / '.($r->timeout?local_ssi_hm($r->timeout):'Đang trong ca'),local_ssi_status($r),$early?$early.' phút':'—',$r->timeout?format_time(local_ssi_duration($r)):'—',local_ssi_clock_review_html($r,$rs),$verified?format_time($verified->timeout-$verified->timein):'Chưa xác nhận đủ'];
         }
         echo '<h2>60 ngày ghi nhận gần nhất</h2><div class="ssi-table">'.html_writer::table($table).'</div><p class="ssi-note">Dữ liệu trước nâng cấp được gộp theo ngày và không đánh giá đi trễ; các phiên gốc vẫn được lưu.</p>';
     }

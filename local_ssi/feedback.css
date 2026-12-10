@@ -30,3 +30,18 @@ body#page-local-ssi-course #page.drawers{margin-left:0!important;margin-right:0!
 .ssi-day-shortcuts{gap:8px}.ssi-day-shortcuts .btn{font-size:12px;min-height:36px}
 .ssi-card h3 a{color:inherit}.ssi-card h3 a:hover{color:#ba1832;text-decoration:underline}
 @media(max-width:600px){.ssi-workforce-filter{padding:15px}.ssi-workforce-filter>div,.ssi-workforce-filter>div:has(select){min-width:0;flex:1 1 100%}.ssi-clock-tabs a{font-size:13px;padding:9px 12px}}
+
+/* Human verification is visibly distinct from claimed clock timestamps. */
+.ssi-clock-review-line{min-width:190px;max-width:280px;padding:7px 0;white-space:normal;line-height:1.65}
+.ssi-clock-review-line+.ssi-clock-review-line{border-top:1px solid #e2e7ef}
+.ssi-clock-review-line small{display:block;color:#596980;font-size:12px;overflow-wrap:anywhere}
+.ssi-review-badge{display:inline-block;padding:3px 8px;border-radius:6px;font-size:12px;background:#fff2d6;color:#80550e;white-space:normal}
+.ssi-review-badge.state-approved{background:#e8f5ee;color:#166142}.ssi-review-badge.state-rejected{background:#fce9ed;color:#a21d35}
+.ssi-review-badge.state-notyet,.ssi-review-badge.state-legacy{background:#edf0f5;color:#58677b}
+.ssi-review-link{display:inline-block;margin-top:6px;padding:5px 10px;border:1px solid #c5cfdd;border-radius:7px;color:#ac1832;font-weight:600;font-size:12px;background:#fff}
+.ssi-personal-review,.ssi-review-help{padding:18px;border:1px solid #dce3ed;border-radius:10px;background:#f7f9fc;margin:20px 0}
+.ssi-review-help{font-size:14px;color:#46566e;line-height:1.85}.ssi-clock-review-page{max-width:1000px}.ssi-clock-review-page>.btn{margin-bottom:20px}
+.ssi-review-history{list-style:none;padding:0}.ssi-review-history li{padding:15px 0;border-bottom:1px solid #e1e6ee}.ssi-review-history p{margin:6px 0}.ssi-review-history small{color:#617089}
+.ssi-inbox{margin-top:24px}.ssi-notice.is-unread{border-left:4px solid #c91d39}.ssi-notice p{white-space:normal;overflow-wrap:anywhere}.ssi-notice h3{line-height:1.7}.ssi-notice small{color:#596980}.ssi-actions form{margin:0}.ssi-review-history li>small:first-child{display:block;margin-bottom:6px}
+.ssi-workforce .ssi-table-scroll th{white-space:normal;min-width:95px}.ssi-workforce .ssi-table-scroll td:nth-child(2){min-width:150px;max-width:240px;white-space:normal;overflow-wrap:anywhere}.ssi-workforce .ssi-table-scroll td small{font-size:12px;color:#596980}.ssi-workforce .ssi-table-scroll td{vertical-align:top}
+.ssi-notification-count[hidden]{display:none!important}

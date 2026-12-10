@@ -1,7 +1,7 @@
 <?php
 defined('MOODLE_INTERNAL') || die();
 $plugin->component = 'local_ssi';
-$plugin->version = 2026120902;
+$plugin->version = 2026121002;
 $plugin->requires = 2026100500;
 $plugin->maturity = MATURITY_STABLE;
-$plugin->release = '2.0.0-pilot';
+$plugin->release = '2.1.0-pilot';

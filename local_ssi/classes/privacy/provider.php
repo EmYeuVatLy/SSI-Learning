@@ -13,9 +13,12 @@ class provider implements \core_privacy\local\metadata\provider,
             'task'=>['memberid','ownerid','title','evidence'],'baseline'=>['memberid','source','raw','normalized'],
             'attend'=>['memberid','evidence','confirmedby'],'case'=>['memberid','reason','evidence','verifiedby'],
             'correction'=>['userid','dailyid','proposedin','proposedout','reason','reviewerid','response'],
+            'clockreview'=>['userid','dailyid','eventtype','status','observedat','reviewedby','reason','recordhash','revision','timemodified'],
+            'clocknotice'=>['userid','dailyid','eventtype','recipientid','notificationid','timecreated'],
             'audit'=>['memberid','actorid','payload','timecreated'],'notice'=>['userid','eventkey']];
         foreach($fields as $name=>$columns) {
-            $collection->add_database_table('local_ssi_'.$name,array_fill_keys($columns,'privacy:metadata:internshipfield'), 'privacy:metadata:internship');
+            $clock=str_starts_with($name,'clock');
+            $collection->add_database_table('local_ssi_'.$name,array_fill_keys($columns,$clock?'privacy:metadata:clockfield':'privacy:metadata:internshipfield'),$clock?'privacy:metadata:clockverification':'privacy:metadata:internship');
         }
         $collection->add_database_table('local_ssi_clock',[
             'userid'=>'privacy:metadata:userid','timein'=>'privacy:metadata:timein','timeout'=>'privacy:metadata:timeout'
@@ -24,7 +27,7 @@ class provider implements \core_privacy\local\metadata\provider,
             'userid'=>'privacy:metadata:userid','workdate'=>'privacy:metadata:workdate',
             'timein'=>'privacy:metadata:timein','timeout'=>'privacy:metadata:timeout',
             'shiftstart'=>'privacy:metadata:shiftstart','shiftend'=>'privacy:metadata:shiftend',
-            'latefrom'=>'privacy:metadata:latefrom','legacy'=>'privacy:metadata:legacy',
+            'latefrom'=>'privacy:metadata:latefrom','legacy'=>'privacy:metadata:legacy','notifyenabled'=>'privacy:metadata:internshipfield',
         ],'privacy:metadata:local_ssi_daily');
         return $collection->add_subsystem_link('core_message', [], 'messageprovider:clockin');
     }
@@ -37,7 +40,9 @@ class provider implements \core_privacy\local\metadata\provider,
             OR EXISTS (SELECT 1 FROM {local_ssi_scope} s WHERE s.userid=c.instanceid)
             OR EXISTS (SELECT 1 FROM {local_ssi_audit} a WHERE a.actorid=c.instanceid)
             OR EXISTS (SELECT 1 FROM {local_ssi_correction} r WHERE r.userid=c.instanceid)
-            OR EXISTS (SELECT 1 FROM {local_ssi_notice} n WHERE n.userid=c.instanceid))',['level'=>CONTEXT_USER,'uid'=>$userid]);
+            OR EXISTS (SELECT 1 FROM {local_ssi_notice} n WHERE n.userid=c.instanceid)
+            OR EXISTS (SELECT 1 FROM {local_ssi_clockreview} v WHERE v.userid=c.instanceid OR v.reviewedby=c.instanceid)
+            OR EXISTS (SELECT 1 FROM {local_ssi_clocknotice} v WHERE v.userid=c.instanceid OR v.recipientid=c.instanceid))',['level'=>CONTEXT_USER,'uid'=>$userid]);
         return $list;
     }
     public static function get_users_in_context(userlist $list) {
@@ -45,7 +50,9 @@ class provider implements \core_privacy\local\metadata\provider,
         if($context->contextlevel===CONTEXT_USER) { $list->add_from_sql('userid','SELECT userid FROM {local_ssi_clock} WHERE userid=:uid',['uid'=>$context->instanceid]); }
         if($context->contextlevel===CONTEXT_USER) { $list->add_from_sql('userid','SELECT userid FROM {local_ssi_daily} WHERE userid=:uid',['uid'=>$context->instanceid]); }
         if($context->contextlevel===CONTEXT_USER) {
-            foreach(['member','scope','correction','notice'] as $name) { $list->add_from_sql('userid','SELECT userid FROM {local_ssi_'.$name.'} WHERE userid=:uid',['uid'=>$context->instanceid]); }
+            foreach(['member','scope','correction','notice','clockreview','clocknotice'] as $name) { $list->add_from_sql('userid','SELECT userid FROM {local_ssi_'.$name.'} WHERE userid=:uid',['uid'=>$context->instanceid]); }
+            $list->add_from_sql('reviewedby','SELECT reviewedby FROM {local_ssi_clockreview} WHERE reviewedby=:uid',['uid'=>$context->instanceid]);
+            $list->add_from_sql('recipientid','SELECT recipientid FROM {local_ssi_clocknotice} WHERE recipientid=:uid',['uid'=>$context->instanceid]);
             $list->add_from_sql('actorid','SELECT actorid FROM {local_ssi_audit} WHERE actorid=:uid',['uid'=>$context->instanceid]);
         }
     }
@@ -55,7 +62,11 @@ class provider implements \core_privacy\local\metadata\provider,
             if($context->contextlevel===CONTEXT_USER && $context->instanceid==$list->get_user()->id) {
                 $rows=array_values($DB->get_records('local_ssi_clock',['userid'=>$context->instanceid],'timein','id,timein,timeout'));
                 $daily=array_values($DB->get_records('local_ssi_daily',['userid'=>$context->instanceid],'workdate'));
-                writer::with_context($context)->export_data(['SSI Training'],(object)['legacy_sessions'=>$rows,'days'=>$daily]);
+                writer::with_context($context)->export_data(['SSI Training'],(object)['legacy_sessions'=>$rows,'days'=>$daily,
+                    'clock_reviews'=>array_values($DB->get_records('local_ssi_clockreview',['userid'=>$context->instanceid])),
+                    'authored_clock_reviews'=>array_values($DB->get_records('local_ssi_clockreview',['reviewedby'=>$context->instanceid],'id','id,dailyid,eventtype,status,observedat,reviewedby,reason,timemodified')),
+                    'clock_notices'=>array_values($DB->get_records('local_ssi_clocknotice',['userid'=>$context->instanceid])),
+                    'received_clock_notices'=>array_values($DB->get_records('local_ssi_clocknotice',['recipientid'=>$context->instanceid],'id','id,eventtype,notificationid,timecreated'))]);
                 $own=[];
                 foreach($DB->get_records('local_ssi_member',['userid'=>$context->instanceid]) as $m) {
                     $data=['membership'=>$m];
@@ -74,7 +85,22 @@ class provider implements \core_privacy\local\metadata\provider,
         }
     }
     public static function delete_data_for_all_users_in_context(\context $context) {
-        global $DB;
+        global $DB,$CFG;
+        require_once($CFG->dirroot.'/local/ssi/locallib.php');
+        if($context->contextlevel===CONTEXT_USER){
+            $uid=$context->instanceid;local_ssi_delete_clock_verification($uid);
+            $DB->set_field('local_ssi_clockreview','reason','Nội dung đã ẩn theo yêu cầu dữ liệu cá nhân.',['reviewedby'=>$uid]);
+            $DB->set_field('local_ssi_clockreview','reviewedby',0,['reviewedby'=>$uid]);
+            $DB->delete_records('local_ssi_clocknotice',['recipientid'=>$uid]);
+            foreach($DB->get_records('local_ssi_audit',['entity'=>'clockreview']) as $audit){
+                $payload=\local_ssi\local\service::decode($audit->payload);$changed=false;
+                foreach(['before','after'] as $key){if((int)($payload[$key]['reviewedby']??0)==$uid){
+                    $payload[$key]['reviewedby']=0;$payload[$key]['reason']='Nội dung đã ẩn theo yêu cầu dữ liệu cá nhân.';
+                    foreach(['firstname','lastname','firstnamephonetic','lastnamephonetic','middlename','alternatename','reviewername','reviewerexists'] as $name){unset($payload[$key][$name]);}$changed=true;
+                }}
+                if($changed){$DB->set_field('local_ssi_audit','payload',\local_ssi\local\service::json($payload),['id'=>$audit->id]);}
+            }
+        }
         if($context->contextlevel===CONTEXT_USER) { $DB->delete_records('local_ssi_clock',['userid'=>$context->instanceid]); }
         if($context->contextlevel===CONTEXT_USER) { $DB->delete_records('local_ssi_daily',['userid'=>$context->instanceid]); }
         if($context->contextlevel===CONTEXT_USER) {

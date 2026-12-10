@@ -42,5 +42,16 @@ function xmldb_local_ssi_upgrade($oldversion) {
         local_ssi_install_default_policy();
         upgrade_plugin_savepoint(true, 2026120902, 'local', 'ssi');
     }
+    if ($oldversion < 2026121002) {
+        $table=new xmldb_table('local_ssi_daily');
+        $field=new xmldb_field('notifyenabled',XMLDB_TYPE_INTEGER,'1',null,XMLDB_NOTNULL,null,0,'legacy');
+        if(!$DB->get_manager()->field_exists($table,$field)){$DB->get_manager()->add_field($table,$field);}
+        $file=new xmldb_file(__DIR__.'/install.xml'); $file->loadXMLStructure();
+        foreach(['local_ssi_clockreview','local_ssi_clocknotice'] as $name){
+            $table=$file->getStructure()->getTable($name);
+            if(!$DB->get_manager()->table_exists($table)){$DB->get_manager()->create_table($table);}
+        }
+        upgrade_plugin_savepoint(true,2026121002,'local','ssi');
+    }
     return true;
 }

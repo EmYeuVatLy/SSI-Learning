@@ -19,3 +19,9 @@ $string['privacy:metadata:shiftstart'] = 'Scheduled shift start.';
 $string['privacy:metadata:shiftend'] = 'Scheduled shift end.';
 $string['privacy:metadata:latefrom'] = 'Threshold for late arrival.';
 $string['privacy:metadata:legacy'] = 'Record aggregated from earlier work sessions.';
+
+$string['messageprovider:clockout'] = 'Clock-out requests awaiting admin confirmation';
+$string['clocknotifications'] = 'Retry SSI clock notifications';
+
+$string['privacy:metadata:clockverification'] = 'Admin clock observations, review history and delivery of clock notifications.';
+$string['privacy:metadata:clockfield'] = 'A clock claim, actual observed time, admin decision or notification delivery reference.';

@@ -174,14 +174,77 @@ check(course is not None, 'Admin course dashboard provides a direct open-course 
 opened=admin.get(course['href'],timeout=30)
 check('/course/view.php' in opened.url and 'errorcode' not in opened.text, 'Admin can enter the course from its management action')
 page = get(admin, '/local/ssi/report.php')
-csv = page.content.decode('utf-8-sig')
-check('text/csv' in page.headers.get('Content-Type', '') and 'ssiqa-http' in csv and 'Ngưỡng trễ' in csv, 'CSV exports the new daily schedule and arrival fields')
+csv_text = page.content.decode('utf-8-sig')
+check('text/csv' in page.headers.get('Content-Type', '') and 'ssiqa-http' in csv_text and 'Ngưỡng trễ' in csv_text, 'CSV exports the new daily schedule and arrival fields')
 bad = admin.get(BASE + '/local/ssi/report.php?from=2030-02-30&to=2030-03-01', timeout=30)
 check('text/csv' not in bad.headers.get('Content-Type', ''), 'CSV rejects an invalid calendar date')
 for path in ('/admin/user.php', '/course/management.php', '/cohort/index.php'):
     page = admin.get(BASE + path, timeout=30)
     if '/mod/quiz/' not in path:
         check(page.status_code == 200 and 'errorcode' not in page.text, 'Native Moodle management remains usable: ' + path)
+# Admin verification follows the actual form action and never modifies a real person's record.
+team_path='/local/ssi/?view=clock&scope=team&'+urlencode({'from':fixture['clockdates'][0],'to':fixture['clockdates'][0],'userid':fixture['userid']})
+page=get(admin,team_path); soup=BeautifulSoup(page.text,'html.parser')
+arrival=soup.select_one('a[href*="clockreview.php"][href*="event=in"]')['href']
+departure=soup.select_one('a[href*="clockreview.php"][href*="event=out"]')['href']
+check('Chờ xác nhận' in page.text and 'Chưa xác nhận đủ' in page.text, 'Claimed hours remain pending before admin confirmation')
+for link in [arrival,departure]:
+ denied=student.get(link,timeout=30)
+ check('errorcode' in denied.text or denied.status_code==403,'Learner cannot open admin verification endpoint')
+page=admin.get(arrival,timeout=30); form=BeautifulSoup(page.text,'html.parser').select_one('form.mform'); values=form_data(page,'form.mform'); action=form['action']
+check(values.get('event')=='in' and values.get('dailyid') and values.get('recordhash'), 'Review form preserves record, event and optimistic fingerprint')
+invalid=dict(values,reason='QA CSRF',decision='approved',sesskey='forged',submitbutton='Lưu xác nhận')
+bad=admin.post(action,data=invalid,timeout=30)
+check('errorcode' in bad.text or bad.status_code in [400,403], 'Invalid CSRF cannot confirm a clock event')
+invalid=dict(values,reason='QA forged employee approval',decision='approved',sesskey=tokens[0],submitbutton='Lưu xác nhận')
+bad=student.post(action,data=invalid,timeout=30)
+check('errorcode' in bad.text or bad.status_code==403, 'Learner cannot forge an approval POST using a valid own session token')
+invalid=dict(values,reason='',submitbutton='Lưu xác nhận');bad=admin.post(action,data=invalid,timeout=30)
+check('Cần ghi căn cứ' in bad.text or 'Nhập căn cứ' in bad.text,'Admin confirmation requires a reason over HTTP')
+values.update(reason='QA đối chiếu giờ vào thực tế',decision='approved',submitbutton='Lưu xác nhận')
+saved=admin.post(action,data=values,timeout=30)
+check('Đã lưu quyết định' in saved.text and 'Đã xác nhận' in saved.text,'Admin confirms arrival through the actual form action')
+stale=admin.post(action,data=values,timeout=30)
+check('Bản ghi đã thay đổi' in stale.text, 'Repeated old review form cannot overwrite an admin decision')
+page=get(student,'/local/ssi/?view=clock')
+check('QA đối chiếu giờ vào thực tế' in page.text and 'Chưa xác nhận đủ' in page.text and 'clockreview.php' not in page.text,'Learner sees own review result without approval controls or premature verified hours')
+page=admin.get(departure,timeout=30);form=BeautifulSoup(page.text,'html.parser').select_one('form.mform');values=form_data(page,'form.mform');values.update(reason='QA đối chiếu giờ ra thực tế',decision='approved',submitbutton='Lưu xác nhận')
+saved=admin.post(form['action'],data=values,timeout=30)
+check('Đã lưu quyết định' in saved.text and 'Chưa xác nhận đủ' not in saved.text,'Both confirmed events produce verified hours')
+export=BeautifulSoup(saved.text,'html.parser').select_one('a[href*="report.php"]')['href'];r=admin.get(export,timeout=30)
+rows=list(csv.DictReader(io.StringIO(r.content.decode('utf-8-sig'))))
+check(len(rows)==1 and rows[0]['Xác nhận vào']=='Đã xác nhận' and rows[0]['Xác nhận ra']=='Đã xác nhận' and rows[0]['Phút đã xác nhận']!='','CSV separates claimed and verified times and includes both decisions')
+page=admin.get(departure,timeout=30);form=BeautifulSoup(page.text,'html.parser').select_one('form.mform');values=form_data(page,'form.mform');values.update(reason='<script>QA-reject</script> không đối chiếu được',decision='rejected',submitbutton='Lưu xác nhận')
+saved=admin.post(form['action'],data=values,timeout=30)
+check('Từ chối' in saved.text and '&lt;script&gt;' in saved.text and '<script>QA-reject</script>' not in saved.text,'Admin rejection is shown safely and removes verified hours')
+history=admin.get(departure,timeout=30)
+check('Lịch sử xác nhận' in history.text and 'QA đối chiếu giờ ra thực tế' in history.text,'Review history retains approval before rejection')
+notification_page=admin.get(BASE+'/message/output/popup/notifications.php',timeout=30)
+check(notification_page.status_code==200 and 'errorcode' not in notification_page.text,'Admin notification center opens')
+# Moodle fills this page asynchronously. Exercise the same authenticated native AJAX service.
+popup=admin.post(BASE+'/lib/ajax/service.php',params={'sesskey':token},json=[{
+ 'index':0,'methodname':'message_popup_get_popup_notifications',
+ 'args':{'useridto':fixture['adminid'],'newestfirst':True,'limit':100,'offset':0}}],timeout=30).json()[0]
+check(not popup.get('error') and any('clockreview.php' in n.get('contexturl','') and fixture['username']+'@example.invalid' in n.get('fullmessage','') for n in popup.get('data',{}).get('notifications',[])),
+ 'Native popup service exposes the QA clock notification with its exact verification link')
+inbox=get(admin,'/local/ssi/?view=notifications');soup=BeautifulSoup(inbox.text,'html.parser')
+notice=soup.select_one('.ssi-notice');readform=notice.select_one('form');noticeid=readform.select_one('input[name=notificationid]')['value']
+check('QA HTTP Fixture' in inbox.text and notice.select_one('a[href*="clockreview.php"]') is not None,'SSI account inbox displays clock notices and direct review actions')
+student_inbox=get(student,'/local/ssi/?view=notifications')
+student_notices=BeautifulSoup(student_inbox.text,'html.parser').select_one('.ssi-inbox')
+check('QA HTTP Fixture' not in student_notices.get_text() and student_notices.select_one('a[href*="clockreview.php"]') is None,'Another account cannot read admin attendance notices')
+for session,sessiontoken in [(admin,'invalid'),(student,tokens[0])]:
+ bad=session.post(BASE+'/local/ssi/?view=notifications',data={'sesskey':sessiontoken,'notificationid':noticeid},timeout=30)
+ check('errorcode' in bad.text or bad.status_code in [400,403],'Notice read action rejects invalid CSRF or a different recipient')
+saved=admin.post(BASE+'/local/ssi/?view=notifications',data={'sesskey':token,'notificationid':noticeid},timeout=30)
+check('ĐÃ ĐỌC' in saved.text,'Admin can mark an own SSI notice read')
+count_url=BeautifulSoup(inbox.text,'html.parser').select_one('.ssi-notification')['data-count-url']
+count=admin.get(count_url,timeout=30)
+check(count.status_code==200 and count.json()['unread']>=1 and 'no-store' in count.headers.get('Cache-Control',''),'Live bell count reads own pending notices without caching')
+own_count=student.get(BASE+'/local/ssi/noticecount.php',params={'sesskey':tokens[0],'userid':fixture['adminid']},timeout=30)
+check(own_count.status_code==200 and own_count.json()['unread']==0,'Forged recipient parameter cannot expose another account unread count')
+bad=admin.get(BASE+'/local/ssi/noticecount.php?sesskey=invalid',timeout=30)
+check('errorcode' in bad.text or bad.status_code in [400,403],'Live count endpoint rejects an invalid session key')
 result = dict(passed=checks, count=len(checks))
 (ROOT / 'feedback-verification.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
 print(f'ALL {len(checks)} FEEDBACK HTTP CHECKS PASSED')

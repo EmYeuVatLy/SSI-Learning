@@ -53,7 +53,7 @@ try {
     local_ssi_notify_clock($late,[$recipient]);
     $message=$DB->get_record('notifications',['useridto'=>$recipient->id,'component'=>'local_ssi','eventtype'=>'clockin']);
     ssi_check($message && str_contains($message->subject,'Trễ 2 phút'),'Check in notification persists with employee lateness');
-    ssi_check(str_ends_with($message->contexturl,'/local/ssi/workforce.php'),'Notification opens the actual workforce report');
+    ssi_check(str_contains($message->contexturl,'/local/ssi/clockreview.php?dailyid='.$late->id.'&event=in'),'Notification opens the exact clock-in review');
     $indexes=$DB->get_indexes('local_ssi_daily');
     ssi_check(count(array_filter($indexes,fn($i)=>$i['unique'] && $i['columns']===['userid','workdate']))===1,'Database enforces one work record per user and day');
     $form=new \local_ssi\form\schedule();

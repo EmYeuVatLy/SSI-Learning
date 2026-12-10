@@ -1,5 +1,7 @@
 # Kiểm thử và phục hồi SSI Training
 
+Kết quả mới nhất ngày 10/12/2026: **389 kiểm tra đạt** (14 LMS, 34 backend công, 43 backend xác nhận công, 101 HTTP, 67 nghiệp vụ thực tập, 16 assessment biên, 114 HTTP thực tập). Có thêm kiểm tra bốn lượt thông báo vào/ra tới hai admin và thao tác CUA bằng dữ liệu giả. Full backup `20261210-110040` phục hồi thành công trong project cách ly, đối chiếu 40 file hashes trước/sau restart và đăng nhập HTTP; tài nguyên thử đã dọn. Xem [bằng chứng](VERIFICATION-2026-12-10-CLOCK.json). Không đo tải lại trong vòng này.
+
 ## 1. Cách chạy kiểm tra
 
 Chạy từ thư mục repo bằng PowerShell, Docker Desktop đang mở và đã cài nền Moodle. Python cần `requests`, `beautifulsoup4`; đọc workbook tham chiếu cần `openpyxl`. Cấu hình tài khoản local nằm trong `.env`, không in ra log.
@@ -20,6 +22,7 @@ Manifest fixtures được lưu riêng trong Moodle temp và `.review`, không �
 |---|---|---|
 | Nền Moodle | `acceptance.php` | Nộp tệp/text, chấm, gradebook, quiz và Attendance mẫu |
 | Chấm công | `feedback_acceptance.php`, `verify_feedback.py` | Biên giờ/ngày, ca chưa đóng, snapshot, thông báo, CSRF, 2 phiên bấm cùng lúc, demo admin, native upload/edit và CSV |
+| Xác nhận công | `tests/clock_review_acceptance.php`, `verify_feedback.py` | Giờ thực tế tách bản khai, không tự duyệt, CSRF, revision/hash, lịch sử, vô hiệu sau điều chỉnh, CSV, popup tới mọi admin, chống trùng/retry và privacy |
 | Nghiệp vụ thực tập | `tests/internship_acceptance.php` | Quyền, policy/KPI, revision, chuyển trạng thái, học bù, công việc, baseline, điều chỉnh công và privacy |
 | Assessment biên | `tests/lms_boundaries.php` | Draft/cutoff/final submission/reopen giữ tệp; autosave/reload/autosubmit hết giờ, grade và giới hạn attempt |
 | Browser/HTTP | `tests/verify_internship.py` | 8 tab, quyền chéo, CSRF/XSS, readonly, policy form, baseline khoảng, makeup, concurrent journal, scoped CSV và tải |

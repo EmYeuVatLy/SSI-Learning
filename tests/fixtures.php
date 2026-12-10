@@ -14,7 +14,7 @@ function ssi_qa_user(string $suffix,string $password): stdClass {
     return $DB->get_record('user',['id'=>$u->id]);
 }
 function ssi_qa_cleanup(array $bids,array $uids): void {
-    global $DB;
+    global $DB,$CFG;
     foreach($bids as $bid) {
         $b=$DB->get_record('local_ssi_batch',['id'=>$bid]);
         if(!$b || !str_starts_with($b->code,'SSI-QA-')) { throw new RuntimeException('Refusing to delete an unmarked batch.'); }
@@ -28,6 +28,8 @@ function ssi_qa_cleanup(array $bids,array $uids): void {
     foreach($uids as $uid) {
         $u=$DB->get_record('user',['id'=>$uid]);
         if(!$u || !str_starts_with($u->username,'ssiqa-intern-') || !str_ends_with($u->email,'@example.invalid')) { throw new RuntimeException('Refusing to delete an unmarked account.'); }
+        require_once($CFG->dirroot.'/local/ssi/locallib.php');
+        local_ssi_delete_clock_verification($uid);
         $DB->delete_records_select('local_ssi_audit','entity=:e AND actorid=:u',['e'=>'correction','u'=>$uid]);
         foreach($DB->get_records('local_ssi_correction',['userid'=>$uid]) as $r) { $DB->delete_records('local_ssi_audit',['entity'=>'correction','entityid'=>$r->id]); }
         $DB->delete_records('local_ssi_correction',['userid'=>$uid]); $DB->delete_records('local_ssi_daily',['userid'=>$uid]);

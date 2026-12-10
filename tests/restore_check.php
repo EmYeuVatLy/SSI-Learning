@@ -5,6 +5,11 @@ $port=(int)parse_url($CFG->wwwroot,PHP_URL_PORT);
 if ($port<8001 || $port>8999) { throw new RuntimeException('Restore verification must use an isolated test port.'); }
 \core\session\manager::set_user(get_admin());
 if(get_config('local_ssi','version')<2026120901) { throw new RuntimeException('Plugin schema not restored.'); }
+if(get_config('local_ssi','version')>=2026121002) {
+    foreach(['local_ssi_clockreview','local_ssi_clocknotice'] as $table) {
+        if(!$DB->get_manager()->table_exists($table)){throw new RuntimeException('Clock verification schema not restored.');}
+    }
+}
 $files=$DB->get_records_select('files','filename<>:dot AND filesize>0',['dot'=>'.'],'id','*',0,40); $verified=0;
 foreach($files as $row) {
     $f=get_file_storage()->get_file_by_id($row->id);
