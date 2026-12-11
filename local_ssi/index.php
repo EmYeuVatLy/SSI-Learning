@@ -6,7 +6,7 @@ require_login();
 if (isguestuser()) { throw new moodle_exception('noguest'); }
 $context = context_system::instance();
 $view = optional_param('view', 'home', PARAM_ALPHA);
-if (!in_array($view, ['home', 'courses', 'clock', 'manage', 'notifications'], true)) { $view = 'home'; }
+if (!in_array($view, ['home', 'courses', 'clock', 'manage', 'notifications', 'results'], true)) { $view = 'home'; }
 $manage = has_capability('moodle/user:create', $context) && has_capability('moodle/course:create', $context);
 $reports = has_capability('local/ssi:viewreports', $context);
 $clockscope=optional_param('scope',$reports?'team':'mine',PARAM_ALPHA);
@@ -61,26 +61,24 @@ foreach($allcourses as $course) {
     }
 }
 $average=count($allcourses)?(int)round($totalprogress/count($allcourses)):0;
-$titles=['home'=>'Tổng quan học tập','courses'=>'Khóa học của tôi','clock'=>($clockscope==='team'?'Bảng công mọi người':'Chấm công cá nhân'),'manage'=>'Quản trị & báo cáo','notifications'=>'Thông báo SSI'];
+$titles=['home'=>'Tổng quan học tập','courses'=>'Khóa học & thực tập','clock'=>($clockscope==='team'?'Bảng công mọi người':'Chấm công cá nhân'),'manage'=>'Quản trị & báo cáo','notifications'=>'Thông báo SSI','results'=>'Kết quả học tập'];
 echo $OUTPUT->header();
 echo '<div class="ssi-app"><aside class="ssi-sidebar"><a class="ssi-brand" href="'.$CFG->wwwroot.'/local/ssi/"><img src="assets/ssi-official-logo.png" alt="SSI"><span>Training</span></a><span class="ssi-nav-label">KHÔNG GIAN CỦA BẠN</span><nav class="ssi-nav" aria-label="SSI Training">';
-foreach (['home'=>['Tổng quan','home'], 'courses'=>['Khóa học của tôi','book'], 'clock'=>['Chấm công','clock']] as $key=>[$title,$icon]) {
+foreach (['home'=>['Tổng quan','home'], 'courses'=>['Khóa học & thực tập','book'], 'clock'=>['Chấm công','clock']] as $key=>[$title,$icon]) {
     echo html_writer::link(new moodle_url('/local/ssi/', ['view'=>$key]), local_ssi_icon($icon).'<span>'.$title.'</span>', ['class'=>$view===$key?'active':'','aria-current'=>$view===$key?'page':'false']);
 }
-echo html_writer::link(new moodle_url('/calendar/view.php'),local_ssi_icon('calendar').'<span>Lịch học</span>');
-echo html_writer::link(new moodle_url('/local/ssi/portal.php'),local_ssi_icon('book').'<span>Thực tập & học việc</span>');
-echo html_writer::link(new moodle_url('/grade/report/overview/index.php'),local_ssi_icon('chart').'<span>Kết quả học tập</span>');
+echo html_writer::link(new moodle_url('/local/ssi/calendar.php'),local_ssi_icon('calendar').'<span>Lịch học</span>');
+echo html_writer::link(new moodle_url('/local/ssi/',['view'=>'results']),local_ssi_icon('chart').'<span>Kết quả học tập</span>');
 if ($manage || $reports) { echo html_writer::link(new moodle_url('/local/ssi/', ['view'=>'manage']),local_ssi_icon('settings').'<span>Quản trị & báo cáo</span>', ['class'=>$view==='manage'?'active':'']); }
 echo html_writer::link(new moodle_url('/login/logout.php',['sesskey'=>sesskey()]),local_ssi_icon('user').'<span>Đăng xuất</span>');
-echo '</nav><div class="ssi-sidebar-bottom"><div class="ssi-support">'.local_ssi_icon('help').'<strong>Cần hỗ trợ học tập?</strong><p>Trao đổi với người đào tạo trong diễn đàn của khóa học.</p>'.html_writer::link(new moodle_url('/local/ssi/',['view'=>'courses']),'Xem khóa học').'</div>'.html_writer::link(new moodle_url('/user/profile.php'),'<span class="ssi-avatar">'.s(core_text::substr($USER->firstname,0,1)).'</span><span>'.s(fullname($USER)).'<small>Hồ sơ cá nhân</small></span>',['class'=>'ssi-profile']).'</div></aside><div class="ssi-workspace"><header class="ssi-topbar"><div><span class="ssi-breadcrumb">Không gian nhân viên /</span><strong>'.$titles[$view].'</strong></div><div class="ssi-topbar-right">'.html_writer::link(new moodle_url('/local/ssi/',['view'=>'notifications']),local_ssi_icon('bell').'<span class="ssi-notification-count" role="status" aria-live="polite"'.(!$unread?' hidden':'').'>'.($unread>99?'99+':$unread).'</span>',['aria-label'=>'Thông báo: '.$unread.' chưa đọc','class'=>'ssi-notification','data-count-url'=>(new moodle_url('/local/ssi/noticecount.php',['sesskey'=>sesskey()]))->out(false)]).html_writer::link(new moodle_url('/calendar/view.php'),local_ssi_icon('calendar').'<span>'.userdate(time(),'%d/%m/%Y').'</span>').html_writer::link(new moodle_url('/user/profile.php'),'<span class="ssi-avatar">'.s(core_text::substr($USER->firstname,0,1)).'</span>',['aria-label'=>'Hồ sơ cá nhân']).'</div></header><div class="ssi-content">';
+echo '</nav><div class="ssi-sidebar-bottom"><div class="ssi-support">'.local_ssi_icon('help').'<strong>Cần hỗ trợ học tập?</strong><p>Trao đổi với người đào tạo trong diễn đàn của khóa học.</p>'.html_writer::link(new moodle_url('/local/ssi/help.php'),'Mở hỗ trợ học tập').'</div>'.html_writer::link(new moodle_url('/user/profile.php'),'<span class="ssi-avatar">'.s(core_text::substr($USER->firstname,0,1)).'</span><span>'.s(fullname($USER)).'<small>Hồ sơ cá nhân</small></span>',['class'=>'ssi-profile']).'</div></aside><div class="ssi-workspace"><header class="ssi-topbar"><div><span class="ssi-breadcrumb">Không gian SSI /</span><strong>'.$titles[$view].'</strong></div><div class="ssi-topbar-right">'.html_writer::link(new moodle_url('/local/ssi/',['view'=>'notifications']),local_ssi_icon('bell').'<span class="ssi-notification-count" role="status" aria-live="polite"'.(!$unread?' hidden':'').'>'.($unread>99?'99+':$unread).'</span>',['aria-label'=>'Thông báo: '.$unread.' chưa đọc','class'=>'ssi-notification','data-count-url'=>(new moodle_url('/local/ssi/noticecount.php',['sesskey'=>sesskey()]))->out(false)]).html_writer::link(new moodle_url('/local/ssi/calendar.php'),local_ssi_icon('calendar').'<span>'.userdate(time(),'%d/%m/%Y').'</span>').html_writer::link(new moodle_url('/user/profile.php'),'<span class="ssi-avatar">'.s(core_text::substr($USER->firstname,0,1)).'</span>',['aria-label'=>'Hồ sơ cá nhân']).'</div></header><div class="ssi-content">';
 
 if($view==='notifications'){require_once(__DIR__.'/notices_view.php');local_ssi_notices_view();}
 
 if ($view === 'home') {
-    echo '<div class="ssi-activity-panel"><h2>Thực tập & học việc</h2><p>Lộ trình, nhật ký tuần, KPI và phản hồi mentor.</p>'.html_writer::link(new moodle_url('/local/ssi/portal.php'),'Mở không gian thực tập',['class'=>'ssi-button']).'</div>';
     echo '<div class="ssi-welcome"><div><h1>Chào '.s($USER->firstname).', sẵn sàng học điều mới?</h1><p>Các khóa học, tiến độ và hoạt động của bạn ở cùng một nơi.</p></div></div>';
     echo '<section class="ssi-hero"><div class="ssi-hero-copy"><span class="ssi-eyebrow">PHÁT TRIỂN CÙNG SSI</span><h2>Đầu tư vào tri thức.<br>Kiến tạo tương lai.</h2><p>Nâng cao chuyên môn theo lộ trình được giao.</p>' . html_writer::link(new moodle_url('/local/ssi/', ['view'=>'courses']), 'Khám phá khóa học', ['class'=>'ssi-button ssi-button-white']) . '</div><img src="assets/ssi-official-hero.png" alt="Trụ sở SSI"></section>';
-    echo '<div class="ssi-stats"><article><span class="ssi-stat-icon rose">'.local_ssi_icon('book').'</span><div><strong>'.count($allcourses).'</strong><span>Khóa học được giao</span></div></article><article><span class="ssi-stat-icon green">'.local_ssi_icon('check').'</span><div><strong>'.$completed.'</strong><span>Khóa học đã hoàn thành</span></div></article><article><span class="ssi-stat-icon blue">'.local_ssi_icon('chart').'</span><div><strong>'.$average.'<small>%</small></strong><span>Tiến độ trung bình</span></div></article><article><span class="ssi-stat-icon amber">'.local_ssi_icon('clock').'</span><div><strong class="ssi-shift-label">'.($open?'Đang trong ca':($today?'Đã kết thúc ca':'Chưa vào ca')).'</strong><span>Chấm công hôm nay</span></div></article></div>';
+    echo '<div class="ssi-stats"><article><span class="ssi-stat-icon rose">'.local_ssi_icon('book').'</span><div><strong>'.count($allcourses).'</strong><span>Khóa học & thực tập được giao</span></div></article><article><span class="ssi-stat-icon green">'.local_ssi_icon('check').'</span><div><strong>'.$completed.'</strong><span>Khóa học đã hoàn thành</span></div></article><article><span class="ssi-stat-icon blue">'.local_ssi_icon('chart').'</span><div><strong>'.$average.'<small>%</small></strong><span>Tiến độ trung bình</span></div></article><article><span class="ssi-stat-icon amber">'.local_ssi_icon('clock').'</span><div><strong class="ssi-shift-label">'.($open?'Đang trong ca':($today?'Đã kết thúc ca':'Chưa vào ca')).'</strong><span>Chấm công hôm nay</span></div></article></div>';
 }
 if ($view === 'home' || $view === 'courses') {
     echo '<div class="ssi-section-title"><div><h2>Khóa học của tôi <span class="ssi-count">'.count($allcourses).'</span></h2><p>Tiếp tục hành trình học tập theo lộ trình của bạn.</p></div><form method="get" class="ssi-search"><input type="hidden" name="view" value="courses"><label class="accesshide" for="ssi-search">Tìm khóa học</label>'.local_ssi_icon('search').'<input id="ssi-search" name="q" value="'.s($q).'" placeholder="Tìm tên khóa học…"><button type="submit">Tìm</button></form></div><div class="ssi-grid">';
@@ -93,13 +91,13 @@ if ($view === 'home' || $view === 'courses') {
         $cover = local_ssi_course_cover($c) ?? new moodle_url('/local/ssi/assets/course-'.$art.'.svg');
         echo '<article class="ssi-card"><a class="ssi-course-art art-'.$art.'" href="'.new moodle_url('/course/view.php',['id'=>$c->id]).'" aria-label="'.s($c->fullname).'"><img src="'.$cover.'" alt=""><span class="ssi-art-brand">SSI <small>TRAINING</small></span></a><div class="ssi-card-body"><div class="ssi-card-meta"><span class="ssi-tag">Đào tạo nội bộ</span><span class="ssi-course-state">'.($completionmap[$c->id]?'Đã hoàn thành khóa':($progress===null?'Chưa bật theo dõi':($progress>=100?'Hoàn tất hoạt động':($progress>0?'Đang học':'Chưa bắt đầu')))).'</span></div><h3>'.html_writer::link(new moodle_url('/course/view.php',['id'=>$c->id]),s($c->fullname)).'</h3>';
         if ($progress !== null) { echo '<label>Tiến độ hoạt động: '.$progress.'%<progress max="100" value="'.$progress.'">'.$progress.'%</progress></label>'; }
-        echo '<div class="ssi-card-footer">'.local_ssi_icon('book').'<span>Học theo chủ đề</span>'.html_writer::link(new moodle_url('/course/view.php',['id'=>$c->id]),$progress>0?'Tiếp tục học':'Vào học', ['class'=>'ssi-course-link']).'</div></div></article>';
+        echo '<div class="ssi-card-footer">'.local_ssi_icon('book').'<span>Học theo chủ đề</span>'.html_writer::link(new moodle_url('/course/view.php',['id'=>$c->id]),$progress>0?'Tiếp tục học':'Vào học', ['class'=>'ssi-course-link']).'</div><div class="ssi-course-detail-actions">'.html_writer::link(new moodle_url('/local/ssi/learning.php',['id'=>$c->id]),'Điểm thành phần & lộ trình').'</div></div></article>';
     }
     if (!$courses) { echo '<p>Chưa có khóa học phù hợp. HR sẽ gán khóa học vào tài khoản của bạn.</p>'; }
     echo '</div>';
-    echo '<p class="ssi-note">'.html_writer::link(new moodle_url('/course/index.php'), 'Xem danh mục khóa học').' · '.html_writer::link(new moodle_url('/my/'), 'Mốc thời gian và hạn nộp').'</p>';
+    echo '<p class="ssi-note">'.html_writer::link(new moodle_url('/local/ssi/help.php'), 'Hỗ trợ ghi danh và học tập').' · '.html_writer::link(new moodle_url('/local/ssi/calendar.php'), 'Mốc thời gian và hạn nộp').'</p>';
     if($view==='home' && $activities) {
-        echo '<section class="ssi-activity-panel"><div class="ssi-section-title"><div><h2>Bài tập & kiểm tra</h2><p>Các hoạt động trong khóa học bạn được giao.</p></div>'.html_writer::link(new moodle_url('/my/'),'Xem mốc thời gian',['class'=>'ssi-text-link']).'</div>';
+        echo '<section class="ssi-activity-panel"><div class="ssi-section-title"><div><h2>Bài tập & kiểm tra</h2><p>Các hoạt động trong khóa học bạn được giao.</p></div>'.html_writer::link(new moodle_url('/local/ssi/calendar.php'),'Xem mốc thời gian',['class'=>'ssi-text-link']).'</div>';
         foreach(array_slice($activities,0,3) as $activity) { echo '<a class="ssi-activity-row" href="'.$activity['url'].'"><span class="ssi-stat-icon '.($activity['type']==='quiz'?'blue':'rose').'">'.local_ssi_icon($activity['type']==='quiz'?'check':'book').'</span><span><strong>'.s($activity['name']).'</strong><small>'.s($activity['course']).'</small></span><span class="ssi-activity-type">'.($activity['type']==='quiz'?'Trắc nghiệm':'Bài tập').'</span></a>'; }
         echo '</section>';
     }
@@ -135,32 +133,12 @@ if ($view === 'clock') {
         foreach($rows as $r) {
             $rs=$reviewmap[$r->id]??[];$verified=local_ssi_clock_verified($r,$rs);
             $early=$r->timeout&&!$r->legacy?(int)ceil(max(0,$r->shiftend-$r->timeout)/60):0;
-            $table->data[]=[s($r->workdate),($r->legacy?'Chưa đặt lịch ca':local_ssi_hm($r->shiftstart).'–'.local_ssi_hm($r->shiftend)),local_ssi_hm($r->timein).' / '.($r->timeout?local_ssi_hm($r->timeout):'Đang trong ca'),local_ssi_status($r),$early?$early.' phút':'—',$r->timeout?format_time(local_ssi_duration($r)):'—',local_ssi_clock_review_html($r,$rs),$verified?format_time($verified->timeout-$verified->timein):'Chưa xác nhận đủ'];
+            $table->data[]=[s($r->workdate),($r->legacy?'Chưa đặt lịch ca':local_ssi_hm($r->shiftstart).'–'.local_ssi_hm($r->shiftend)),local_ssi_hm($r->timein).' / '.($r->timeout?local_ssi_hm($r->timeout):'Đang trong ca'),local_ssi_status($r),$early?$early.' phút':'—',$r->timeout?local_ssi_format_duration(local_ssi_duration($r)):'—',local_ssi_clock_review_html($r,$rs),$verified?local_ssi_format_duration($verified->timeout-$verified->timein):'Chưa xác nhận đủ'];
         }
         echo '<h2>60 ngày ghi nhận gần nhất</h2><div class="ssi-table">'.html_writer::table($table).'</div><p class="ssi-note">Dữ liệu trước nâng cấp được gộp theo ngày và không đánh giá đi trễ; các phiên gốc vẫn được lưu.</p>';
     }
 }
-if ($view === 'manage') {
-    echo '<h2>Quản trị đào tạo SSI</h2><div class="ssi-grid">';
-    $links = $manage ? [
-        ['/admin/user.php','Nhân viên','Tìm kiếm, cập nhật và khóa tài khoản'],
-        ['/user/editadvanced.php?id=-1','Tạo tài khoản','Cấp tài khoản trước cho nhân viên'],
-        ['/admin/tool/uploaduser/index.php','Import nhân viên CSV','Tạo tài khoản và gán nhóm hàng loạt'],
-        ['/cohort/index.php','Nhóm nhân viên','Quản lý nhóm theo phòng ban và đợt thực tập'],
-        ['/course/management.php','Quản lý khóa học','Tạo khóa, tài liệu, bài tập và bài kiểm tra'],
-        ['/reportbuilder/index.php','Báo cáo Moodle','Báo cáo và xuất dữ liệu theo quyền'],
-    ] : [];
-    foreach($links as [$path,$title,$description]) { echo '<article class="ssi-panel"><h3>'.s($title).'</h3><p>'.s($description).'</p>'.html_writer::link(new moodle_url($path),'Mở quản lý',['class'=>'ssi-button']).'</article>'; }
-    echo '</div><h2>Báo cáo chấm công</h2><p>Nhân viên ghi nhận; HR đối soát. Thời gian hiển thị theo múi giờ trang.</p>'.html_writer::link(new moodle_url('/local/ssi/workforce.php'),'Bảng công theo ngày',['class'=>'ssi-button']).' '.(has_capability('moodle/site:config',$context)?html_writer::link(new moodle_url('/local/ssi/schedule.php'),'Đặt giờ ca & ngưỡng trễ',['class'=>'ssi-button ssi-button-secondary']):'');
-    echo '<h2 class="mt-4">Quản lý theo khóa học</h2><div class="ssi-grid">';
-    foreach(get_courses('all','fullname ASC','c.id,c.fullname,c.visible') as $c) {
-        if($c->id==SITEID || !has_capability('moodle/course:viewparticipants',context_course::instance($c->id))) { continue; }
-        echo '<article class="ssi-panel"><h3>'.s($c->fullname).'</h3><p>'.
-            html_writer::link(new moodle_url('/user/index.php',['id'=>$c->id]),'Thành viên & ghi danh').' · '.
-            html_writer::link(new moodle_url('/grade/report/grader/index.php',['id'=>$c->id]),'Sổ điểm').' · '.
-            html_writer::link(new moodle_url('/report/progress/index.php',['course'=>$c->id]),'Tiến độ').'</p>'.
-            html_writer::link(new moodle_url('/course/view.php',['id'=>$c->id]),'Mở khóa học',['class'=>'ssi-button']).' '.html_writer::link(new moodle_url('/local/ssi/course.php',['id'=>$c->id]),'Dashboard đợt',['class'=>'ssi-button']).' '.(has_capability('moodle/course:update',context_course::instance($c->id))?html_writer::link(new moodle_url('/course/edit.php',['id'=>$c->id]),'Sửa tên & ảnh',['class'=>'ssi-text-link']):'').'</article>';
-    }
-    echo '</div>';
-}
+if ($view === 'manage') {require_once(__DIR__.'/manage_view.php');local_ssi_manage_dashboard($manage);}
+if($view==='results'){echo '<section class="ssi-report-card"><h2>Kết quả học tập theo khóa</h2><p>Chọn khóa để xem điểm thành phần, điểm đạt và mức độ hoàn thành. Điểm chưa chấm được phân biệt với điểm 0.</p>';foreach($allcourses as $c){echo '<p>'.html_writer::link(new moodle_url('/local/ssi/learning.php',['id'=>$c->id]),s($c->fullname)).'</p>';}if(!$allcourses){echo '<p>Chưa có khóa học được giao. Quản trị cần ghi danh trước.</p>';}echo '</section>';}
+
 echo '<footer class="ssi-footer"><span>© '.date('Y').' SSI Training</span></footer></div></div></div>' . $OUTPUT->footer();

@@ -85,3 +85,12 @@ body.moodle-based-header #header{min-height:66px;padding:0 20px!important;backgr
 
 /* Academi explicitly paints regular icons white; keep the replacement glyphs visible on white. */
 #header .popover-region-toggle .fa-bell:before,#header .popover-region-toggle .fa-message:before{color:#33445c!important;background-color:#33445c!important}
+
+/* Consistent typography across native Moodle tables, forms, reports and calendar. */
+body,body input,body select,body textarea,body button,.mform,.mform label,.generaltable,.calendar_event_course,.eventlist,.path-grade-report-user .user-grade{font-family:"Be Vietnam Pro",sans-serif!important}
+body h1,body h2,body h3,body h4,body .nav-link{font-family:"Be Vietnam Pro",sans-serif!important}
+body .navbar a[href*="/admin/search.php"]{display:none!important}
+body .navbar .nav-link{border-radius:6px;line-height:1.5;min-height:40px}
+body .navbar .active>.nav-link,body .navbar .nav-link.active{background:#fcecf0!important;color:#a71c36!important}
+
+body .navbar a[href$="/my/"]{display:none!important}

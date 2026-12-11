@@ -19,9 +19,11 @@ $batch=$bid?S::batch($bid):null;
 $role=$batch?S::role($bid):(S::admin()?'admin':'learner');
 $mentor=in_array($role,['admin','mentor']);
 $base=['bid'=>$bid,'mid'=>$mid,'tab'=>$tab];
-$PAGE->set_url(V::url($base)); $PAGE->set_context($context); $PAGE->set_pagelayout('standard');
+$PAGE->set_url(V::url($base));
+if($batch && !empty($batch->courseid)){ $linkedcourse=get_course($batch->courseid);$PAGE->set_course($linkedcourse);$context=context_course::instance($batch->courseid);$PAGE->navbar->add($linkedcourse->fullname,new moodle_url('/course/view.php',['id'=>$linkedcourse->id]));}
+$PAGE->set_context($context); $PAGE->set_pagelayout('standard');
 $PAGE->set_title('Thực tập & học việc | SSI Training'); $PAGE->set_heading('SSI Training');
-$PAGE->requires->css('/local/ssi/styles.css'); $PAGE->requires->css('/local/ssi/portal.css?v='.filemtime(__DIR__.'/portal.css'));
+$PAGE->requires->css('/local/ssi/styles.css'); $PAGE->requires->css('/local/ssi/feedback.css?v='.filemtime(__DIR__.'/feedback.css')); $PAGE->requires->css('/local/ssi/portal.css?v='.filemtime(__DIR__.'/portal.css'));
 $PAGE->navbar->add('SSI Training',new moodle_url('/local/ssi/'));
 $PAGE->navbar->add('Thực tập & học việc',V::url());
 if ($member) { $PAGE->navbar->add(fullname(core_user::get_user($member->userid))); }
@@ -246,12 +248,7 @@ if ($formkind) {
     }
 }
 echo $OUTPUT->header();
-echo '<main class="ssi-portal"><div class="ssi-portal-top"><a class="ssi-portal-brand" href="'.V::url().'"><img src="assets/ssi-official-logo.png" alt="SSI">Training <span class="ssi-pill">Thực tập & học việc</span></a><div class="ssi-portal-actions">';
-echo html_writer::link(new moodle_url('/local/ssi/'),'Học tập',['class'=>'ssi-cta secondary']);
-echo V::link('Đợt của tôi',[],'ssi-cta secondary');
-echo html_writer::link(new moodle_url('/login/logout.php',['sesskey'=>sesskey()]),'Đăng xuất',['class'=>'ssi-cta secondary']);
-echo '</div></div>';
-echo '<nav class="ssi-portal-breadcrumb" aria-label="Vị trí trong SSI">'.V::link('Thực tập & học việc');
+echo '<main class="ssi-portal"><nav class="ssi-portal-breadcrumb" aria-label="Vị trí trong SSI">'.html_writer::link(new moodle_url('/local/ssi/',['view'=>'courses']),'Khóa học & thực tập').'<span>/</span>'.V::link('Các đợt');
 if ($batch) { echo '<span>/</span>'.V::link($batch->name,['bid'=>$bid]); }
 if ($member) { echo '<span>/</span><span>'.s(fullname(core_user::get_user($member->userid))).'</span>'; }
 echo '</nav>';

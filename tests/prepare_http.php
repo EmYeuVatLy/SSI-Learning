@@ -47,6 +47,13 @@ try {
     \core\session\manager::set_user(core_user::get_user($f['mentor']['id']));
     S::meeting($f['members'][0],P::today(),'Phản hồi chia sẻ QA','SSI-PRIVATE-NOTE-NOT-FOR-LEARNER');
     $f['task']=S::task($f['members'][0],'DỮ LIỆU GIẢ • thực hành video',P::today(time()+DAYSECS));
+    require_once($CFG->dirroot.'/calendar/lib.php');
+    foreach([[$f['users'][0]['id'],'SSI-QA-EVENT-OWNER',$f['members'][0]],[$f['outsider']['id'],'SSI-QA-FOREIGN-EVENT',0]] as [$eventuid,$eventname,$eventmid]){
+        \calendar_event::create((object)['name'=>$eventname,'description'=>$eventmid?html_writer::link(new moodle_url('/local/ssi/portal.php',['mid'=>$eventmid,'tab'=>'journal']),'Mở nhật ký QA'):'Lịch riêng QA',
+            'format'=>FORMAT_HTML,'eventtype'=>'user','userid'=>$eventuid,'courseid'=>0,'groupid'=>0,'modulename'=>'','instance'=>0,'timestart'=>P::timestamp(P::today(),'12:00'),'timeduration'=>0,'visible'=>1,'component'=>'local_ssi'],false);
+    }
+    $f['courses']=array_map(fn($id)=>(int)$DB->get_field('local_ssi_batch','courseid',['id'=>$id]),$f['batches']);
+    $f['today']=P::today();
     file_put_contents($path,S::json($f)); chmod($path,0600);
     file_put_contents('/tmp/ssi-internship-fixture.json',S::json($f)); chmod('/tmp/ssi-internship-fixture.json',0600);
     echo 'Prepared '.$count." fictitious learners plus mentor, manager and outsider; credentials are in private /tmp JSON.\n";

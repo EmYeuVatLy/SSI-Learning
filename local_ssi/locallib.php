@@ -35,10 +35,13 @@ function local_ssi_shift(int $time): object {
 }
 function local_ssi_status(object $day): string {
     if ($day->legacy) { return 'Lịch sử trước nâng cấp'; }
+    if(($day->arrivalstatus??'auto')==='ontime'){return 'Đúng giờ (admin đối chiếu)';}
+    if(($day->arrivalstatus??'auto')==='late'){return 'Trễ '.(int)$day->lateoverride.' phút (admin đối chiếu)';}
     $late = (int)ceil(max(0, $day->timein - $day->latefrom) / MINSECS);
     $early = (int)floor(max(0, $day->shiftstart - $day->timein) / MINSECS);
     return $late ? 'Trễ '.$late.' phút' : ($early ? 'Sớm '.$early.' phút' : 'Đúng giờ');
 }
+function local_ssi_format_duration(int $seconds): string {return $seconds===0?'0 phút':format_time($seconds);}
 function local_ssi_hm(int $time): string {
     return (new DateTimeImmutable('@'.$time))->setTimezone(new DateTimeZone('Asia/Ho_Chi_Minh'))->format('H:i');
 }

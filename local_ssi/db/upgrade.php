@@ -53,5 +53,16 @@ function xmldb_local_ssi_upgrade($oldversion) {
         }
         upgrade_plugin_savepoint(true,2026121002,'local','ssi');
     }
+    if($oldversion<2026121003){
+        $manager=$DB->get_manager();
+        $table=new xmldb_table('local_ssi_batch');
+        $field=new xmldb_field('courseid',XMLDB_TYPE_INTEGER,'10',null,XMLDB_NOTNULL,null,0,'programid');
+        if(!$manager->field_exists($table,$field)){$manager->add_field($table,$field);}
+        $table=new xmldb_table('local_ssi_clockreview');
+        foreach([new xmldb_field('arrivalstatus',XMLDB_TYPE_CHAR,'10',null,XMLDB_NOTNULL,null,'auto'),new xmldb_field('lateoverride',XMLDB_TYPE_INTEGER,'10',null,XMLDB_NOTNULL,null,0)] as $field){if(!$manager->field_exists($table,$field)){$manager->add_field($table,$field);}}
+        $file=new xmldb_file(__DIR__.'/install.xml');$file->loadXMLStructure();$table=$file->getStructure()->getTable('local_ssi_clockarchive');
+        if(!$manager->table_exists($table)){$manager->create_table($table);}
+        upgrade_plugin_savepoint(true,2026121003,'local','ssi');
+    }
     return true;
 }

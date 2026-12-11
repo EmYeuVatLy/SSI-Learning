@@ -25,10 +25,10 @@ function local_ssi_clock_reviews(array $ids): array {
 }
 /** Clock-out is tied to the approved arrival revision, not only the claimed departure. */
 function local_ssi_clock_review_hash(object $day,string $event,array $reviews): string {
-    $data=[$day->id,$day->userid,$day->workdate,$day->timein,$day->shiftstart,$day->shiftend,$day->latefrom];
+    $data=[(int)$day->id,(int)$day->userid,(string)$day->workdate,(int)$day->timein,(int)$day->shiftstart,(int)$day->shiftend,(int)$day->latefrom];
     if($event==='out'){
         $in=$reviews['in']??null;
-        $data[]=[$day->timeout,$in->id??0,$in->revision??0,$in->status??'', $in->observedat??0];
+        $data[]=[(int)$day->timeout,(int)($in->id??0),(int)($in->revision??0),(string)($in->status??''),(int)($in->observedat??0)];
     }
     return hash('sha256',json_encode($data));
 }
@@ -46,6 +46,7 @@ function local_ssi_clock_verified(object $day,array $reviews): ?object {
     if($reviews['out']->observedat<$reviews['in']->observedat){return null;}
     $verified=clone $day;
     $verified->timein=(int)$reviews['in']->observedat; $verified->timeout=(int)$reviews['out']->observedat;
+    $verified->arrivalstatus=$reviews['in']->arrivalstatus??'auto';$verified->lateoverride=$reviews['in']->lateoverride??0;
     return $verified;
 }
 function local_ssi_clock_observed(string $value): int {
@@ -56,9 +57,10 @@ function local_ssi_clock_observed(string $value): int {
     throw new invalid_parameter_exception('Ngày giờ thực tế không hợp lệ.');
 }
 /** $now is an internal CLI fixture clock, never read from HTTP. */
-function local_ssi_confirm_clock(int $dailyid,string $event,string $decision,string $observed,string $reason,int $revision,string $hash,?int $now=null): object {
+function local_ssi_confirm_clock(int $dailyid,string $event,string $decision,string $observed,string $reason,int $revision,string $hash,?int $now=null,string $arrivalstatus='auto',int $lateoverride=0): object {
     global $DB,$USER;
     local_ssi_clock_review_admin();
+    if(!in_array($arrivalstatus,['auto','ontime','late'],true) || $lateoverride<0 || $lateoverride>1440 || ($arrivalstatus==='late' && !$lateoverride)){throw new invalid_parameter_exception('Kết luận đi trễ cần số phút từ 1 đến 1440.');}
     if(!in_array($event,['in','out'],true) || !in_array($decision,['approved','rejected'],true)){throw new invalid_parameter_exception('Quyết định không hợp lệ.');}
     $reason=trim($reason);
     if(core_text::strlen($reason)<3 || core_text::strlen($reason)>2000){throw new invalid_parameter_exception('Nhập lý do đối chiếu từ 3 đến 2000 ký tự.');}
@@ -86,6 +88,7 @@ function local_ssi_confirm_clock(int $dailyid,string $event,string $decision,str
         $tx=$DB->start_delegated_transaction();
         try {
         $r=(object)['dailyid'=>$day->id,'userid'=>$day->userid,'eventtype'=>$event,'status'=>$decision,'observedat'=>$at,
+            'arrivalstatus'=>$event==='in'?$arrivalstatus:'auto','lateoverride'=>$event==='in'?$lateoverride:0,
             'reviewedby'=>$USER->id,'reason'=>$reason,'recordhash'=>$hash,'revision'=>$revision+1,
             'timecreated'=>$old->timecreated??time(),'timemodified'=>time()];
         if($old){$r->id=$old->id;$DB->update_record('local_ssi_clockreview',$r);}else{$r->id=$DB->insert_record('local_ssi_clockreview',$r);}
@@ -104,6 +107,7 @@ function local_ssi_clock_review_html(object $day,array $reviews,bool $actions=fa
         $state=local_ssi_clock_review_state($day,$event,$reviews); $r=$reviews[$event]??null;
         $html.='<div class="ssi-clock-review-line"><strong>'.$label.':</strong> <span class="ssi-review-badge state-'.s($state).'">'.s(local_ssi_clock_review_label($state)).'</span>';
         if($r && $state==='approved'){$html.='<small>Thực tế: '.s(local_ssi_hm($r->observedat)).'</small>';}
+        if($r && $event==='in' && $state==='approved' && ($r->arrivalstatus??'auto')!=='auto'){$html.='<small>Kết luận admin: '.($r->arrivalstatus==='ontime'?'Đúng giờ':'Trễ '.(int)$r->lateoverride.' phút').'</small>';}
         if($r){$html.='<small>'.s($r->reason).'</small><small>'.s($r->reviewername??('Admin #'.$r->reviewedby)).' • '.s(userdate($r->timemodified,'%d/%m %H:%M')).'</small>';}
         if($actions && is_siteadmin() && $day->userid!=$USER->id && !$day->legacy && !($event==='out' && !$day->timeout)){
             $html.=html_writer::link(new moodle_url('/local/ssi/clockreview.php',['dailyid'=>$day->id,'event'=>$event]),
@@ -168,6 +172,9 @@ function local_ssi_retry_clock_notifications(?array $recipients=null): void {
 /** Remove only verification and messages linked to this person's clock records. */
 function local_ssi_delete_clock_verification(int $userid): void {
     global $DB;
+    foreach($DB->get_records('local_ssi_clockarchive',['userid'=>$userid]) as $archive){foreach(json_decode($archive->reviews)?:[] as $r){$DB->delete_records('local_ssi_audit',['entity'=>'clockreview','entityid'=>$r->id]);}}
+    $DB->delete_records('local_ssi_clockarchive',['userid'=>$userid]);
+    foreach($DB->get_records('local_ssi_audit',['entity'=>'clockadmin']) as $audit){$data=json_decode($audit->payload);if(($data->userid??0)==$userid){$DB->delete_records('local_ssi_audit',['id'=>$audit->id]);}}
     foreach($DB->get_records('local_ssi_clockreview',['userid'=>$userid]) as $r){$DB->delete_records('local_ssi_audit',['entity'=>'clockreview','entityid'=>$r->id]);}
     foreach($DB->get_records('local_ssi_clocknotice',['userid'=>$userid]) as $n){
         if($DB->record_exists('notifications',['id'=>$n->notificationid,'component'=>'local_ssi'])){

@@ -1,5 +1,7 @@
 # Hướng dẫn bản thử nghiệm SSI Training
 
+Cập nhật 11/12/2026: mở từ **Khóa học & thực tập → Điểm thành phần & lộ trình**. Một khóa Moodle liên kết toàn bộ nhật ký, checklist, đào tạo và kèm cặp; menu riêng cũ đã gộp. Admin có tạo khóa và ghi danh nhiều tài khoản từ tìm kiếm/CSV. Xem [hướng dẫn thay đổi, điểm số và điều chỉnh công](FEEDBACK2-2026-12-11.md). Các quy tắc nghiệp vụ bên dưới vẫn áp dụng.
+
 Phạm vi: thực tập sinh và học việc, chạy cục bộ. Không tự nhập danh sách nhân sự thật trong tài liệu tham chiếu. Không triển khai Internet trong đợt công việc này.
 
 ## 1. Truy cập

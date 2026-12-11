@@ -4,7 +4,7 @@ use local_ssi\local\{service as S,importer as I,presentation as V};
 S::require_admin(); $bid=required_param('bid',PARAM_INT); S::batch($bid,true);
 $PAGE->set_url(new moodle_url('/local/ssi/import.php',['bid'=>$bid])); $PAGE->set_context(context_system::instance());
 $PAGE->set_title('Nhập thành viên | SSI Training'); $PAGE->set_heading('Nhập thành viên');
-$PAGE->requires->css('/local/ssi/styles.css'); $PAGE->requires->css('/local/ssi/portal.css');
+$PAGE->requires->css('/local/ssi/styles.css');$PAGE->requires->js('/local/ssi/csvdrop.js'); $PAGE->requires->css('/local/ssi/portal.css');
 $csv=''; $rows=[]; $error='';
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     require_sesskey(); $action=required_param('action',PARAM_ALPHA);
@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
 echo $OUTPUT->header().'<main class="ssi-portal"><h1>Nhập thành viên vào đợt</h1>'.V::link('Về đợt',['bid'=>$bid],'ssi-cta secondary');
 if($error) { echo $OUTPUT->notification(s($error),'error'); }
 echo '<p>Chỉ dùng tài khoản đã được quản trị tạo trước. Liên kết theo userid của Moodle; không ghép theo tên hoặc số thứ tự Excel. CSV không thực thi công thức.</p><pre>'.s(implode(',',I::COLUMNS)).'</pre>';
-echo '<form method="post"><input type="hidden" name="sesskey" value="'.sesskey().'"><input type="hidden" name="action" value="preview"><label for="csv">Nội dung CSV UTF-8</label><textarea class="form-control" rows="10" id="csv" name="csv" required maxlength="1000000">'.s($csv).'</textarea><button class="ssi-cta mt-3">Kiểm tra & xem trước</button></form>';
+echo '<form method="post"><input type="hidden" name="sesskey" value="'.sesskey().'"><input type="hidden" name="action" value="preview"><div class="ssi-csv-drop" data-target="csv"><label for="csvfile">Kéo thả tệp CSV UTF-8 vào đây hoặc chọn tệp</label><input type="file" id="csvfile" accept=".csv,text/csv"><p role="status" aria-live="polite"></p></div><label for="csv">Nội dung CSV UTF-8 (kiểm tra trước khi nhập)</label><textarea class="form-control" rows="10" id="csv" name="csv" required maxlength="1000000">'.s($csv).'</textarea><button class="ssi-cta mt-3">Kiểm tra & xem trước</button></form>';
 if($rows) {
     $table=[]; $valid=true;
     foreach($rows as $r) { if($r['errors']) { $valid=false; } $table[]=[s($r['line']),s(implode(' • ',$r['data'])),s(implode('; ',$r['errors'])?:'Hợp lệ')]; }

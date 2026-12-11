@@ -13,6 +13,10 @@ class clock_review extends \moodleform {
         $m->addElement('ssi_date','observedat','Ngày giờ thực tế (giờ Việt Nam)',[
             'type'=>'datetime-local','step'=>1,'max'=>(new \DateTimeImmutable('now',new \DateTimeZone('Asia/Ho_Chi_Minh')))->format('Y-m-d\TH:i:s')]);
         $m->setType('observedat',PARAM_RAW_TRIMMED);
+        if(optional_param('event','in',PARAM_ALPHA)==='in'){
+            $m->addElement('select','arrivalstatus','Kết luận giờ vào',['auto'=>'Tính theo giờ thực tế và lịch ca','ontime'=>'Đúng giờ theo đối chiếu admin','late'=>'Đi trễ theo đối chiếu admin']);$m->setType('arrivalstatus',PARAM_ALPHA);
+            $m->addElement('text','lateoverride','Số phút trễ (chỉ khi admin kết luận đi trễ)');$m->setType('lateoverride',PARAM_INT);$m->setDefault('lateoverride',0);
+        }
         $m->addElement('textarea','reason','Căn cứ xác nhận / lý do từ chối',['rows'=>4,'cols'=>55]);$m->setType('reason',PARAM_RAW_TRIMMED);
         $m->addRule('reason','Cần ghi căn cứ hoặc lý do.','required',null,'server');
         $this->add_action_buttons(true,'Lưu xác nhận');

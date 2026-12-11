@@ -18,8 +18,8 @@ class internship_reminders extends \core\task\scheduled_task {
             try {
                 if (!$DB->record_exists('local_ssi_notice',['eventkey'=>'calendar-'.$key,'userid'=>$m->userid]) && $m->roadmapstart<=P::today($due)) {
                     $tx=$DB->start_delegated_transaction();
-                    \calendar_event::create((object)['name'=>'Hạn nhật ký tuần SSI','description'=>'Gửi nhật ký tại '.$CFG->wwwroot.'/local/ssi/portal.php?mid='.$m->id.'&tab=journal',
-                        'format'=>FORMAT_PLAIN,'eventtype'=>'user','userid'=>$m->userid,'courseid'=>0,'groupid'=>0,
+                    \calendar_event::create((object)['name'=>'Hạn nhật ký tuần SSI','description'=>'<p>Hạn gửi nhật ký tuần theo chương trình thực tập SSI.</p>'.\html_writer::link(new \moodle_url('/local/ssi/portal.php',['mid'=>$m->id,'tab'=>'journal']),'Mở nhật ký tuần để nhập và gửi báo cáo'),
+                        'format'=>FORMAT_HTML,'eventtype'=>'user','userid'=>$m->userid,'courseid'=>0,'groupid'=>0,
                         'modulename'=>'','instance'=>0,'timestart'=>$due,'timeduration'=>0,'visible'=>1,'component'=>'local_ssi'],false);
                     $DB->insert_record('local_ssi_notice',(object)['eventkey'=>'calendar-'.$key,'userid'=>$m->userid,'timecreated'=>time()]);
                     $tx->allow_commit();

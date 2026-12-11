@@ -54,12 +54,13 @@
         <INDEX NAME="code-version" UNIQUE="true" FIELDS="code,version" />
       </INDEXES>
     </TABLE>
-    <TABLE NAME="local_ssi_batch" COMMENT="Internship intake; separate from a Moodle course">
+    <TABLE NAME="local_ssi_batch" COMMENT="Internship intake linked to a Moodle course">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
         <FIELD NAME="code" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="80" />
         <FIELD NAME="name" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="200" />
         <FIELD NAME="programid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
+        <FIELD NAME="courseid" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0" />
         <FIELD NAME="trainingstart" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="10" />
         <FIELD NAME="enddate" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="10" />
         <FIELD NAME="status" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="20" />
@@ -299,6 +300,8 @@
         <FIELD NAME="eventtype" TYPE="char" LENGTH="3" NOTNULL="true" SEQUENCE="false" />
         <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
         <FIELD NAME="observedat" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" />
+        <FIELD NAME="arrivalstatus" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="auto" SEQUENCE="false" />
+        <FIELD NAME="lateoverride" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" />
         <FIELD NAME="reviewedby" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
         <FIELD NAME="reason" TYPE="text" NOTNULL="true" SEQUENCE="false" />
         <FIELD NAME="recordhash" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false" />
@@ -315,6 +318,23 @@
         <INDEX NAME="daily-event" UNIQUE="true" FIELDS="dailyid,eventtype" />
         <INDEX NAME="reviewer" UNIQUE="false" FIELDS="reviewedby" />
       </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ssi_clockarchive" COMMENT="Recoverable attendance revisions and deletions">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true" />
+        <FIELD NAME="dailyid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="workdate" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="payload" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="reviews" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="reason" TYPE="text" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="actorid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="action" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" />
+        <FIELD NAME="restoredid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" />
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" />
+      </FIELDS>
+      <KEYS><KEY NAME="primary" TYPE="primary" FIELDS="id" /></KEYS>
+      <INDEXES><INDEX NAME="userday" UNIQUE="false" FIELDS="userid,workdate" /></INDEXES>
     </TABLE>
     <TABLE NAME="local_ssi_clocknotice" COMMENT="Idempotent admin notification delivery ledger">
       <FIELDS>

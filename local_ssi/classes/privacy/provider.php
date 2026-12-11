@@ -13,8 +13,9 @@ class provider implements \core_privacy\local\metadata\provider,
             'task'=>['memberid','ownerid','title','evidence'],'baseline'=>['memberid','source','raw','normalized'],
             'attend'=>['memberid','evidence','confirmedby'],'case'=>['memberid','reason','evidence','verifiedby'],
             'correction'=>['userid','dailyid','proposedin','proposedout','reason','reviewerid','response'],
-            'clockreview'=>['userid','dailyid','eventtype','status','observedat','reviewedby','reason','recordhash','revision','timemodified'],
+            'clockreview'=>['userid','dailyid','eventtype','status','observedat','reviewedby','reason','recordhash','revision','timemodified','arrivalstatus','lateoverride'],
             'clocknotice'=>['userid','dailyid','eventtype','recipientid','notificationid','timecreated'],
+            'clockarchive'=>['userid','dailyid','workdate','payload','reviews','reason','actorid','action','timecreated'],
             'audit'=>['memberid','actorid','payload','timecreated'],'notice'=>['userid','eventkey']];
         foreach($fields as $name=>$columns) {
             $clock=str_starts_with($name,'clock');
@@ -27,7 +28,7 @@ class provider implements \core_privacy\local\metadata\provider,
             'userid'=>'privacy:metadata:userid','workdate'=>'privacy:metadata:workdate',
             'timein'=>'privacy:metadata:timein','timeout'=>'privacy:metadata:timeout',
             'shiftstart'=>'privacy:metadata:shiftstart','shiftend'=>'privacy:metadata:shiftend',
-            'latefrom'=>'privacy:metadata:latefrom','legacy'=>'privacy:metadata:legacy','notifyenabled'=>'privacy:metadata:internshipfield',
+            'latefrom'=>'privacy:metadata:latefrom','legacy'=>'privacy:metadata:legacy','notifyenabled'=>'privacy:metadata:clockfield',
         ],'privacy:metadata:local_ssi_daily');
         return $collection->add_subsystem_link('core_message', [], 'messageprovider:clockin');
     }
@@ -42,7 +43,8 @@ class provider implements \core_privacy\local\metadata\provider,
             OR EXISTS (SELECT 1 FROM {local_ssi_correction} r WHERE r.userid=c.instanceid)
             OR EXISTS (SELECT 1 FROM {local_ssi_notice} n WHERE n.userid=c.instanceid)
             OR EXISTS (SELECT 1 FROM {local_ssi_clockreview} v WHERE v.userid=c.instanceid OR v.reviewedby=c.instanceid)
-            OR EXISTS (SELECT 1 FROM {local_ssi_clocknotice} v WHERE v.userid=c.instanceid OR v.recipientid=c.instanceid))',['level'=>CONTEXT_USER,'uid'=>$userid]);
+            OR EXISTS (SELECT 1 FROM {local_ssi_clocknotice} v WHERE v.userid=c.instanceid OR v.recipientid=c.instanceid)
+            OR EXISTS (SELECT 1 FROM {local_ssi_clockarchive} v WHERE v.userid=c.instanceid OR v.actorid=c.instanceid))',['level'=>CONTEXT_USER,'uid'=>$userid]);
         return $list;
     }
     public static function get_users_in_context(userlist $list) {
@@ -53,6 +55,8 @@ class provider implements \core_privacy\local\metadata\provider,
             foreach(['member','scope','correction','notice','clockreview','clocknotice'] as $name) { $list->add_from_sql('userid','SELECT userid FROM {local_ssi_'.$name.'} WHERE userid=:uid',['uid'=>$context->instanceid]); }
             $list->add_from_sql('reviewedby','SELECT reviewedby FROM {local_ssi_clockreview} WHERE reviewedby=:uid',['uid'=>$context->instanceid]);
             $list->add_from_sql('recipientid','SELECT recipientid FROM {local_ssi_clocknotice} WHERE recipientid=:uid',['uid'=>$context->instanceid]);
+            $list->add_from_sql('userid','SELECT userid FROM {local_ssi_clockarchive} WHERE userid=:uid',['uid'=>$context->instanceid]);
+            $list->add_from_sql('actorid','SELECT actorid FROM {local_ssi_clockarchive} WHERE actorid=:uid',['uid'=>$context->instanceid]);
             $list->add_from_sql('actorid','SELECT actorid FROM {local_ssi_audit} WHERE actorid=:uid',['uid'=>$context->instanceid]);
         }
     }
@@ -63,6 +67,7 @@ class provider implements \core_privacy\local\metadata\provider,
                 $rows=array_values($DB->get_records('local_ssi_clock',['userid'=>$context->instanceid],'timein','id,timein,timeout'));
                 $daily=array_values($DB->get_records('local_ssi_daily',['userid'=>$context->instanceid],'workdate'));
                 writer::with_context($context)->export_data(['SSI Training'],(object)['legacy_sessions'=>$rows,'days'=>$daily,
+                    'clock_archives'=>array_values($DB->get_records('local_ssi_clockarchive',['userid'=>$context->instanceid])),
                     'clock_reviews'=>array_values($DB->get_records('local_ssi_clockreview',['userid'=>$context->instanceid])),
                     'authored_clock_reviews'=>array_values($DB->get_records('local_ssi_clockreview',['reviewedby'=>$context->instanceid],'id','id,dailyid,eventtype,status,observedat,reviewedby,reason,timemodified')),
                     'clock_notices'=>array_values($DB->get_records('local_ssi_clocknotice',['userid'=>$context->instanceid])),
@@ -89,6 +94,12 @@ class provider implements \core_privacy\local\metadata\provider,
         require_once($CFG->dirroot.'/local/ssi/locallib.php');
         if($context->contextlevel===CONTEXT_USER){
             $uid=$context->instanceid;local_ssi_delete_clock_verification($uid);
+            $DB->set_field('local_ssi_clockarchive','reason','Nội dung đã ẩn theo yêu cầu dữ liệu cá nhân.',['actorid'=>$uid]);
+            $DB->set_field('local_ssi_clockarchive','actorid',0,['actorid'=>$uid]);
+            foreach($DB->get_records('local_ssi_clockarchive') as $archive){$rows=json_decode($archive->reviews,true)?:[];$changed=false;
+                foreach($rows as &$r){if((int)($r['reviewedby']??0)==$uid){$r['reviewedby']=0;$r['reason']='Nội dung đã ẩn theo yêu cầu dữ liệu cá nhân.';$changed=true;}}unset($r);
+                if($changed){$DB->set_field('local_ssi_clockarchive','reviews',json_encode($rows,JSON_UNESCAPED_UNICODE),['id'=>$archive->id]);}}
+
             $DB->set_field('local_ssi_clockreview','reason','Nội dung đã ẩn theo yêu cầu dữ liệu cá nhân.',['reviewedby'=>$uid]);
             $DB->set_field('local_ssi_clockreview','reviewedby',0,['reviewedby'=>$uid]);
             $DB->delete_records('local_ssi_clocknotice',['recipientid'=>$uid]);

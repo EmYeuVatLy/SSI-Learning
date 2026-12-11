@@ -17,6 +17,7 @@ class internship extends \moodleform {
         $section=false; $subsection=false;
         foreach ($c['fields'] as $key=>$spec) {
             [$label,$type,$options]=$spec+['','text',[]];
+            if($type==='hidden'){$m->addElement('hidden',$key);$m->setType($key,PARAM_ALPHANUM);continue;}
             if($kind==='policy' && in_array($type,['header','subheader'],true)) {
                 if($subsection){$m->addElement('html','</div></details>');$subsection=false;}
                 if($type==='header' && $section){$m->addElement('html','</div></details>');$section=false;}
@@ -30,7 +31,8 @@ class internship extends \moodleform {
             elseif ($type==='textarea') { $m->addElement('textarea',$key,$label,['rows'=>5,'cols'=>50]); }
             elseif ($type==='static') { $m->addElement('static',$key,$label,$options); continue; }
             else {
-                $element=$m->addElement($type==='date'?'ssi_date':'text',$key,$label,['size'=>50]);
+                $native=in_array($type,['date','datetime','time'],true);
+                $element=$m->addElement($native?'ssi_date':'text',$key,$label,$native?['type'=>$type==='datetime'?'datetime-local':$type,'step'=>1]:['size'=>50]);
                 if ($type==='date') {
                     $m->setDefault($key,\local_ssi\local\policy::today());
                 }
@@ -38,6 +40,7 @@ class internship extends \moodleform {
             $m->setType($key,in_array($type,['textarea','metric'])?PARAM_RAW_TRIMMED:PARAM_TEXT);
             if (!in_array($key,$c['optional']??[],true)) { $m->addRule($key,'Bắt buộc','required',null,'server'); if($type==='date'){$element->updateAttributes(['aria-required'=>'true']);} }
         }
+        if($kind==='clockadmin'){$m->disabledIf('timein','operation','neq','save');$m->disabledIf('timeout','operation','neq','save');$m->disabledIf('archiveid','operation','neq','restore');}
         if($subsection){$m->addElement('html','</div></details>');}
         if($section){$m->addElement('html','</div></details>');}
         if (!empty($c['hint'])) { $m->addElement('static','hint','',s($c['hint'])); }

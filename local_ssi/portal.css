@@ -28,3 +28,9 @@
 
 /* Structural Moodle fieldset: disclosures below provide the visible headings. */
 .ssi-portal #id_policywrapper>legend,.ssi-portal #id_policywrapper>.d-flex{display:none!important}
+
+/* Compact intake workspace, shared chart components, no large metric walls. */
+.ssi-portal{max-width:1360px;padding-top:18px}.ssi-portal-heading h1{font-size:28px}.ssi-portal-card{padding:20px;margin:16px 0}.ssi-portal .ssi-compact-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ssi-compact-metrics .ssi-metric{padding:12px 15px;background:white}.ssi-compact-metrics .ssi-metric>strong{font-size:22px;margin:3px 0}.ssi-portal .ssi-queue>summary{font-size:17px;padding:8px 0}.ssi-portal .ssi-filterbar{padding:12px 16px;margin:14px 0}.ssi-portal .ssi-chart-card{margin:0}.ssi-portal .ssi-chart-card p{font-size:13px}.ssi-portal .ssi-portal-top{margin-bottom:16px}
+@media(max-width:650px){.ssi-portal .ssi-compact-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ssi-portal-heading h1{font-size:23px}}
+/* Course navigation remains available in Moodle; the mobile workspace uses its own content tabs. */
+@media(max-width:768px){#page-local-ssi-portal .secondary-navigation,#page-local-ssi-portal .drawer-toggles{display:none!important}#page-local-ssi-portal #topofscroll{padding-top:12px!important}.ssi-portal-breadcrumb{margin-bottom:12px}.ssi-portal-heading{gap:8px}.ssi-portal-heading h1{margin-top:4px;margin-bottom:8px}.ssi-portal .ssi-cta{font-size:13px;padding:8px 11px}.ssi-portal .ssi-filterbar{gap:8px;padding:10px}.ssi-portal .ssi-filterbar input{width:auto}.ssi-portal .ssi-portal-tabs{margin-top:14px}}

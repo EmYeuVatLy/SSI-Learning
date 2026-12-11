@@ -3,7 +3,7 @@ defined('MOODLE_INTERNAL') || die();
 
 /** One report renderer for the admin clock tab and the standalone report. */
 function local_ssi_workforce_view(bool $embedded=false): void {
-    global $DB;
+    global $DB,$USER;
     require_capability('local/ssi:viewreports',context_system::instance());
     [$from,$to]=local_ssi_report_dates();
     if($embedded && !optional_param('from','',PARAM_RAW_TRIMMED) && !optional_param('to','',PARAM_RAW_TRIMMED)) {
@@ -28,6 +28,7 @@ function local_ssi_workforce_view(bool $embedded=false): void {
         $start=local_ssi_workdate(time()-$days*DAYSECS); $end=$days===1?$start:local_ssi_workdate(time());
         echo html_writer::link(new moodle_url($path,$base+['from'=>$start,'to'=>$end,'userid'=>$userid]),$label,['class'=>'btn btn-outline-secondary']);
     }
+    if(is_siteadmin()){echo html_writer::link(new moodle_url('/local/ssi/clockadmin.php'),'Bổ sung giờ quên chấm công',['class'=>'btn btn-outline-secondary']);}
     echo '</div>';
     $open=count(array_filter($rows,fn($r)=>!$r->timeout));
     $count=count(array_unique(array_column($rows,'userid')));
@@ -45,8 +46,8 @@ function local_ssi_workforce_view(bool $embedded=false): void {
             $r->legacy?'Chưa đặt lịch ca':local_ssi_hm($r->shiftstart).'–'.local_ssi_hm($r->shiftend),
             '<strong>'.local_ssi_hm($r->timein).' / '.($r->timeout?local_ssi_hm($r->timeout):'Đang trong ca').'</strong><small class="d-block">'.s(local_ssi_status($r)).'</small>'.
             (!$r->legacy && $early?'<small class="d-block">Về sớm '.$early.' phút</small>':'').
-            ($r->timeout?'<small class="d-block">Thời lượng: '.s(format_time(local_ssi_duration($r))).'</small>':''),
-            local_ssi_clock_review_html($r,$rs,true),$verified?format_time($verified->timeout-$verified->timein).'<small class="d-block">'.s(local_ssi_status($verified)).' • về sớm '.(int)ceil(max(0,$r->shiftend-$verified->timeout)/60).' phút</small>':'Chưa xác nhận đủ'];
+            ($r->timeout?'<small class="d-block">Thời lượng: '.s(local_ssi_format_duration(local_ssi_duration($r))).'</small>':''),
+            local_ssi_clock_review_html($r,$rs,true).(is_siteadmin() && $r->userid!=$USER->id && !$r->legacy?'<p>'.html_writer::link(new moodle_url('/local/ssi/clockadmin.php',['userid'=>$r->userid,'date'=>$r->workdate]),'Sửa / xóa / chấm lại',['class'=>'ssi-review-link']).'</p>':''),$verified?local_ssi_format_duration($verified->timeout-$verified->timein).'<small class="d-block">'.s(local_ssi_status($verified)).' • về sớm '.(int)ceil(max(0,$r->shiftend-$verified->timeout)/60).' phút</small>':'Chưa xác nhận đủ'];
     }
     echo '<section class="ssi-report-card"><h3>'.s($from===$to?'Ngày '.$from:$from.' → '.$to).'</h3>';
     if($rows){echo '<div class="ssi-table-scroll" tabindex="0" aria-label="Bảng công, cuộn ngang khi cần">'.html_writer::table($table).'</div>';}

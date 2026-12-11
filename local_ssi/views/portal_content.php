@@ -1,6 +1,8 @@
 <?php
 defined('MOODLE_INTERNAL') || die();
 use local_ssi\local\{service as S,policy as P,presentation as V};
+require_once(__DIR__.'/../dashboardlib.php');
+$focus=optional_param('focus','',PARAM_ALPHA);
 if ($tab==='clockrequests') {
     echo '<h1>Đối soát chấm công</h1>'.V::note('Đề nghị không sửa dữ liệu gốc cho tới khi được quản trị duyệt. Quản trị không được tự duyệt yêu cầu của mình.');
     echo V::link('Đề nghị điều chỉnh',['form'=>'correction'],'ssi-cta');
@@ -28,8 +30,9 @@ if (!$batch) {
 }
 echo '<div class="ssi-portal-heading"><div><span class="ssi-kicker">'.s($batch->code).' • '.s(['admin'=>'Quản trị','mentor'=>'Mentor','manager'=>'Quản lý tổng hợp','learner'=>'Người học'][$role]).'</span><h1>'.s($member?fullname(core_user::get_user($member->userid)):$batch->name).'</h1>';
 echo V::note($member?'Hồ sơ #'.$mid.' • '.$batch->name.' • '.(V::STATUS[$member->status]??$member->status):'Báo cáo trong phạm vi đợt được phân công.').'</div><div class="ssi-portal-actions">';
-if (S::admin()) { echo V::link('Sửa đợt',['bid'=>$bid,'form'=>'batch'],'ssi-cta secondary').V::link('Thêm thành viên',['bid'=>$bid,'form'=>'member'],'ssi-cta').V::link('Phân công mentor',['bid'=>$bid,'form'=>'scope'],'ssi-cta secondary'); }
-if ($member) { echo V::link('Về đợt',['bid'=>$bid],'ssi-cta secondary'); }
+if(!empty($batch->courseid)){echo html_writer::link(new moodle_url('/course/view.php',['id'=>$batch->courseid]),'Vào khóa học',['class'=>'ssi-cta']).html_writer::link(new moodle_url('/local/ssi/learning.php',['id'=>$batch->courseid]),'Điểm & hoàn thành',['class'=>'ssi-cta secondary']);}
+if (S::admin()) { echo V::link('Sửa đợt',['bid'=>$bid,'form'=>'batch'],'ssi-cta secondary').V::link('Thêm thành viên',['bid'=>$bid,'form'=>'member'],'ssi-cta').(!empty($batch->courseid)?html_writer::link(new moodle_url('/local/ssi/members.php',['id'=>$batch->courseid]),'Thêm nhiều người',['class'=>'ssi-cta secondary']):'').V::link('Phân công mentor',['bid'=>$bid,'form'=>'scope'],'ssi-cta secondary'); }
+if ($member) { echo V::link('Về đợt',['bid'=>$bid],'ssi-cta secondary');if($mentor){echo html_writer::link(new moodle_url('/local/ssi/memberexport.php',['mid'=>$mid,'asof'=>$asof]),'Xuất hồ sơ cá nhân',['class'=>'ssi-cta secondary']);} }
 echo '</div></div>';
 echo '<form class="ssi-filterbar" method="get"><input type="hidden" name="bid" value="'.$bid.'"><input type="hidden" name="mid" value="'.$mid.'"><input type="hidden" name="tab" value="'.s($tab).'"><div><label for="asof">Ngày báo cáo (Việt Nam)</label><input id="asof" type="date" name="asof" max="'.P::today().'" value="'.s($asof).'"></div><button class="ssi-cta secondary" type="submit">Xem báo cáo</button>'.V::link('Hôm nay',$base,'ssi-cta secondary').'</form>';
 if(!$member) {
@@ -45,24 +48,21 @@ if (!$member) {
         return;
     }
     $a=S::aggregate($bid,$asof,$stagefilter);
-    echo '<div class="ssi-portal-metrics">';
-    foreach(['people'=>'Đang tham gia','waiting'=>'Nhật ký chờ duyệt','late'=>'Trễ hạn nhật ký','missingclasses'=>'Buổi cần bổ sung','overdue'=>'Công việc quá hạn','ending'=>'Sắp hết hạn','expired'=>'Đã hết hạn','pass'=>'KPI đã duyệt: đạt','improve'=>'KPI đã duyệt: cần cải thiện','alert'=>'KPI đã duyệt: cần hỗ trợ','missing'=>'KPI thiếu dữ liệu','pendingkpi'=>'KPI chờ mentor duyệt','verified'=>'Ghi nhận vi phạm đã xác nhận'] as $key=>$label) { echo V::card($label,$a[$key]); }
-    echo '</div><section class="ssi-portal-card"><h2>Phân bố theo giai đoạn</h2>';
-    foreach($a['stages'] as $label=>$n) { echo '<p>'.s($label).' <strong>'.$n.'</strong><progress max="'.max(1,$a['people']).'" value="'.$n.'">'.$n.'</progress></p>'; }
-    if(!$a['people']) { echo V::note('Chưa có hồ sơ đang hoạt động được ghi nhận tại ngày này.'); }
-    echo '</section>';
+    echo local_ssi_batch_dashboard($batch,$asof,$a,$stagefilter);
     if($role==='manager') { echo V::note('Vai trò quản lý chỉ được xem tổng hợp. Muốn xem hồ sơ và duyệt báo cáo cần được phân công thêm vai trò mentor.'); return; }
-    echo '<section class="ssi-portal-card"><h2>Hồ sơ & hàng đợi xử lý</h2>';
+    if($tab!=='overview') { echo V::note('Chọn người học trong danh sách dưới đây để mở '.(['training'=>'Đào tạo','roadmap'=>'Lộ trình','journal'=>'Nhật ký & KPI','checklist'=>'Checklist','mentoring'=>'Kèm cặp','baseline'=>'Hiện trạng','history'=>'Lịch sử'][$tab]??'hồ sơ').'.'); }
+    echo '<details class="ssi-portal-card ssi-queue" id="ssi-queue"'.($focus?' open':'').'><summary>Hồ sơ & hàng đợi xử lý — bấm để xem danh sách</summary>';
     $rows=[];
     foreach(S::members($bid) as $m) {
         $s=S::summary($m->id,$asof); if(!$s['known']) { continue; }
         if($stagefilter!=='' && ($s['stage'][0]??'notstarted')!==$stagefilter) { continue; }
+        if(!local_ssi_focus_matches($s,$focus)){continue;}
         $m=$s['member'];
-        $rows[]=[V::link(fullname(core_user::get_user($m->userid)),['mid'=>$m->id,'asof'=>$asof]),V::badge($m->status),s($s['stage'][1]??'Chưa bắt đầu'),
+        $rows[]=[V::link(fullname(core_user::get_user($m->userid)),['mid'=>$m->id,'asof'=>$asof,'tab'=>$tab]),V::badge($m->status),s($s['stage'][1]??'Chưa bắt đầu'),
             $s['waiting'], $s['late']?'Trễ báo cáo':'—', $s['missingclasses'], $s['overdue'],V::badge($s['score']['status']??'missing'),$s['verified'],
             $asof===P::today()&&S::admin()?V::link('Sửa hồ sơ',['bid'=>$bid,'form'=>'member','editmember'=>$m->id]):'—'];
     }
-    echo V::note('Các thẻ tổng hợp tính hồ sơ đang tham gia. Bảng chi tiết và CSV giữ cả hồ sơ tạm dừng/kết thúc để quản trị đối soát.').V::table(['Người học','Tham gia','Giai đoạn theo lịch','Chờ duyệt','Nhật ký','Thiếu buổi','Việc quá hạn','KPI báo cáo gần nhất','Ghi nhận đã xác minh','Quản trị'],$rows).'</section>';
+    echo V::note('Các thẻ tổng hợp tính hồ sơ đang tham gia. Bảng chi tiết và CSV giữ cả hồ sơ tạm dừng/kết thúc để quản trị đối soát.').V::table(['Người học','Tham gia','Giai đoạn theo lịch','Chờ duyệt','Nhật ký','Thiếu buổi','Việc quá hạn','KPI báo cáo gần nhất','Ghi nhận đã xác minh','Quản trị'],$rows).'</details>';
     echo '<div class="ssi-linklist">'.html_writer::link(new moodle_url('/local/ssi/export.php',['bid'=>$bid,'asof'=>$asof,'stage'=>$stagefilter]),'Xuất báo cáo CSV',['class'=>'ssi-cta secondary']);
     if(S::admin()) { echo V::link('Phiên bản chương trình',['bid'=>$bid,'form'=>'policy'],'ssi-cta secondary').html_writer::link(new moodle_url('/local/ssi/import.php',['bid'=>$bid]),'Nhập thành viên CSV',['class'=>'ssi-cta secondary']); }
     echo '</div>';
@@ -84,12 +84,13 @@ $editable=$asof===P::today();
 $self=$member->userid==$USER->id;
 if($tab==='overview') {
     if($s['verified']) { echo '<div class="ssi-banner">Có '.$s['verified'].' ghi nhận vi phạm được mentor xác nhận. Mở mục Kèm cặp để đối chiếu lý do và minh chứng. KPI được theo dõi riêng.</div>'; }
-    echo '<div class="ssi-portal-metrics">'.V::card('Tuần lộ trình',max(0,$s['week']),$s['stage'][1]??'Chưa bắt đầu')
+    echo '<div class="ssi-portal-metrics ssi-compact-metrics">'.V::card('Tuần lộ trình',max(0,$s['week']),$s['stage'][1]??'Chưa bắt đầu')
         .V::card('Buổi đã tham gia',$s['attended'].'/'.$s['sessions'],'Không phải dữ liệu chấm công')
         .V::card('KPI nhật ký gần nhất',isset($s['score']['score'])?round($s['score']['score'],1).'%':'Chưa đủ dữ liệu',($s['latest']->status??'')==='approved'?'Đã được mentor duyệt':'Tạm tính • chờ mentor duyệt')
         .V::card('Công việc quá hạn',$s['overdue'])
         .V::card('Thời gian còn lại',$s['expired']?'Đã hết hạn':$s['remaining'].' ngày')
         .V::card('Nhật ký chờ duyệt',$s['waiting']).'</div>';
+    echo local_ssi_kpi_line([$mid],$asof);
     echo '<div class="ssi-portal-grid"><section class="ssi-portal-card"><h2>Việc cần làm</h2>';
     if($s['missingclasses']) { echo '<p>Cần đối soát hoặc bổ sung <strong>'.$s['missingclasses'].'</strong> buổi đào tạo.</p>'; }
     if($s['late']) { echo '<p>Nhật ký đã đạt ngưỡng trễ '.(int)$pastconfig['lateweeks'].' tuần. Đây là nhắc nhở cần hỗ trợ, chưa phải vi phạm đã xác nhận.</p>'; }
@@ -198,10 +199,10 @@ if($tab==='mentoring') {
 }
 if($tab==='baseline') {
     echo '<div class="ssi-portal-heading"><h2>Hiện trạng ban đầu</h2>';
-    if($mentor&&$editable) { echo V::link('Ghi snapshot có nguồn',['mid'=>$mid,'tab'=>$tab,'form'=>'baseline'],'ssi-cta'); }
-    echo '</div>'.V::note('Mỗi lần ghi là một snapshot mới. Số liệu nền không được cộng vào thành tích tuần hoặc KPI. Dữ liệu nguồn thực tế chưa được nhập tự động.');
+    if($mentor&&$editable) { echo V::link('Ghi hiện trạng có nguồn',['mid'=>$mid,'tab'=>$tab,'form'=>'baseline'],'ssi-cta'); }
+    echo '</div>'.V::note('Ghi lại mốc ban đầu trước khi thực tập: ví dụ số người theo dõi, kênh đã có hoặc kinh nghiệm hiện tại. Mỗi lần cập nhật giữ riêng ngày và nguồn. Số liệu nền dùng để so sánh sự thay đổi, không cộng vào KPI tuần.');
     $rows=S::snapshot($mid,'baseline',$asof);
-    if(!$rows) { echo '<div class="ssi-empty">Chưa có snapshot hiện trạng.</div>'; }
+    if(!$rows) { echo '<div class="ssi-empty">Chưa ghi nhận mốc ban đầu. Người hướng dẫn hoặc admin nhập chỉ tiêu, giá trị và nguồn ở nút Ghi hiện trạng có nguồn; người học được xem các mốc đã ghi.</div>'; }
     foreach($rows as $r) {
         if($r->asof>$asof) { continue; }
         $values=[];
@@ -212,10 +213,17 @@ if($tab==='baseline') {
 if($tab==='history') {
     echo '<h2>Lịch sử thay đổi</h2>'.V::note('Dữ liệu có thể truy nguyên theo người thực hiện và thời điểm. Ghi chú riêng của mentor không xuất hiện trong lịch sử chia sẻ.');
     $rows=[];
+    $entities=['member'=>'Hồ sơ tham gia','journal'=>'Nhật ký & KPI','check'=>'Checklist','meeting'=>'Kèm cặp','task'=>'Công việc','baseline'=>'Hiện trạng','attend'=>'Đào tạo','case'=>'Hỗ trợ & xác minh'];
+    $actions=['create'=>'Tạo mới','update'=>'Cập nhật','save'=>'Lưu nháp','submit'=>'Gửi duyệt','approve'=>'Duyệt','approved'=>'Đã duyệt','changes'=>'Yêu cầu sửa','reopen'=>'Mở lại','confirmed'=>'Xác nhận','enrol'=>'Ghi danh'];
     foreach($DB->get_records_select('local_ssi_audit','memberid=:m AND timecreated<=:cutoff',
             ['m'=>$mid,'cutoff'=>P::timestamp($asof,'23:59')+59],'timecreated DESC,id DESC','*',0,200) as $a) {
-        $rows[]=[s(userdate($a->timecreated,'%d/%m/%Y %H:%M:%S','Asia/Ho_Chi_Minh')),s(fullname(core_user::get_user($a->actorid))),s($a->entity.' #'.$a->entityid),s($a->action),
-            '<details><summary>Chi tiết phiên bản</summary><pre>'.s(json_encode(S::decode($a->payload),JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)).'</pre></details>'];
+        $payload=S::decode($a->payload);$before=$payload['before']??[];$after=$payload['after']??[];$changes=[];
+        $labels=['status'=>'Trạng thái','period'=>'Tuần báo cáo','evidence'=>'Minh chứng','shared'=>'Nội dung trao đổi','title'=>'Công việc','duedate'=>'Hạn xử lý','reason'=>'Lý do','source'=>'Nguồn dữ liệu','asof'=>'Ngày ghi nhận','internstart'=>'Bắt đầu thực tập','trainingstart'=>'Bắt đầu đào tạo','roadmapstart'=>'Bắt đầu lộ trình','enddate'=>'Kết thúc'];
+        foreach($labels as $key=>$label){if(array_key_exists($key,$after) && ($before[$key]??null)!==$after[$key]){$format=fn($v)=>s($key==='status'?(V::STATUS[$v]??$v):(string)$v);$changes[]=[$label,$format($before[$key]??'—'),$format($after[$key])];}}
+        if(isset($after['data'])){$detail=S::decode($after['data']);foreach(['summary'=>'Tổng kết','feedback'=>'Phản hồi','evidence'=>'Minh chứng'] as $key=>$label){if(!empty($detail[$key])){$changes[]=[$label,'',s($detail[$key])];}}}
+        $actor=$a->actorid?core_user::get_user($a->actorid):null;
+        $rows[]=[s(userdate($a->timecreated,'%d/%m/%Y %H:%M:%S','Asia/Ho_Chi_Minh')),s($actor?fullname($actor):'Tài khoản đã ẩn'),s($entities[$a->entity]??'Cập nhật hồ sơ'),s($actions[$a->action]??$a->action),
+            '<details><summary>Xem nội dung thay đổi</summary>'.V::table(['Nội dung','Trước','Sau'],$changes,'Đã ghi nhận thao tác; các kết quả chi tiết được lưu tại mục tương ứng.').'</details>'];
     }
     echo V::table(['Thời điểm (VN)','Người thực hiện','Đối tượng','Thao tác','Chi tiết'],$rows);
 }

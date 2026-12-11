@@ -118,10 +118,14 @@ final class service {
         }
         $b=(object)['code'=>$code,'name'=>$name,'programid'=>(int)$data['programid'],'trainingstart'=>$start,'enddate'=>$end,'status'=>$data['status']??'active'];
         if (!in_array($b->status,['active','closed'])) { throw new \invalid_parameter_exception('Trạng thái đợt không hợp lệ.'); }
+        $tx=$DB->start_delegated_transaction();
+        try {
         if ($id) { $b->id=$id; $DB->update_record('local_ssi_batch',$b); }
         else { $b->timecreated=time(); $b->id=$DB->insert_record('local_ssi_batch',$b); }
         self::audit('batch',$b->id,$id?'update':'create',['before'=>$old,'after'=>$b],0,$b->id);
-        return $b->id;
+        learning::provision($b->id);
+        $tx->allow_commit();return $b->id;
+        }catch(\Throwable $e){$tx->rollback($e);}
     }
     public static function save_member(array $data): int {
         global $DB;
@@ -134,10 +138,14 @@ final class service {
             throw new \invalid_parameter_exception('Đã có nhật ký: không đổi mốc lộ trình cũ; tạo đợt mới để giữ lịch sử.');
         }
         $m=(object)array_intersect_key($data,array_flip(['batchid','userid','internstart','trainingstart','roadmapstart','enddate','status']));
+        $tx=$DB->start_delegated_transaction();
+        try {
         if ($old) { $m->id=$old->id; $DB->update_record('local_ssi_member',$m); }
         else { $m->timecreated=time(); $m->id=$DB->insert_record('local_ssi_member',$m); }
         self::audit('member',$m->id,$old?'update':'create',['before'=>$old,'after'=>$m],$m->id);
-        return $m->id;
+        learning::enrol($m);learning::sync_grade($m->id);
+        $tx->allow_commit();return $m->id;
+        }catch(\Throwable $e){$tx->rollback($e);}
     }
     public static function assign_scope(int $batchid,int $userid,string $role, bool $remove=false): void {
         global $DB;
@@ -147,6 +155,7 @@ final class service {
         if ($remove) { $DB->delete_records('local_ssi_scope',$keys); }
         elseif (!$DB->record_exists('local_ssi_scope',$keys)) { $DB->insert_record('local_ssi_scope',(object)($keys+['timecreated'=>time()])); }
         self::audit('scope',$userid,$remove?'remove':'assign',$keys,0,$batchid);
+        if($role==='mentor'){learning::mentor($batchid,$userid,$remove);}
     }
     public static function lock(string $key): \core\lock\lock {
         $lock=\core\lock\lock_config::get_lock_factory('local_ssi')->get_lock('internship-'.$key,10);
@@ -222,6 +231,7 @@ final class service {
             if ($old) { $row->id=$old->id; $DB->update_record('local_ssi_journal',$row); }
             else { $row->id=$DB->insert_record('local_ssi_journal',$row); }
             self::audit('journal',$row->id,$action,['before'=>$old,'after'=>$row],$memberid);
+            learning::sync_grade($memberid);
             $tx->allow_commit();
             if ($action==='submit') { self::notify_mentors($m,'journal-'.$row->id.'-'.$row->revision,'Nhật ký tuần chờ duyệt','Kỳ '.$period.' đã được gửi.'); }
             elseif ($mentor) { self::notify($m->userid,'journal-'.$row->id.'-'.$row->revision,'Mentor phản hồi nhật ký',$data['feedback'],$memberid); }

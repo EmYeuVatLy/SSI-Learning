@@ -3,7 +3,8 @@ require('../../config.php');require_once(__DIR__.'/locallib.php');
 require_login();local_ssi_clock_review_admin();
 $id=required_param('dailyid',PARAM_INT);$event=required_param('event',PARAM_ALPHA);
 if(!in_array($event,['in','out'],true)){throw new invalid_parameter_exception('Thao tác không hợp lệ.');}
-$day=$DB->get_record('local_ssi_daily',['id'=>$id],'*',MUST_EXIST);
+$day=$DB->get_record('local_ssi_daily',['id'=>$id]);
+if(!$day){$archived=$DB->get_record('local_ssi_clockarchive',['dailyid'=>$id],'*',IGNORE_MULTIPLE);if($archived){redirect(new moodle_url('/local/ssi/clockadmin.php',['userid'=>$archived->userid,'date'=>$archived->workdate]),'Bản ghi này đã được xóa hoặc mở lại. Xem bản gốc trong lịch sử.');}throw new invalid_parameter_exception('Bản ghi không tồn tại.');}
 if($day->userid==$USER->id || $day->legacy){throw new invalid_parameter_exception('Không tự xác nhận công của mình; dữ liệu gộp cũ chỉ dùng tra cứu.');}
 if($event==='out' && !$day->timeout){throw new invalid_parameter_exception('Chưa có giờ ra để xác nhận.');}
 $reviews=local_ssi_clock_reviews([$id])[$id]??[];$old=$reviews[$event]??null;
@@ -16,12 +17,12 @@ $PAGE->requires->css('/local/ssi/feedback.css?v='.filemtime(__DIR__.'/feedback.c
 $form=new \local_ssi\form\clock_review($url);
 $observed=$old && $old->status==='approved'?$old->observedat:($event==='in'?$day->timein:$day->timeout);
 $form->set_data(['revision'=>$old->revision??0,'recordhash'=>local_ssi_clock_review_hash($day,$event,$reviews),
-    'decision'=>$old->status??'approved','reason'=>'','observedat'=>(new DateTimeImmutable('@'.$observed))->setTimezone(new DateTimeZone('Asia/Ho_Chi_Minh'))->format('Y-m-d\TH:i:s')]);
+    'arrivalstatus'=>$old->arrivalstatus??'auto','lateoverride'=>$old->lateoverride??0,'decision'=>$old->status??'approved','reason'=>'','observedat'=>(new DateTimeImmutable('@'.$observed))->setTimezone(new DateTimeZone('Asia/Ho_Chi_Minh'))->format('Y-m-d\TH:i:s')]);
 if($form->is_cancelled()){redirect($back);}
 $error='';
 if($d=$form->get_data()){
     require_sesskey();
-    try{local_ssi_confirm_clock($id,$event,$d->decision,$d->observedat??'',$d->reason,(int)$d->revision,$d->recordhash);redirect($back,'Đã lưu quyết định và lịch sử đối soát.',null,\core\output\notification::NOTIFY_SUCCESS);}
+    try{local_ssi_confirm_clock($id,$event,$d->decision,$d->observedat??'',$d->reason,(int)$d->revision,$d->recordhash,null,$d->arrivalstatus??'auto',(int)($d->lateoverride??0));redirect($back,'Đã lưu quyết định và lịch sử đối soát.',null,\core\output\notification::NOTIFY_SUCCESS);}
     catch(invalid_parameter_exception $e){$error=$e->debuginfo??$e->getMessage();}
 }
 echo $OUTPUT->header().'<div class="ssi-report-page ssi-clock-review-page">';

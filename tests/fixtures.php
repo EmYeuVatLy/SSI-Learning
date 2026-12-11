@@ -24,6 +24,10 @@ function ssi_qa_cleanup(array $bids,array $uids): void {
         $DB->delete_records('local_ssi_audit',['batchid'=>$bid]);
         $DB->delete_records('local_ssi_member',['batchid'=>$bid]); $DB->delete_records('local_ssi_scope',['batchid'=>$bid]);
         $DB->delete_records('local_ssi_batch',['id'=>$bid]);
+        if(!empty($b->courseid)){
+            $course=$DB->get_record('course',['id'=>$b->courseid]);
+            if($course && $course->idnumber==='ssi-intake-'.$bid){require_once($CFG->dirroot.'/course/lib.php');delete_course($course,false);}
+        }
     }
     foreach($uids as $uid) {
         $u=$DB->get_record('user',['id'=>$uid]);

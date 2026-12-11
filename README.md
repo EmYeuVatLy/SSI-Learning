@@ -1,5 +1,13 @@
 # SSI Learning — SSI Training
 
+## SSI Projects (2) — 11/12/2026
+
+Bản 2.2.0-pilot tích hợp đợt thực tập vào khóa Moodle, ghi danh nhiều người từ tìm kiếm/CSV, điểm thành phần và KPI đã duyệt, dashboard có biểu đồ bấm lọc, lịch mở đúng hoạt động và hỗ trợ học tập. Admin có bổ sung/sửa giờ, xóa để chấm lại, khôi phục và kết luận đúng giờ/đi trễ có lịch sử. Font Be Vietnam Pro và phần đầu trang thực tập đã được làm gọn cho điện thoại.
+
+**501 kiểm tra chức năng đạt.** Xem [thay đổi và cách dùng](docs/FEEDBACK2-2026-12-11.md), [bằng chứng](docs/VERIFICATION-2026-12-11-FEEDBACK2.json) và [kiểm thử](docs/TESTING.md). Admin: `http://localhost:8000/local/ssi/?view=manage`; người học: `http://localhost:8000/local/ssi/`. Vẫn chạy thử cục bộ, Google OAuth/SMTP chưa cấu hình.
+
+Local có đợt cũ cần chạy migration theo tài liệu trên sau `Start-SSILearning.ps1`. Sao lưu dữ liệu trước nâng cấp; checkout tag mã cũ không tự hạ schema database.
+
 ## Xác nhận chấm công — 10/12/2026
 
 Đã thêm xác nhận riêng giờ vào/ra của site admin, ghi giờ thực tế có căn cứ, lịch sử xử lý và thông báo trong tài khoản admin khi bắt đầu/kết thúc ca. Giờ tự bấm được giữ riêng; chỉ công có đủ hai xác nhận hợp lệ mới có thời lượng đã xác nhận. Xem [hướng dẫn xác nhận](docs/CLOCK-VERIFICATION.md) và [kiểm thử](docs/TESTING.md). Bản này tiếp tục chạy thử trên localhost.

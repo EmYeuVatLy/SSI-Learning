@@ -13,6 +13,7 @@ foreach (get_config('theme_academi') as $key=>$value) {
 if (!empty($CFG->custommenuitems)) {
     set_config('custommenuitems',str_replace('SSI Learning','SSI Training',$CFG->custommenuitems));
 }
+set_config('custommenuitems',"SSI Training|/local/ssi/\nKhóa học & thực tập|/local/ssi/?view=courses\nChấm công|/local/ssi/?view=clock\nLịch học|/local/ssi/calendar.php");
 $site = get_site();
 $DB->set_field('course', 'fullname', 'SSI Training', ['id'=>$site->id]);
 $DB->set_field('course', 'shortname', 'SSI Training', ['id'=>$site->id]);

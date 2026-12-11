@@ -1,5 +1,19 @@
 # Kiểm thử và phục hồi SSI Training
 
+## Cập nhật 11/12/2026
+
+**501 kiểm tra chức năng đạt**, gồm 38 backend và 74 HTTP mới cộng 389 trường hợp nền. Xem [thay đổi/phạm vi](FEEDBACK2-2026-12-11.md) và [bằng chứng](VERIFICATION-2026-12-11-FEEDBACK2.json). Số liệu ngày cũ phía dưới được giữ làm lịch sử, không cộng lặp.
+
+```powershell
+.\Run-SSIFeedback2Tests.ps1
+# Giữ fixtures chỉ khi cần xem UI:
+.\Run-SSIFeedback2Tests.ps1 -KeepFixtures
+# Docker đã chuyển sang D; chọn đúng ổ dữ liệu:
+.\Restore-SSILearningTest.ps1 -BackupDirectory '.\backups\<timestamp>' -DockerDataDrive 'D:\'
+```
+
+Runner dùng tài khoản `ssiqa-intern-*`, intake mã `SSI-QA-*` và khóa DỮ LIỆU GIẢ. Chạy tuần tự các runner ghi DB. Manifest có mật khẩu thử nằm trong `.review`, không commit. Restore kiểm tra thêm bảng lưu công và liên kết đợt–khóa. Không đo lại tải trong vòng này.
+
 Kết quả mới nhất ngày 10/12/2026: **389 kiểm tra đạt** (14 LMS, 34 backend công, 43 backend xác nhận công, 101 HTTP, 67 nghiệp vụ thực tập, 16 assessment biên, 114 HTTP thực tập). Có thêm kiểm tra bốn lượt thông báo vào/ra tới hai admin và thao tác CUA bằng dữ liệu giả. Full backup `20261210-110040` phục hồi thành công trong project cách ly, đối chiếu 40 file hashes trước/sau restart và đăng nhập HTTP; tài nguyên thử đã dọn. Xem [bằng chứng](VERIFICATION-2026-12-10-CLOCK.json). Không đo tải lại trong vòng này.
 
 ## 1. Cách chạy kiểm tra

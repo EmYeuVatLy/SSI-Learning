@@ -29,7 +29,7 @@ $portal=ssi_restore_http('/local/ssi/portal.php');
 if(!str_contains($portal,'ssi-portal')) { throw new RuntimeException('Restored internship portal missing.'); }
 if(preg_match('/href="[^"]*portal\.php\?bid=([1-9][0-9]*)/',$portal,$b)) {
     $cohort=ssi_restore_http('/local/ssi/portal.php?bid='.$b[1]);
-    if(!str_contains($cohort,'ssi-portal-metrics')) { throw new RuntimeException('Restored cohort summary missing.'); }
+    if(!str_contains($cohort,'ssi-summary-strip') || !str_contains($cohort,'ssi-dashboard-grid') || !str_contains($cohort,'learning.php?id=')) { throw new RuntimeException('Restored cohort charts or course integration missing.'); }
 }
 curl_close($handle);
 echo "PASS: restored Apache HTTP login, SSI shell, internship portal and cohort dashboard; network remains isolated.\n";
