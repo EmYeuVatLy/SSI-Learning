@@ -24,3 +24,4 @@ DO $$ DECLARE definition text; BEGIN
   EXECUTE definition;
  END IF;
 END $$;
+-- Cloud deployment trigger: SSI Training pilot.
