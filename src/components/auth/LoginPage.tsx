@@ -3,6 +3,7 @@ import { AlertCircle, ArrowRight, KeyRound, Lock, ShieldCheck } from 'lucide-rea
 import type { BackendHealthStatus } from '../../types/lms';
 import { ApiError, apiClient } from '../../services/apiClient';
 import { Panel } from '../common/UiPrimitives';
+import { PasswordInput } from '../common/PasswordInput';
 
 interface LoginPageProps {
   health: BackendHealthStatus | null;
@@ -134,9 +135,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ health, onLoggedIn }) => {
               <label htmlFor="login-password" className="block text-xs font-semibold text-[#24334B] mb-1.5">
                 Mật khẩu
               </label>
-              <input
+              <PasswordInput
                 id="login-password"
-                type="password"
                 autoComplete="current-password"
                 required
                 disabled={!configured || submitting}

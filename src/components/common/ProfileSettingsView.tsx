@@ -4,6 +4,7 @@ import type { UserProfile } from '../../types/lms';
 import { ApiError, apiClient } from '../../services/apiClient';
 import { formatVnDate } from '../../utils/lmsHelpers';
 import { Panel, StatusTag, mapWorkflowTone } from './UiPrimitives';
+import { PasswordInput } from './PasswordInput';
 
 interface ProfileSettingsViewProps {
   actor: UserProfile;
@@ -169,9 +170,9 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               <label htmlFor="pwd-current" className="block text-xs font-semibold text-[#24334B] mb-1">
                 Mật khẩu hiện tại
               </label>
-              <input
+              <PasswordInput
                 id="pwd-current"
-                type="password"
+                autoComplete="current-password"
                 required
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
@@ -183,9 +184,9 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               <label htmlFor="pwd-new" className="block text-xs font-semibold text-[#24334B] mb-1">
                 Mật khẩu mới (tối thiểu 8 ký tự)
               </label>
-              <input
+              <PasswordInput
                 id="pwd-new"
-                type="password"
+                autoComplete="new-password"
                 required
                 minLength={8}
                 value={newPassword}
@@ -198,9 +199,9 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               <label htmlFor="pwd-confirm" className="block text-xs font-semibold text-[#24334B] mb-1">
                 Xác nhận mật khẩu mới
               </label>
-              <input
+              <PasswordInput
                 id="pwd-confirm"
-                type="password"
+                autoComplete="new-password"
                 required
                 minLength={8}
                 value={confirmPassword}

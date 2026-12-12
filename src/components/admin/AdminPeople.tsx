@@ -23,6 +23,7 @@ import {
   validateBulkEnrollmentInput,
 } from '../../utils/lmsHelpers';
 import { EmptyState, Modal, Panel, StatusTag, mapWorkflowTone } from '../common/UiPrimitives';
+import { PasswordInput } from '../common/PasswordInput';
 
 interface AdminPeopleProps {
   state: LmsStoreState;
@@ -540,8 +541,8 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
               <label className="block text-xs font-semibold text-[#24334B] mb-1">
                 Mật khẩu tạm (≥ 8 ký tự) *
               </label>
-              <input
-                type="password"
+              <PasswordInput
+                autoComplete="new-password"
                 value={uPassword}
                 onChange={(e) => setUPassword(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-sm"
@@ -1078,8 +1079,8 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                 <label className="block text-xs font-semibold text-[#24334B] mb-1">
                   Mật khẩu mới (tối thiểu 8 ký tự) *
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
+                  autoComplete="new-password"
                   value={actionPassword}
                   onChange={(e) => setActionPassword(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-sm"
