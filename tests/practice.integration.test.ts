@@ -49,3 +49,15 @@ test('Pause/resume is revisioned and transferring retains old journals and dates
  const transfer=await api(f.admin,`/admin/memberships/${id}/transfer`,'POST',{expectedRevision:3,intakeId:nb.intake.id,internshipStartDate:getVnNow().date,trainingStartDate:getVnNow().date,roadmapStartDate:getVnNow().date,reason:'QA chuyển giữ lịch sử'});const tb=await transfer.json();assert.equal(transfer.status,200,JSON.stringify(tb));assert.notEqual(tb.membership.id,id);
  const old=await row<{is_current:boolean;roadmap_start_date:string}>(rootDb.from('intake_memberships').select('is_current,roadmap_start_date').eq('id',id).single());assert.equal(old.is_current,false);assert.equal(old.roadmap_start_date,f.memberships[1].roadmap_start_date);
 });
+
+test('Training schedules support scoped edits, revision conflicts and preserve recorded attendance',async()=>{
+ const input={courseId:f.courseId,title:'Buổi bổ sung QA',scheduledStart:'2027-01-04T02:00:00Z',scheduledEnd:'2027-01-04T03:30:00Z',locationOrLink:'Phòng học QA',reason:'QA bổ sung lịch đào tạo'};
+ assert.equal((await api(f.learner,'/practice/sessions','POST',input)).status,403);
+ const created=await api(f.mentor,'/practice/sessions','POST',input);const body=await created.json();assert.equal(created.status,201,JSON.stringify(body));
+ const changed=await api(f.mentor,`/practice/sessions/${body.session.id}`,'PATCH',{...input,expectedRevision:1,scheduledStart:'2027-01-05T02:00:00Z',scheduledEnd:'2027-01-05T03:30:00Z'});const cb=await changed.json();assert.equal(changed.status,200,JSON.stringify(cb));assert.equal(cb.session.revision,2);
+ assert.equal((await api(f.mentor,`/practice/sessions/${body.session.id}`,'PATCH',{...input,expectedRevision:1})).status,409);
+ const fakeMakeup=await api(f.mentor,`/practice/sessions/${body.session.id}/attendance`,'POST',{learnerId:f.learner.id,status:'Học bù',note:'QA bypass'});assert.equal(fakeMakeup.status,400);
+ const absent=await api(f.mentor,`/practice/sessions/${body.session.id}/attendance`,'POST',{learnerId:f.learner.id,status:'Vắng',note:'QA giữ lịch gốc'});assert.equal(absent.status,200,JSON.stringify(await absent.json()));
+ const moved=await api(f.mentor,`/practice/sessions/${body.session.id}`,'PATCH',{...input,expectedRevision:2});assert.equal(moved.status,400);
+ const invalid=await api(f.mentor,'/practice/sessions','POST',{...input,scheduledEnd:input.scheduledStart});assert.equal(invalid.status,400);
+});

@@ -6,9 +6,13 @@
 
 Việc còn cần từ chủ dự án là kết nối tài khoản Supabase và tài khoản hosting dùng để tạo tài nguyên thử. Không gửi password, service role key, access token hoặc OAuth secret vào khung chat. Điền qua kết nối hoặc phần Secrets của dịch vụ.
 
+Chủ tài khoản đã thông báo đăng nhập dashboard Supabase và Vercel trong Codex. CLI tại máy và các kết nối công cụ hiện chưa được xác thực; phiên đăng nhập website không cung cấp token cho CLI. Cần quyền điều khiển tab đang mở hoặc kết nối tương ứng để triển khai. Script `scripts/connect-preview.ps1` mặc định mở luồng Supabase + Vercel nếu chọn dùng CLI; chưa tạo tài nguyên, deploy hoặc mua gói.
+
 ## 2. Phương án không mua tên miền trong giai đoạn thử
 
-Dùng frontend/static assets và API Hono trên Cloudflare Workers, cùng Supabase Free cho database/Auth/private Storage. Dùng tên miền thử do hosting cấp; chưa cần thuê VPS hoặc mua domain. Trên máy local, tiếp tục chạy Node + Docker cho đến khi bản online qua kiểm thử.
+Lựa chọn hiện tại của chủ dự án là **Vercel + Supabase**. Mã và kiểm thử đã được thêm, xem [VERCEL.md](VERCEL.md). Chỉ dùng phương án không phát sinh phí; không thêm phương thức thanh toán. Cần kiểm tra gói Vercel phù hợp với mục đích dùng thử và sử dụng nội bộ trước khi deploy.
+
+Phương án dự phòng là frontend/static assets và API Hono trên Cloudflare Workers, cùng Supabase Free cho database/Auth/private Storage. Dùng tên miền thử do hosting cấp; chưa cần thuê VPS hoặc mua domain. Trên máy local, tiếp tục chạy Node + Docker cho đến khi bản online qua kiểm thử. Các bước Cloudflare bên dưới được giữ làm phương án dự phòng.
 
 Tại ngày đối chiếu 12/12/2026, Supabase Free công bố 50.000 MAU, database 500 MB, kho tệp 1 GB, egress 5 GB và tối đa 2 dự án hoạt động; dự án không hoạt động một tuần có thể bị tạm dừng. Số tài khoản 100 người nằm dưới hạn MAU, nhưng phải quản lý dung lượng tệp và đo tải thực. Ví dụ 100 người × 5 tệp × 2 MB đã gần 1 GB. Không lưu video dài trong bucket thử. [Bảng giá Supabase](https://supabase.com/pricing).
 

@@ -193,7 +193,9 @@ export function evaluateCourseCompletion(params: {
   if (params.requireChecklistApproved && params.checklistTotalCount > 0 && params.checklistApprovedCount < params.checklistTotalCount) {
     blockers.push(`Checklist mới duyệt ${params.checklistApprovedCount}/${params.checklistTotalCount} mục.`);
   }
-  if (params.gradeSummary.isProvisional) {
+  if (params.gradeSummary.totalConfiguredWeight <= 0 || params.gradeSummary.visibleWeightedPercent === null) {
+    blockers.push('Chưa có điểm học tập được chốt để xét hoàn thành.');
+  } else if (params.gradeSummary.isProvisional) {
     blockers.push('Điểm học tập chưa chốt đủ thành phần.');
   } else if (params.gradeSummary.passedAcademic === false) {
     blockers.push(`Điểm tổng kết (${params.gradeSummary.visibleWeightedPercent}%) chưa đạt ngưỡng ${params.gradeSummary.coursePassScore}%.`);

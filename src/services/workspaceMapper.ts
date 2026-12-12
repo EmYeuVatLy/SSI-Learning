@@ -512,6 +512,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
 
   const trainingSessions = rawSessions.map((s) => ({
     id: String(s.id),
+    revision: s.revision,
     courseId: String(s.course_id),
     intakeId: String(s.intake_id),
     title: String(s.title),

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {createFixture,api,row,rootDb} from './helpers/qa.ts';
 import {readSubmissions,readQuizAttempts} from '../server/private-reads.ts';
+import {getVnNow,computeRoadmapWeekInfo} from '../shared/time.ts';
 let f:Awaited<ReturnType<typeof createFixture>>;
 before(async()=>{f=await createFixture();});
 after(async()=>{if(f)await f.cleanup();});
@@ -58,7 +59,8 @@ test('Private upload, cross-session mentor download, no peer access or self-grad
 });
 
 test('Journal states and revisions prevent learner self-approval and stale overwrite',async()=>{
- const created=await api(f.learner,'/practice/journals','POST',{courseId:f.courseId,periodCode:'2026-W50',periodLabel:'Tuần QA'});const body=await created.json();assert.equal(created.status,201,JSON.stringify(body));const journal=body.journal;
+ const today=getVnNow().date,periodCode=computeRoadmapWeekInfo(today,today).calendarWeekCode;
+ const created=await api(f.learner,'/practice/journals','POST',{courseId:f.courseId,periodCode,periodLabel:'Tuần QA'});const body=await created.json();assert.equal(created.status,201,JSON.stringify(body));const journal=body.journal;
  const self=await api(f.learner,`/practice/journals/${journal.id}/transition`,'POST',{expectedRevision:journal.revision,nextStatus:'Đã duyệt'});assert.equal(self.status,400);
  const sent=await api(f.learner,`/practice/journals/${journal.id}/transition`,'POST',{expectedRevision:journal.revision,nextStatus:'Đã gửi',workSummary:'Công việc QA',kpiMetrics:{video:{value:0}}});const sentBody=await sent.json();assert.equal(sent.status,200,JSON.stringify(sentBody));
  const stale=await api(f.learner,`/practice/journals/${journal.id}/transition`,'POST',{expectedRevision:journal.revision,nextStatus:'Nháp'});assert.equal(stale.status,409);
@@ -76,6 +78,9 @@ test('Quiz saves on server, hides keys, grades objectives and scopes essay gradi
  const questions=await row(f.learner.db.from('quiz_questions').select('id,question_type,options').eq('quiz_id',quiz.id).order('sort_order'));
  assert.equal(questions.length,4);const keys=await f.learner.db.from('quiz_answer_keys').select('*').in('question_id',questions.map(x=>x.id));assert.equal(keys.data?.length??0,0);
  const start=await api(f.learner,`/quizzes/${quiz.id}/start`,'POST');const sb=await start.json();assert.equal(start.status,201,JSON.stringify(sb));const attempt=sb.attempt;
+ const invalidChoice=await api(f.learner,`/quiz-attempts/${attempt.id}/answer`,'POST',{questionId:questions[0].id,selectedIndices:[0,1]});assert.equal(invalidChoice.status,400);
+ const outsideChoice=await api(f.learner,`/quiz-attempts/${attempt.id}/answer`,'POST',{questionId:questions[0].id,selectedIndices:[99]});assert.equal(outsideChoice.status,400);
+ const duplicateChoice=await api(f.learner,`/quiz-attempts/${attempt.id}/answer`,'POST',{questionId:questions[1].id,selectedIndices:[0,0]});assert.equal(duplicateChoice.status,400);
  for(const q of questions){const selected=q.question_type==='multi_choice'?[0,2]:q.question_type==='essay'?[]:[0];const response=await api(f.learner,`/quiz-attempts/${attempt.id}/answer`,'POST',{questionId:q.id,selectedIndices:selected,essayText:q.question_type==='essay'?'Lập luận QA':''});assert.equal(response.status,200,JSON.stringify(await response.json()));}
  const resume=await api(f.learner,`/quizzes/${quiz.id}/start`,'POST');const resumed=await resume.json();assert.equal(resumed.attempt.id,attempt.id);assert.equal(resumed.answers.length,4);assert(resumed.answers.every((x:{awarded_points:number|null})=>x.awarded_points===null));
  const cheat=await f.learner.db.from('quiz_answers').update({awarded_points:10}).eq('attempt_id',attempt.id);assert(cheat.error);

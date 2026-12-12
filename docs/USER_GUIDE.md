@@ -14,6 +14,8 @@ Trong **Khóa học & đợt**, tạo đợt có mã riêng, phiên bản chươ
 
 Tạo khóa gắn với đợt, nhập ngưỡng điểm và tiêu chí học liệu/điểm danh/checklist. Thêm học liệu, liên kết, bài tập, quiz. Khóa tự nhận lịch mẫu từ phiên bản chương trình đã chọn. Đổi đợt của học viên bằng thao tác chuyển hồ sơ; không chuyển ngầm khóa học lịch sử sang đợt khác.
 
+Để chốt lịch thực tế, vào **Chấm bài & Điểm danh → Điểm danh buổi học**, chọn **Thêm buổi đào tạo** hoặc **Sửa lịch buổi…**. Nhập thời gian Việt Nam, địa điểm/liên kết và lý do. Học viên xem lịch đã lưu trong mục Lịch học. Nếu buổi đã điểm danh, giữ lịch gốc và tạo buổi bổ sung khi cần.
+
 Trong **Nhân sự & ghi danh**, tạo tài khoản trước; tên đăng nhập có thể là định danh nội bộ hoặc Gmail cá nhân. Ghi danh nhiều tài khoản hoặc nhập danh sách/CSV. Một dòng không hợp lệ khiến cả lô bị từ chối; sửa danh sách rồi gửi lại. Ghi danh lại không nhân đôi hồ sơ/checklist.
 
 Quản lý vòng đời lưu riêng ngày nhận việc, bắt đầu đào tạo, bắt đầu lộ trình và ngày kết thúc. Tạm dừng/rút khỏi đợt đình chỉ quyền học tương ứng. Chuyển đợt tạo hồ sơ mới và giữ hồ sơ cũ; sau đó ghi danh vào khóa của đợt mới. Mốc đã dùng trong nhật ký/chấm công không được đổi để tính lại lịch sử.

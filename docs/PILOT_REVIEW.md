@@ -35,11 +35,13 @@ Trong bài đo với 100 tài khoản, bản đầu xuất hiện timeout khi nh
 | Kiểm tra | Kết quả đã xác minh |
 |---|---|
 | TypeScript/build | Typecheck và Vite build qua |
-| Unit | 15 kiểm thử qua: điểm/KPI, tuần ISO, thời gian công, xáo trộn ổn định theo lượt |
-| Integration | 23 kiểm thử qua trên Supabase Auth, PostgreSQL và Storage thật |
-| Trình duyệt | 3 kịch bản qua với hai context độc lập: tạo đợt/khóa và mở khóa; chấm công/xác nhận; tải tệp/nộp bài/chấm 0/xem lại |
-| Quy mô dữ liệu | 100 học viên, 2.000 checklist; 100 lượt tải workspace, đồng thời tối đa 10; 0 lỗi, p50 1.586 ms, p95 2.228 ms; admin đọc đủ 2.000 dòng |
-| Cài mới | Áp dụng đủ 39 migration trong Supabase lab riêng, rồi thử Auth, RLS, Storage, bài nộp và chấm điểm thành công |
+| Unit | 16 kiểm thử qua: điểm/KPI, tuần ISO, thời gian công, xáo trộn ổn định theo lượt và không hoàn thành khóa khi chưa có điểm chốt |
+| Integration | 24 kiểm thử qua trên Supabase Auth, PostgreSQL và Storage thật |
+| Trình duyệt | 4 kịch bản qua với hai context độc lập: tạo đợt/khóa và mở khóa; chấm công/xác nhận; tải tệp/nộp bài/chấm 0/xem lại; admin thêm/sửa lịch và học viên xem lịch |
+| Tương thích Vercel | 3 kiểm thử entry point qua: Auth thật, routing API/query, cookie Secure và CSRF/no-store; chưa phải kiểm thử một URL đã deploy lên Vercel |
+| Cron database | pg_cron thật đã chốt quiz hết giờ mà không có trình duyệt, lịch thường 5 phút; hàm bảo trì riêng bị chặn với role học viên |
+| Quy mô dữ liệu | Lần đo cuối: 100 học viên, 2.000 checklist; 100 lượt tải workspace, đồng thời tối đa 10; 0 lỗi, p50 1.005 ms, p95 1.646 ms; admin đọc đủ 2.000 dòng trong khoảng 1.466 ms |
+| Cài mới | Áp dụng đủ 42 migration trong Supabase lab riêng, rồi thử Auth, RLS, Storage, bài nộp và chấm điểm thành công |
 | Phục hồi | Đối chiếu 79 bảng public/Auth và checksum tệp, khởi động lại rồi đăng nhập/đọc tệp riêng thành công; bản nguồn giữ nguyên |
 | Dependency runtime | Lần `npm audit --omit=dev` này không phát hiện cảnh báo lỗ hổng dependency runtime |
 
@@ -55,6 +57,6 @@ Các con số tải là đo trên Docker local; chưa phải kết quả 100 ng�
 | P0 | Nghiệm thu nghiệp vụ tại chi nhánh | Admin đối chiếu sự có mặt, giờ vào/ra và căn cứ thực tế; học viên hoàn thành một vòng học/nộp/duyệt |
 | P1 | Kiểm tra giới hạn gói Free và backup cloud | Đo CPU/độ trễ, số request và storage/egress; sao lưu cả Auth/database lẫn nội dung tệp và thử phục hồi |
 | P1 | Bổ sung nội dung đào tạo chính thức và hướng dẫn nội bộ | Học liệu, bài tập, rubric, lịch và người phụ trách được duyệt; không dùng dữ liệu khách hàng thật để thử |
-| P2 | Mở rộng theo feedback sau dùng thử | Ngân hàng câu hỏi nâng cao, biên tập lịch linh hoạt hơn, bộ lọc/lịch sử chi tiết hơn theo nhu cầu thực tế |
+| P2 | Mở rộng theo feedback sau dùng thử | Ngân hàng câu hỏi nâng cao, xuất lịch sang ứng dụng ngoài, bộ lọc/lịch sử chi tiết hơn theo nhu cầu thực tế |
 
 Mức sẵn sàng hiện tại là bản local có thể dùng để nghiệm thu luồng chính. Kế hoạch tiếp theo là tạo bản thử online miễn phí và kiểm tra lại các giới hạn thực tế; chưa bàn giao cho nhân sự thật hoặc tuyên bố vận hành chính thức.

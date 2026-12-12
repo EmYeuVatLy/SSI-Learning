@@ -11,6 +11,8 @@
     "test": "node --test tests/regression.test.ts tests/policy.test.ts",
     "test:integration": "node --env-file=.env --import tsx --test tests/auth.integration.test.ts tests/session-security.integration.test.ts tests/workflows.integration.test.ts tests/jobs-files.integration.test.ts tests/practice.integration.test.ts tests/provisioning.integration.test.ts",
     "test:e2e": "playwright test",
+    "test:vercel": "node --env-file=.env --import tsx --test tests/vercel.integration.test.ts",
+    "test:db-jobs": "tsx scripts/verify-db-jobs.ts",
     "build": "vite build",
     "db:migrate": "supabase migration up",
     "db:types": "tsx scripts/generate-db-types.ts",
@@ -21,7 +23,8 @@
     "backup:local": "tsx scripts/backup-local.ts",
     "restore:verify": "tsx scripts/verify-local-restore.ts",
     "preview": "vite preview",
-    "deploy:preview": "npm run build && wrangler deploy"
+    "deploy:preview": "npm run build && npx vercel@69.1.0 deploy",
+    "deploy:cloudflare": "npm run build && wrangler deploy"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

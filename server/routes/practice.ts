@@ -12,6 +12,24 @@ export const practiceRoutes = new Hono<AppHonoEnv>();
 
 practiceRoutes.use('*', requireConfiguredBackend, verifyOriginAndCsrf, requireAuth);
 
+const trainingSessionSchema=z.object({courseId:z.string().uuid(),expectedRevision:z.number().int().positive().optional(),title:z.string().trim().min(2).max(160),scheduledStart:z.iso.datetime({offset:true}),scheduledEnd:z.iso.datetime({offset:true}),locationOrLink:z.string().trim().max(2000).default(''),reason:z.string().trim().min(3).max(1000)});
+practiceRoutes.post('/sessions',requireRoles('admin','mentor'),async c=>{
+ const parsed=trainingSessionSchema.safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Cần tên buổi, lịch hợp lệ và lý do.'},400);
+ const db=createUserClient(c.get('env'),c.get('user').accessToken);
+ const result=await db.rpc('rpc_save_training_session',{p_id:null,p_course:parsed.data.courseId,p_expected:null,p_input:parsed.data});
+ if(result.error)return c.json({error:'SCHEDULE_SAVE_FAILED',message:result.error.message},400);
+ return c.json({session:result.data},201);
+});
+practiceRoutes.patch('/sessions/:id',requireRoles('admin','mentor'),async c=>{
+ const parsed=trainingSessionSchema.required({expectedRevision:true}).safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Cần phiên bản buổi học, lịch và lý do hợp lệ.'},400);
+ const db=createUserClient(c.get('env'),c.get('user').accessToken);
+ const result=await db.rpc('rpc_save_training_session',{p_id:c.req.param('id')!,p_course:parsed.data.courseId,p_expected:parsed.data.expectedRevision,p_input:parsed.data});
+ if(result.error)return c.json({error:'SCHEDULE_SAVE_FAILED',message:result.error.message},result.error.message.includes('CONFLICT_REVISION')?409:400);
+ return c.json({session:result.data});
+});
+
 // Create or get weekly journal
 practiceRoutes.post('/journals', async (c) => {
   const env = c.get('env');

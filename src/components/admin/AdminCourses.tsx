@@ -18,6 +18,7 @@ import type {
   LmsStoreState,
   QuizAttempt,
   SessionAttendanceRow,
+  TrainingSessionRow,
   UserProfile,
 } from '../../types/lms';
 import { apiClient } from '../../services/apiClient';
@@ -38,6 +39,21 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
   onRunMutation,
 }) => {
   const [query, setQuery] = useState('');
+  const [sessionEditor,setSessionEditor]=useState<{session:TrainingSessionRow|null;courseId:string}|null>(null);
+  const [sessionTitle,setSessionTitle]=useState('');
+  const [sessionStart,setSessionStart]=useState('');
+  const [sessionEnd,setSessionEnd]=useState('');
+  const [sessionLocation,setSessionLocation]=useState('');
+  const [sessionReason,setSessionReason]=useState('');
+  const [sessionError,setSessionError]=useState('');
+  const [sessionSaving,setSessionSaving]=useState(false);
+  const openSessionEditor=(courseId:string,session:TrainingSessionRow|null)=>{
+    const localTime=(iso:string)=>new Date(new Date(iso).getTime()+7*3600000).toISOString().slice(0,16);
+    setSessionEditor({courseId,session});setSessionTitle(session?.title || '');
+    setSessionStart(session ? localTime(session.scheduledStart) : `${state.serverVnNow.date}T09:00`);
+    setSessionEnd(session ? localTime(session.scheduledEnd) : `${state.serverVnNow.date}T10:30`);
+    setSessionLocation(session?.locationOrLink || 'Phòng đào tạo chi nhánh SSI');setSessionReason('');setSessionError('');
+  };
   const [selectedCohortFilter, setSelectedCohortFilter] = useState<string>('all');
   const [courseModalOpen, setCourseModalOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
@@ -1462,6 +1478,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
 
             {gradingTab === 'sessions' && (
               <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
+                <button type="button" onClick={()=>openSessionEditor(liveGradingCourse.id,null)} className="text-sm font-semibold text-[#D7193F] border rounded-xl px-4 py-2">Thêm buổi đào tạo</button>
                 {state.trainingSessions
                   .filter((s) => s.courseId === liveGradingCourse.id)
                   .sort((a, b) => a.sessionOrder - b.sessionOrder)
@@ -1478,6 +1495,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                           <span className="font-mono-num text-xs text-[#5B6B84]">
                             {formatVnDateTime(sess.scheduledStart)}
                           </span>
+                          <button type="button" onClick={()=>openSessionEditor(liveGradingCourse.id,sess)} className="text-xs text-[#D7193F] font-semibold">Sửa lịch buổi {sess.sessionOrder}</button>
                         </div>
                         {learnersInCourse.length === 0 ? (
                           <div className="text-xs text-[#7A889E]">Chưa có học viên ghi danh.</div>
@@ -1518,7 +1536,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                                     <option value="Đi muộn">Đi muộn</option>
                                     <option value="Vắng">Vắng</option>
                                     <option value="Có phép">Có phép</option>
-                                    <option value="Học bù">Học bù</option>
+                                    {curStatus==='Học bù' && <option value="Học bù">Học bù đã duyệt</option>}
                                   </select>
                                 </div>
                               );
@@ -1830,6 +1848,21 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
             )}
           </div>
         )}
+      </Modal>
+      <Modal open={Boolean(sessionEditor)} onClose={()=>{if(!sessionSaving)setSessionEditor(null);}} title={sessionEditor?.session ? 'Sửa lịch đào tạo' : 'Thêm buổi đào tạo'} subtitle="Giờ Việt Nam (UTC+7). Buổi đã điểm danh giữ lịch gốc; hãy tạo buổi bổ sung khi cần.">
+        <form className="space-y-4" onSubmit={async e=>{
+          e.preventDefault();if(!sessionEditor || sessionSaving)return;
+          if(!sessionTitle.trim() || !sessionStart || !sessionEnd || sessionEnd<=sessionStart || sessionReason.trim().length<3){setSessionError('Cần tên buổi, giờ kết thúc sau giờ bắt đầu và lý do ít nhất 3 ký tự.');return;}
+          setSessionSaving(true);setSessionError('');
+          try{const ok=await onRunMutation(()=>apiClient.saveTrainingSession(sessionEditor.session?.id || null,{courseId:sessionEditor.courseId,expectedRevision:sessionEditor.session?.revision || 1,title:sessionTitle.trim(),scheduledStart:new Date(sessionStart+':00+07:00').toISOString(),scheduledEnd:new Date(sessionEnd+':00+07:00').toISOString(),locationOrLink:sessionLocation.trim(),reason:sessionReason.trim()}),'Đã lưu lịch đào tạo.');if(ok)setSessionEditor(null);}finally{setSessionSaving(false);}
+        }}>
+          {sessionError && <p role="alert" className="text-sm text-[#D7193F]">{sessionError}</p>}
+          <label className="block text-sm">Tên buổi học<input aria-label="Tên buổi học" required maxLength={160} value={sessionTitle} onChange={e=>setSessionTitle(e.target.value)} className="block w-full border rounded-xl p-3 mt-1"/></label>
+          <div className="grid grid-cols-2 gap-3"><label className="text-sm">Bắt đầu (giờ Việt Nam)<input aria-label="Bắt đầu (giờ Việt Nam)" type="datetime-local" required value={sessionStart} onChange={e=>setSessionStart(e.target.value)} className="block w-full border rounded-xl p-3 mt-1"/></label><label className="text-sm">Kết thúc (giờ Việt Nam)<input aria-label="Kết thúc (giờ Việt Nam)" type="datetime-local" required value={sessionEnd} onChange={e=>setSessionEnd(e.target.value)} className="block w-full border rounded-xl p-3 mt-1"/></label></div>
+          <label className="block text-sm">Địa điểm hoặc liên kết<input aria-label="Địa điểm hoặc liên kết" maxLength={2000} value={sessionLocation} onChange={e=>setSessionLocation(e.target.value)} className="block w-full border rounded-xl p-3 mt-1"/></label>
+          <label className="block text-sm">Lý do thay đổi lịch<input aria-label="Lý do thay đổi lịch" required minLength={3} maxLength={1000} value={sessionReason} onChange={e=>setSessionReason(e.target.value)} className="block w-full border rounded-xl p-3 mt-1"/></label>
+          <div className="flex justify-end gap-3"><button type="button" disabled={sessionSaving} onClick={()=>setSessionEditor(null)} className="border rounded-xl px-4 py-2">Hủy</button><button type="submit" disabled={sessionSaving} className="bg-[#D7193F] text-white rounded-xl px-4 py-2 disabled:opacity-50">{sessionSaving?'Đang lưu...':'Lưu lịch đào tạo'}</button></div>
+        </form>
       </Modal>
     </div>
   );

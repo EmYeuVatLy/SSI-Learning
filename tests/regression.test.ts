@@ -5,7 +5,12 @@ test('Shuffled question order stays stable when resuming the same server attempt
  const input=[1,2,3,4,5,6,7,8];const order=stableShuffle(input,'attempt-alpha');assert.deepEqual(order,stableShuffle(input,'attempt-alpha'));assert.notDeepEqual(order,stableShuffle(input,'attempt-beta'));assert.deepEqual([...order].sort(),input);assert.deepEqual(input,[1,2,3,4,5,6,7,8]);
 });
 import {aggregateMultiPeriodKpi, evaluateSingleWeekKpi} from '../shared/kpi.ts';
-import {evaluateCourseGrades} from '../shared/grading.ts';
+import {evaluateCourseGrades,evaluateCourseCompletion} from '../shared/grading.ts';
+test('Watching all materials cannot complete a course that has no assessed academic results',()=>{
+ const summary=evaluateCourseGrades({courseId:'c',coursePassScore:70,viewerRole:'learner',components:[]});
+ const result=evaluateCourseCompletion({materialCompleted:1,materialRequiredTotal:1,minMaterialPercent:80,sessionsAttendedOrMakeup:0,sessionsTotal:0,minAttendancePercent:85,checklistApprovedCount:0,checklistTotalCount:0,requireChecklistApproved:true,gradeSummary:summary});
+ assert.equal(result.isCompleted,false);assert(result.blockers.some(b=>b.includes('Chưa có điểm học tập')));
+});
 import {getVnNow, computeLateMinutes, validateClockVerificationInput} from '../shared/time.ts';
 test('Minute-resolution clock approvals allow checkout in the same minute and reject reversed times',()=>{
  const input={workDate:'2026-12-10',checkInStatus:'Đã xác nhận',checkOutStatus:'Đã xác nhận',verifiedIn:'08:00',verifiedOut:'08:00',now:new Date('2026-12-12T00:00:00Z')};

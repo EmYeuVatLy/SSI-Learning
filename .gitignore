@@ -13,3 +13,4 @@ supabase/.temp/
 supabase/.branches/
 backups/
 *.log
+.vercel/

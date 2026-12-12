@@ -549,6 +549,9 @@ export const apiClient = {
       }
     ),
 
+  saveTrainingSession: (id:string|null,payload:{courseId:string;expectedRevision?:number;title:string;scheduledStart:string;scheduledEnd:string;locationOrLink:string;reason:string}) =>
+    apiFetch<{session:unknown}>(id ? `/api/practice/sessions/${id}` : '/api/practice/sessions',{method:id?'PATCH':'POST',body:JSON.stringify(payload)}),
+
   updateChecklistItem: (
     itemId: string,
     payload: {

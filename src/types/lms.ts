@@ -468,6 +468,7 @@ export interface ChecklistItemRow {
 
 export interface TrainingSessionRow {
   id: string;
+  revision?: number;
   courseId: string;
   intakeId: string;
   title: string;

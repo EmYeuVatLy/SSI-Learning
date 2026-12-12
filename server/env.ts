@@ -34,7 +34,7 @@ export function resolveEnv(cEnv?: Partial<AppEnvBindings>): AppEnvBindings {
     SESSION_SECRET: cEnv?.SESSION_SECRET ?? proc.SESSION_SECRET,
     GOOGLE_OAUTH_CLIENT_ID: cEnv?.GOOGLE_OAUTH_CLIENT_ID ?? proc.GOOGLE_OAUTH_CLIENT_ID,
     GOOGLE_OAUTH_CLIENT_SECRET: cEnv?.GOOGLE_OAUTH_CLIENT_SECRET ?? proc.GOOGLE_OAUTH_CLIENT_SECRET,
-    APP_URL: cEnv?.APP_URL ?? proc.APP_URL,
+    APP_URL: cEnv?.APP_URL ?? proc.APP_URL ?? (proc.VERCEL==='1' && proc.VERCEL_URL ? `https://${proc.VERCEL_URL}` : undefined),
     NODE_ENV: cEnv?.NODE_ENV ?? proc.NODE_ENV,
     ASSETS: cEnv?.ASSETS,
   };

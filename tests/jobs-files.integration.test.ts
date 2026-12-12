@@ -11,6 +11,7 @@ test('Workspace reads beyond the PostgREST 1000-row cap without losing checklist
  const extra=Array.from({length:1005},(_,i)=>({membership_id:f.memberships[0].id,course_id:f.courseId,learner_id:f.learner.id,item_order:i+100,title:'QA pagination '+i,phase_label:'QA',due_week_label:'QA',status:'Nháp'}));
  const inserted=await rootDb.from('checklist_items').insert(extra);assert.equal(inserted.error,null);
  const workspace=await api(f.learner,'/workspace');const body=await workspace.json();assert.equal(workspace.status,200,JSON.stringify(body));assert.equal(body.checklistItems.filter((x:{learner_id:string})=>x.learner_id===f.learner.id).length,1025);
+ const managerStart=performance.now();const manager=await api(f.manager,'/workspace');assert.equal(manager.status,200,JSON.stringify(await manager.json()));assert(performance.now()-managerStart<7000,'Manager must not scan raw checklist rows');
 });
 test('Notification sweep runs without a browser, is atomic, scoped and idempotent',async()=>{
  const assignment=await row<{id:string}>(rootDb.from('assignments').insert({course_id:f.courseId,title:'QA nhắc hạn',due_at:new Date(Date.now()+3600000).toISOString()}).select('id').single());

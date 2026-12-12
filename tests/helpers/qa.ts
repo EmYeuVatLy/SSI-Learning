@@ -43,6 +43,7 @@ export async function createFixture(){
      await rootDb.from('intakes').delete().eq('id',intakeId);
    }
    if(storagePaths.length)await rootDb.storage.from('ssi-private-files').remove(storagePaths);
+   for(const u of users)await rootDb.from('notification_delivery_ledger').delete().like('job_key',u.id+':%');
    await rootDb.from('program_versions').delete().eq('id',versionId);
    await rootDb.from('programs').delete().eq('id',programId);
    if(users.length){await rootDb.from('practice_event_history').delete().in('learner_id',users.map(x=>x.id));await rootDb.from('audit_logs').delete().in('actor_id',users.map(x=>x.id));await rootDb.from('file_objects').delete().in('owner_id',users.map(x=>x.id));}

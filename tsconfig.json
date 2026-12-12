@@ -24,6 +24,6 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src", "server", "shared", "scripts", "tests", "server.ts", "worker.ts", "vite.config.ts", "worker-configuration.d.ts"],
+  "include": ["api", "src", "server", "shared", "scripts", "tests", "server.ts", "worker.ts", "vite.config.ts", "worker-configuration.d.ts"],
   "exclude": ["dist", ".review", "node_modules"]
 }

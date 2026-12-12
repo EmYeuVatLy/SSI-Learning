@@ -1366,14 +1366,14 @@ isOneToOne: false
                   ]
                 },"training_sessions": {
                   Row: {
-                    "course_id": string,"created_at": string,"id": string,"instructor_id": string | null,"intake_id": string,"location_or_link": string,"scheduled_end": string,"scheduled_start": string,"session_order": number,"title": string
+                    "course_id": string,"created_at": string,"id": string,"instructor_id": string | null,"intake_id": string,"location_or_link": string,"revision": number,"scheduled_end": string,"scheduled_start": string,"session_order": number,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "course_id": string,"created_at"?: string,"id"?: string,"instructor_id"?: string | null,"intake_id": string,"location_or_link"?: string,"scheduled_end": string,"scheduled_start": string,"session_order"?: number,"title": string
+                    "course_id": string,"created_at"?: string,"id"?: string,"instructor_id"?: string | null,"intake_id": string,"location_or_link"?: string,"revision"?: number,"scheduled_end": string,"scheduled_start": string,"session_order"?: number,"title": string
                   }
                   Update: {
-                    "course_id"?: string,"created_at"?: string,"id"?: string,"instructor_id"?: string | null,"intake_id"?: string,"location_or_link"?: string,"scheduled_end"?: string,"scheduled_start"?: string,"session_order"?: number,"title"?: string
+                    "course_id"?: string,"created_at"?: string,"id"?: string,"instructor_id"?: string | null,"intake_id"?: string,"location_or_link"?: string,"revision"?: number,"scheduled_end"?: string,"scheduled_start"?: string,"session_order"?: number,"title"?: string
                   }
                   Relationships: [
                     {
@@ -2127,6 +2127,26 @@ isOneToOne: false
 "rpc_save_submission":
 { Args: { "p_assignment": string | null,"p_input": Json }; Returns: string
                            },
+"rpc_save_training_session":
+{ Args: { "p_course": string | null,"p_expected": number | null,"p_id": string | null,"p_input": Json }; Returns: {
+              "course_id": string,
+"created_at": string,
+"id": string,
+"instructor_id": string | null,
+"intake_id": string,
+"location_or_link": string,
+"revision": number,
+"scheduled_end": string,
+"scheduled_start": string,
+"session_order": number,
+"title": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "training_sessions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "rpc_send_due_reminders":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
