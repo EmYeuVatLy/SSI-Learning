@@ -2,11 +2,11 @@
 
 ## 1. Trạng thái
 
-Đã chạy và kiểm thử fullstack local. Dự án Supabase Free `ssi-training-pilot` đã có đủ 42 migration và job `ssi-training-maintenance` được bật theo lịch 5 phút. Chưa kiểm tra lịch sử chạy của job, chưa chạy seed trên cloud, chưa cấu hình Google OAuth thật và chưa xuất bản website. URL AI Studio cũ vẫn là demo giao diện riêng.
+Đã chạy và kiểm thử fullstack local. Dự án Supabase Free `ssi-training-pilot` đã có đủ 42 migration, hai tài khoản bootstrap và chương trình tham chiếu. Job `ssi-training-maintenance` chạy mỗi 5 phút và đã có lần `succeeded` trong `cron.job_run_details`. Website đã xuất bản tại [ssi-training.vercel.app](https://ssi-training.vercel.app); `/api/health` và đăng nhập API admin/học viên đã qua. Chưa kiểm thử toàn bộ luồng online hoặc cấu hình Google OAuth thật. URL AI Studio cũ vẫn là demo giao diện riêng.
 
-Vercel CLI tại máy chưa xác thực. Không gửi password, service role key, access token hoặc OAuth secret vào khung chat. Điền qua kết nối hoặc phần Secrets của dịch vụ.
+Vercel CLI và Supabase CLI tại máy đã xác thực. Bốn biến server Production nằm trong Vercel Environment Variables; `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET` được đánh dấu Secret. Hai mật khẩu bootstrap ngẫu nhiên lưu trong `.cache/ssi-training-bootstrap.txt` tại máy, ngoài Git; đổi mật khẩu ngay khi đăng nhập lần đầu. Không gửi password, service role key, access token hoặc OAuth secret vào khung chat.
 
-Phiên đăng nhập website không cung cấp token cho Vercel CLI. Cần đăng nhập CLI hoặc kết nối tài khoản qua giao diện trước khi triển khai. Không cần nâng cấp gói hoặc thêm phương thức thanh toán.
+Vercel chưa được cấp quyền GitHub App đối với repo `EmYeuVatLy/SSI-Learning`; bản Production hiện được deploy trực tiếp từ checkout sạch của nhánh `fullstack/ssi-training`. Các lần push tiếp theo chưa tự deploy cho đến khi kết nối GitHub hoàn tất. Không nâng cấp gói hoặc thêm phương thức thanh toán.
 
 ## 2. Phương án không mua tên miền trong giai đoạn thử
 

@@ -24,7 +24,7 @@ Thêm biến môi trường phía server ở đúng môi trường Preview/Produ
 | SUPABASE_ANON_KEY | Khóa anon của đúng dự án |
 | SUPABASE_SERVICE_ROLE_KEY | Khóa server; đánh dấu sensitive, không dùng tiền tố VITE_ |
 | SESSION_SECRET | Chuỗi ngẫu nhiên riêng cho môi trường |
-| APP_URL | Origin HTTPS của website; nếu bỏ trống trong môi trường Vercel, API dùng VERCEL_URL do nền tảng cung cấp |
+| APP_URL | Origin HTTPS cố định `https://ssi-training.vercel.app`; cần đặt để CSRF chấp nhận URL Production thay vì URL riêng từng lần deploy |
 | GOOGLE_OAUTH_CLIENT_ID/SECRET | Chỉ thêm sau khi cấu hình Google OAuth thật; callback là APP_URL/api/auth/google/callback |
 
 Sau khi cập nhật biến, redeploy. OAuth nên dùng domain ổn định với callback đã đăng ký, không tự thay domain callback theo mọi preview. Không sao chép password bootstrap vào biến frontend.
@@ -33,14 +33,14 @@ Sau khi cập nhật biến, redeploy. OAuth nên dùng domain ổn định vớ
 
 Vercel serverless không giữ tiến trình Node/setInterval. Cấu hình ứng dụng dùng Supabase Cron, chạy SQL mỗi 5 phút để chốt quiz hết giờ và gửi nhắc hạn; không thêm endpoint cron public hoặc API key vào querystring.
 
-Dự án Supabase Free `ssi-training-pilot` đã có đủ 42 migration và job `ssi-training-maintenance` được bật. Xem `cron.job_run_details` để kiểm tra chạy thành công. SQL thiết lập nằm ở `supabase/operations/enable-scheduled-jobs.sql`; script `disable-scheduled-jobs.sql` chỉ tắt job của SSI Training.
+Dự án Supabase Free `ssi-training-pilot` đã có đủ 42 migration và job `ssi-training-maintenance` được bật; `cron.job_run_details` đã ghi nhận lần chạy `succeeded`. SQL thiết lập nằm ở `supabase/operations/enable-scheduled-jobs.sql`; script `disable-scheduled-jobs.sql` chỉ tắt job của SSI Training.
 
 Đã thử bằng pg_cron thật ở local với quiz hết giờ: worker cron chốt kết quả mà không có request từ trình duyệt. Cần kiểm tra lại trên dự án cloud sau khi triển khai. [Supabase Cron](https://supabase.com/docs/guides/cron).
 
 ## 5. Kết nối và kiểm tra bản online
 
-Đăng nhập dashboard trong browser là một phiên truy cập website. Để triển khai qua CLI/kết nối, chủ tài khoản cần hoàn tất luồng cấp quyền tương ứng. Dùng kết nối Vercel của cuộc chat hoặc đăng nhập Vercel CLI; không bật gói trả phí.
+Vercel CLI đã xuất bản Production tại [ssi-training.vercel.app](https://ssi-training.vercel.app). Trang chủ, `/api/health`, đăng nhập API hai vai trò và yêu cầu đổi mật khẩu lần đầu đã được xác nhận. GitHub App của Vercel chưa có quyền repo; sau khi kết nối, đặt Production Branch là `fullstack/ssi-training` và kiểm tra một push mới tạo deployment tự động.
 
-Sau deploy cần kiểm tra URL HTTPS thật, đăng nhập hai vai trò, đổi mật khẩu lần đầu, ghi danh/mở khóa, tải tệp private, nộp/chấm điểm, lịch đào tạo, chấm công và duyệt, quiz hết giờ qua cron, báo cáo và thu hồi quyền. Chỉ gọi đây là bản online sử dụng được sau các bước đó. Khi chưa có URL đã xác minh, bản local vẫn là môi trường thử đang hoạt động.
+Trước nghiệm thu cần đổi mật khẩu hai tài khoản bootstrap, rồi kiểm tra ghi danh/mở khóa, tải tệp private, nộp/chấm điểm, lịch đào tạo, chấm công và duyệt, quiz hết giờ qua cron, báo cáo, thu hồi quyền và sao lưu/phục hồi. Chỉ gọi đây là bản online sử dụng được sau các bước đó.
 
 Nguồn kỹ thuật: [Node Functions](https://vercel.com/docs/functions/runtimes/node-js), [Hono on Vercel](https://vercel.com/docs/frameworks/backend/hono).
