@@ -9,7 +9,7 @@
     "start": "tsx scripts/start.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/regression.test.ts tests/policy.test.ts tests/quiz-import.test.ts",
-    "test:integration": "node --env-file=.env --import tsx --test --test-concurrency=1 tests/auth.integration.test.ts tests/session-security.integration.test.ts tests/workflows.integration.test.ts tests/jobs-files.integration.test.ts tests/practice.integration.test.ts tests/provisioning.integration.test.ts tests/admin-journal.integration.test.ts tests/clone-intake.integration.test.ts tests/mentor-work.integration.test.ts tests/account-archive.integration.test.ts tests/feedback5.integration.test.ts tests/feedback13.integration.test.ts tests/principal.integration.test.ts tests/work-schedule.integration.test.ts",
+    "test:integration": "node --env-file=.env --import tsx --test --test-concurrency=1 tests/auth.integration.test.ts tests/session-security.integration.test.ts tests/workflows.integration.test.ts tests/jobs-files.integration.test.ts tests/practice.integration.test.ts tests/provisioning.integration.test.ts tests/admin-journal.integration.test.ts tests/clone-intake.integration.test.ts tests/mentor-work.integration.test.ts tests/account-archive.integration.test.ts tests/feedback5.integration.test.ts tests/feedback13.integration.test.ts tests/principal.integration.test.ts tests/work-schedule.integration.test.ts tests/attendance-policy.integration.test.ts tests/readiness-sync.integration.test.ts",
     "test:e2e": "playwright test",
     "test:vercel": "node --env-file=.env --import tsx --test tests/vercel.integration.test.ts",
     "test:db-jobs": "tsx scripts/verify-db-jobs.ts",
@@ -24,9 +24,14 @@
     "restore:verify": "tsx scripts/verify-local-restore.ts",
     "preview": "vite preview",
     "deploy:preview": "npm run build && npx vercel@69.1.0 deploy",
-    "deploy:cloudflare": "npm run build && wrangler deploy"
+    "deploy:cloudflare": "npm run build && wrangler deploy",
+    "backup:cloud": "tsx scripts/backup-cloud.ts",
+    "restore:cloud:verify": "tsx scripts/verify-cloud-restore.ts",
+    "test:cleanup": "tsx scripts/cleanup-qa.ts",
+    "check:operations": "tsx scripts/check-operations.ts"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "4.3.5",
     "@types/express": "4.17.25",

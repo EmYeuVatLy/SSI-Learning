@@ -74,11 +74,14 @@ export async function apiFetch<T>(
     if (csrf) headers.set('x-csrf-token', csrf);
   }
 
-  const res = await fetch(path, {
+  let res:Response;
+  try{res = await fetch(path, {
     ...options,
     credentials: 'include',
     headers,
+    signal:options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(30000)]):AbortSignal.timeout(30000),
   });
+  }catch{throw new ApiError(0,'NETWORK_UNAVAILABLE','Kết nối bị gián đoạn hoặc phản hồi quá lâu. Hãy tải lại dữ liệu để kiểm tra kết quả trước khi thực hiện lại thao tác.');}
 
   if (
     res.status === 401 &&
@@ -110,6 +113,9 @@ export async function apiFetch<T>(
 }
 
 export const apiClient = {
+  getWorkspaceUpdates:(since:string)=>apiFetch<{changed:boolean;syncToken:string;serverVnNow:{date:string;time:string;isoUtc:string}}>(`/api/workspace/updates?since=${encodeURIComponent(since)}`),
+  requestWorkException:(payload:{membershipId:string;date:string;reason:string})=>apiFetch('/api/attendance/work-exceptions',{method:'POST',body:JSON.stringify(payload)}),
+  decideWorkException:(id:string,payload:{expectedRevision:number;status:'approved'|'rejected'|'withdrawn';note:string})=>apiFetch(`/api/attendance/work-exceptions/${id}/decision`,{method:'POST',body:JSON.stringify(payload)}),
   requestWorkSchedule: (payload:{membershipId:string;weekdays:number[];effectiveFrom:string;note:string})=>apiFetch('/api/attendance/work-schedules',{method:'POST',body:JSON.stringify(payload)}),
   reviewWorkSchedule: (id:string,payload:{expectedRevision:number;decision:'approved'|'rejected';reviewNote:string})=>apiFetch(`/api/attendance/work-schedules/${id}/review`,{method:'POST',body:JSON.stringify(payload)}),
   withdrawWorkSchedule: (id:string,expectedRevision:number)=>apiFetch(`/api/attendance/work-schedules/${id}/withdraw`,{method:'POST',body:JSON.stringify({expectedRevision})}),

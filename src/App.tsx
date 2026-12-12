@@ -79,6 +79,7 @@ function sanitizeAdminNavForRole(nav: AdminNavKey, role: UserProfile['role']): A
 export default function App() {
   const endingSession=useRef(false);
   const workspaceRefreshedAt=useRef(0);
+  const workspaceSyncToken=useRef('');
   const workspaceRevision=useRef(0);
   const refreshActor=useRef<string|null>(null);
   const toastTimer=useRef<number|undefined>(undefined);
@@ -188,6 +189,7 @@ export default function App() {
         setHealth(await apiClient.getHealth());setActor(null);setState(null);return;
       }
       const raw = await apiClient.getWorkspace();
+      workspaceSyncToken.current=String(raw.syncToken||'');
       setHealth((raw.backendStatus as BackendHealthStatus) || await apiClient.getHealth());
       workspaceRefreshedAt.current=Date.now();
       const mapped = mapWorkspacePayload(raw);
@@ -234,10 +236,11 @@ export default function App() {
       busy=true;const revision=workspaceRevision.current;
       try {
         if(!navigation&&Date.now()-workspaceRefreshedAt.current<10000){await apiClient.getMe();return;}
-        const mapped=mapWorkspacePayload(await apiClient.getWorkspace());
-        if(!stopped&&!endingSession.current&&revision===workspaceRevision.current){workspaceRefreshedAt.current=Date.now();setState(mapped.state);setActor(mapped.actor);}
+        if(workspaceSyncToken.current){const updates=await apiClient.getWorkspaceUpdates(workspaceSyncToken.current);if(!updates.changed){if(!stopped)setState(s=>s?{...s,serverVnNow:updates.serverVnNow}:s);return;}}
+        const raw=await apiClient.getWorkspace();const mapped=mapWorkspacePayload(raw);
+        if(!stopped&&!endingSession.current&&revision===workspaceRevision.current){workspaceSyncToken.current=String(raw.syncToken||'');workspaceRefreshedAt.current=Date.now();setState(mapped.state);setActor(mapped.actor);}
       } catch(error) {
-        if(!stopped && error instanceof ApiError && error.status===401)void endSession();
+        if(!stopped && error instanceof ApiError && (error.status===401||error.status===403&&error.code==='ACCOUNT_LOCKED'))void endSession();
       } finally {busy=false;}
     };
     if(!justLoadedSession)void refresh(true);
@@ -261,6 +264,7 @@ export default function App() {
         await fn();
         workspaceRevision.current+=1;
         const raw = await apiClient.getWorkspace(true);
+        workspaceSyncToken.current=String(raw.syncToken||'');
         workspaceRefreshedAt.current=Date.now();
         const mapped = mapWorkspacePayload(raw);
         setActor(mapped.actor);

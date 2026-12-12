@@ -9,6 +9,18 @@ export const attendanceRoutes = new Hono<AppHonoEnv>();
 attendanceRoutes.use('*', requireConfiguredBackend, verifyOriginAndCsrf, requireAuth);
 
 const scheduleErrorStatus=(message:string)=>message.includes('FORBIDDEN:')?403:message.includes('CONFLICT:')?409:400;
+attendanceRoutes.post('/work-exceptions',requireRoles('learner'),async c=>{
+ const parsed=z.object({membershipId:z.uuid(),date:z.iso.date(),reason:z.string().trim().min(5).max(1000)}).safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Cần ngày hợp lệ và lý do từ 5 đến 1000 ký tự.'},400);
+ const x=parsed.data,result=await createUserClient(c.get('env'),c.get('user').accessToken).rpc('rpc_request_work_exception',{p_membership_id:x.membershipId,p_date:x.date,p_reason:x.reason});
+ if(result.error)return c.json({error:'EXCEPTION_FAILED',message:result.error.message},scheduleErrorStatus(result.error.message));return c.json({exception:result.data},201);
+});
+attendanceRoutes.post('/work-exceptions/:id/decision',async c=>{
+ const parsed=z.object({expectedRevision:z.number().int().positive(),status:z.enum(['approved','rejected','withdrawn']),note:z.string().trim().max(1000).default('')}).safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success||!z.uuid().safeParse(c.req.param('id')).success)return c.json({error:'VALIDATION_ERROR',message:'Thiếu quyết định hoặc phiên bản đề xuất hợp lệ.'},400);
+ const x=parsed.data,result=await createUserClient(c.get('env'),c.get('user').accessToken).rpc('rpc_decide_work_exception',{p_id:c.req.param('id')!,p_expected_revision:x.expectedRevision,p_status:x.status,p_note:x.note});
+ if(result.error)return c.json({error:'EXCEPTION_FAILED',message:result.error.message},scheduleErrorStatus(result.error.message));return c.json({exception:result.data});
+});
 attendanceRoutes.post('/work-schedules',requireRoles('learner'),async c=>{
  const parsed=z.object({membershipId:z.string().uuid(),weekdays:z.array(z.number().int().min(1).max(7)).min(1).max(7).refine(a=>new Set(a).size===a.length),effectiveFrom:z.iso.date(),note:z.string().trim().max(1000).default('')}).safeParse(await c.req.json().catch(()=>null));
  if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Chọn các thứ đi làm, ngày bắt đầu và ghi chú tối đa 1000 ký tự.'},400);

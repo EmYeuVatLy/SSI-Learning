@@ -632,6 +632,7 @@ export interface LmsStoreState {
   courses: Course[];
   attendance: AttendanceRecord[];
   workSchedules: import('../../shared/work-schedule').WorkScheduleRequest[];
+  workExceptions: import('../../shared/work-schedule').WorkDayException[];
   approvals: ApprovalItem[];
   lifecycleHistory: LifecycleHistoryEntry[];
   programVersions: ProgramVersion[];

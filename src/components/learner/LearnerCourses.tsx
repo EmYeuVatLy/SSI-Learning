@@ -53,7 +53,7 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
 
         <div className="flex items-center gap-3">
           <div className="relative w-64">
-            <Search className="w-4 h-4 text-[#7A889E] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#56657A] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={query}
@@ -105,6 +105,7 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
             return (
               <Panel
                 key={course.id}
+                data-course-id={course.id}
                 className="overflow-hidden flex flex-col justify-between hover:border-[#C9D2E3] transition-colors"
               >
                 <div
@@ -131,7 +132,7 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
                     <p className="text-xs text-[#5B6B84] mt-2 line-clamp-2 leading-relaxed">
                       {course.description}
                     </p>
-                    <div className="mt-3 text-[11px] font-mono-num text-[#7A889E]">
+                    <div className="mt-3 text-[11px] font-mono-num text-[#56657A]">
                       {formatVnDate(course.startDate)} – {formatVnDate(course.endDate)} · Ngưỡng đạt {course.passScore}/100
                     </div>
                   </div>

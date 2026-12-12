@@ -150,7 +150,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ health, onLoggedIn }) => {
             <button
               type="submit"
               disabled={!configured || submitting || !username.trim() || !password}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:bg-[#E4E8F0] disabled:text-[#7A889E] transition-colors inline-flex items-center justify-center gap-2"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:bg-[#E4E8F0] disabled:text-[#56657A] transition-colors inline-flex items-center justify-center gap-2"
             >
               <KeyRound className="w-4 h-4" />
               <span>{submitting ? 'Đang xác thực...' : 'Đăng nhập'}</span>
@@ -170,7 +170,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ health, onLoggedIn }) => {
               </button>
             ) : (
               <div className="p-3 rounded-xl bg-[#FAFBFD] border border-[#E4E8F0] text-xs text-[#5B6B84] flex items-start gap-2">
-                <Lock className="w-4 h-4 text-[#7A889E] shrink-0 mt-0.5" />
+                <Lock className="w-4 h-4 text-[#56657A] shrink-0 mt-0.5" />
                 <span>
                   Đăng nhập Google chưa bật trên máy chủ và chỉ chấp nhận email đã được quản trị viên liên kết trước trong allowlist.
                 </span>

@@ -560,7 +560,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-72">
-          <Search className="w-4 h-4 text-[#7A889E] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#56657A] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             aria-label="Tìm kiếm khóa học theo tên hoặc mã"
@@ -606,7 +606,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
             );
 
             return (
-              <Panel key={course.id} className="p-5">
+              <Panel key={course.id} className="p-5" data-course-id={course.id}>
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="space-y-1.5 max-w-2xl">
                     <div className="flex items-center gap-2 text-xs text-[#5B6B84]">
@@ -1392,7 +1392,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                       </span>
                     </div>
                     {asg.submissions.length === 0 ? (
-                      <div className="text-xs text-[#7A889E]">Chưa có học viên nào nộp bài.</div>
+                      <div className="text-xs text-[#56657A]">Chưa có học viên nào nộp bài.</div>
                     ) : (
                       <div className="divide-y divide-[#EEF1F6]">
                         {asg.submissions.map((sub) => {
@@ -1408,7 +1408,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                                     {learner?.name || sub.learnerId}
                                   </strong>
                                   <StatusTag label={sub.status} tone={mapWorkflowTone(sub.status)} />
-                                  <span className="font-mono-num text-[#7A889E]">
+                                  <span className="font-mono-num text-[#56657A]">
                                     {sub.submittedAt}
                                   </span>
                                 </div>
@@ -1468,7 +1468,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                       </span>
                     </div>
                     {qz.attempts.length === 0 ? (
-                      <div className="text-xs text-[#7A889E]">Chưa có lượt làm bài nào.</div>
+                      <div className="text-xs text-[#56657A]">Chưa có lượt làm bài nào.</div>
                     ) : (
                       <div className="divide-y divide-[#EEF1F6]">
                         {qz.attempts.map((att) => {
@@ -1547,7 +1547,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                           <button type="button" onClick={()=>openSessionEditor(liveGradingCourse.id,sess)} className="text-xs text-[#D7193F] font-semibold">Sửa lịch buổi {sess.sessionOrder}</button>
                         </div>
                         {learnersInCourse.length === 0 ? (
-                          <div className="text-xs text-[#7A889E]">Chưa có học viên ghi danh.</div>
+                          <div className="text-xs text-[#56657A]">Chưa có học viên ghi danh.</div>
                         ) : (
                           <div className="divide-y divide-[#EEF1F6] text-xs">
                             {learnersInCourse.map((learner) => {
@@ -1603,7 +1603,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                 {state.gradeItems.filter(
                   (gi) => gi.courseId === liveGradingCourse.id && gi.itemType === 'manual'
                 ).length === 0 ? (
-                  <div className="text-xs text-[#7A889E] py-4">
+                  <div className="text-xs text-[#56657A] py-4">
                     Khóa học chưa có đầu điểm bổ sung (manual grade item).
                   </div>
                 ) : (

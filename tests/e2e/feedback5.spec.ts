@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createFixture, api, type QaUser } from "../helpers/qa.ts";
+import {qaCourseCard,openQaCourse} from '../helpers/course-ui.ts';
 let f: Awaited<ReturnType<typeof createFixture>>;
 test.beforeAll(async () => {
   f = await createFixture();
@@ -15,19 +16,7 @@ async function login(page: Page, user: QaUser) {
   await expect(page.locator("aside")).toBeVisible();
 }
 async function course(page: Page, staff = false) {
-  await page
-    .getByRole("button", {
-      name: staff ? "Khóa học & đợt" : "Khóa học & thực tập",
-      exact: true,
-    })
-    .click();
-  await page
-    .getByRole("button", {
-      name: staff ? "Mở khóa học" : "Vào học",
-      exact: true,
-    })
-    .first()
-    .click();
+  await openQaCourse(page,f,staff);
 }
 test("assignment upload and timed exam use separate working creation forms", async ({
   page,
@@ -36,9 +25,8 @@ test("assignment upload and timed exam use separate working creation forms", asy
   await page
     .getByRole("button", { name: "Khóa học & đợt", exact: true })
     .click();
-  await page
+  await (await qaCourseCard(page,f))
     .getByRole("button", { name: "Tạo bài nộp tệp", exact: true })
-    .first()
     .click();
   let form = page.getByRole("dialog");
   await expect(form.getByPlaceholder("Nhập thêm một câu hỏi...")).toHaveCount(
@@ -54,9 +42,8 @@ test("assignment upload and timed exam use separate working creation forms", asy
     .click();
   expect((await assignment).status()).toBe(201);
   await expect(form).toHaveCount(0);
-  await page
+  await (await qaCourseCard(page,f))
     .getByRole("button", { name: "Tạo kỳ kiểm tra / tự luận", exact: true })
-    .first()
     .click();
   form = page.getByRole("dialog");
   await form.locator("#content-title").fill("Kỳ kiểm tra riêng QA");

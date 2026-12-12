@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { createFixture, api, rootDb, type QaUser } from "../helpers/qa.ts";
+import {openQaCourse} from '../helpers/course-ui.ts';
 let f: Awaited<ReturnType<typeof createFixture>>;
 test.beforeAll(async () => {
   f = await createFixture();
@@ -16,13 +17,7 @@ async function login(page: Page, user: QaUser) {
   await expect(page.locator("aside")).toBeVisible();
 }
 async function course(page: Page) {
-  await page
-    .getByRole("button", { name: "Khóa học & thực tập", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Vào học", exact: true })
-    .first()
-    .click();
+  await openQaCourse(page,f);
   await page.getByRole("tab", { name: "Đào tạo", exact: true }).click();
 }
 test("sidebar collapses, submission validates both fields and pending status is yellow", async ({

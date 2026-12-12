@@ -2,6 +2,10 @@
 
 ## 1. Trạng thái
 
+Cập nhật ngày **13/12/2026**: bộ migration mới nhất là **58**, gồm quyền mentor xác nhận công, giới hạn thời gian/ngày nghỉ và ngoại lệ theo ngày, hardening RLS/RPC, token cập nhật workspace. Báo cáo hiện hành là [READINESS_RELEASE.md](READINESS_RELEASE.md); quy trình backup cloud/Auth/Storage và giới hạn phục hồi là [CLOUD_BACKUP.md](CLOUD_BACKUP.md). Các đoạn mô tả 42 migration và push `41871c0` dưới đây là lịch sử triển khai đầu tiên, không phải phiên bản hiện hành.
+
+Kiểm tra readiness mới bằng `/api/live` và `/api/ready`; `/api/health` giữ tương thích và chỉ kiểm tra cấu hình. Không dùng `/api/health` làm bằng chứng DB/Storage đang hoạt động. Harness test có ghi chỉ chấp nhận local, tuyệt đối không cấu hình E2E/load cả bộ lên production. `npm run test:cleanup` dọn đúng registry QA local khi không có test chạy.
+
 Đã chạy và kiểm thử fullstack local. Dự án Supabase Free `ssi-training-pilot` đã có đủ 42 migration, hai tài khoản bootstrap và chương trình tham chiếu. Job `ssi-training-maintenance` chạy mỗi 5 phút và đã có lần `succeeded` trong `cron.job_run_details`. Website đã xuất bản tại [ssi-training.vercel.app](https://ssi-training.vercel.app); `/api/health` và đăng nhập API admin/học viên đã qua. Chưa kiểm thử toàn bộ luồng online hoặc cấu hình Google OAuth thật. URL AI Studio cũ vẫn là demo giao diện riêng.
 
 Vercel CLI và Supabase CLI tại máy đã xác thực. Bốn biến server Production nằm trong Vercel Environment Variables; `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET` được đánh dấu Secret. Hai mật khẩu bootstrap ngẫu nhiên lưu trong `.cache/ssi-training-bootstrap.txt` tại máy, ngoài Git; đổi mật khẩu ngay khi đăng nhập lần đầu. Không gửi password, service role key, access token hoặc OAuth secret vào khung chat.
@@ -39,4 +43,4 @@ Workers Free công bố 100.000 request/ngày, CPU 10 ms/request, 50 subrequest/
 | Hạ tầng | Có URL HTTPS thực, cron chạy, logs không lộ bí mật, có người phụ trách sao lưu và hỗ trợ |
 | Nghiệm thu | Người dùng thử hoàn thành kịch bản, ghi nhận lỗi và duyệt trước khi vận hành |
 
-Backup database không thay thế backup nội dung Storage. Script local đã lấy cả hai; khi chuyển sang cloud phải thiết lập quy trình backup tương ứng cho cloud và thử phục hồi lại. [Hướng dẫn backup/restore Supabase](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
+Backup database không thay thế backup nội dung Storage. `npm run backup:cloud` lấy cả SQL/Auth và byte Storage; `npm run restore:cloud:verify` đã kiểm chứng snapshot cloud vào lab local cô lập, đăng nhập và tải tệp sau restart. Xem [CLOUD_BACKUP.md](CLOUD_BACKUP.md) về khóa DPAPI, bí mật nền tảng cần cấu hình lại và bản sao khác máy còn cần bố trí. [Hướng dẫn backup/restore Supabase](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).

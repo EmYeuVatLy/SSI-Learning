@@ -57,6 +57,56 @@
 @keyframes toast-in {from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
 .toast-enter {animation:toast-in 180ms ease-out}
 
+/* Keep the original desktop layout; small screens use a navigation drawer. */
+.ssi-mobile-toggle,.ssi-mobile-title,.ssi-mobile-close,.ssi-menu-backdrop {display:none}
+.ssi-main,.ssi-main>* {min-width:0}
+.ssi-main input,.ssi-main textarea,.ssi-main select {max-width:100%;min-width:0}
+.ssi-dialog>div {max-height:calc(100dvh - 32px);min-width:0}
+.ssi-dialog>div>div:last-child {overscroll-behavior:contain;min-height:0}
+@media(max-width:1023px) {
+ .ssi-sidebar {display:none;position:fixed;inset:0 auto 0 0;z-index:50;height:100dvh;width:264px;max-width:85vw}
+ .ssi-sidebar.is-open {display:flex}
+ .ssi-mobile-toggle,.ssi-mobile-close {display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
+ .ssi-mobile-title {display:block;margin-right:auto}
+ .ssi-mobile-close {position:absolute;right:2px;top:2px;background:white;z-index:1}
+ .ssi-menu-backdrop {display:block;position:fixed;inset:0;z-index:40;background:#24334B66}
+ .ssi-breadcrumb {display:none}
+ .ssi-topbar {padding:0 12px;gap:8px}
+ .ssi-topbar>div {gap:8px}
+ .ssi-search {display:none}
+ .ssi-search.is-open {display:block;position:absolute;left:12px;right:12px;top:68px;width:auto;max-width:calc(100vw - 24px)}
+ .ssi-search input {background:white}
+ .ssi-main {padding:20px 16px}
+}
+@media(max-width:1023px) {
+ .ssi-main h1 {font-size:24px;overflow-wrap:anywhere}
+ .ssi-main .grid:not(.grid-cols-7),.ssi-dialog .grid:not(.grid-cols-7) {grid-template-columns:minmax(0,1fr)}
+ .ssi-main [class*="col-span-"],.ssi-dialog [class*="col-span-"] {grid-column:span 1/span 1}
+ .ssi-main .p-6 {padding:16px}
+ .ssi-main .p-5 {padding:16px}
+ .ssi-main .px-6 {padding-left:16px;padding-right:16px}
+ .ssi-main .flex.items-end,.ssi-main .flex.items-center.justify-end {flex-wrap:wrap}
+ .ssi-main .flex.gap-2,.ssi-main .flex.gap-3,.ssi-main .flex.gap-4 {flex-wrap:wrap}
+ .ssi-main .flex {min-width:0;max-width:100%}
+ .ssi-main .ml-auto {margin-left:0;max-width:100%;flex-wrap:wrap}
+ .ssi-main [role="tablist"] {overflow-x:auto;flex-wrap:nowrap;max-width:100%;padding-bottom:4px}
+ .ssi-main [role="tab"] {flex-shrink:0;min-height:44px}
+ .ssi-main table {min-width:580px}
+ .ssi-main th,.ssi-main td {overflow-wrap:anywhere}
+ .ssi-main .overflow-x-auto {max-width:100%;overscroll-behavior-x:contain}
+ .ssi-main button,.ssi-dialog button {min-height:44px}
+ .ssi-main input:not([type="checkbox"]):not([type="radio"]),.ssi-main select,.ssi-main textarea,.ssi-dialog input:not([type="checkbox"]):not([type="radio"]),.ssi-dialog textarea,.ssi-dialog select {font-size:16px;min-height:44px}
+ .ssi-main textarea,.ssi-dialog textarea {width:100%}
+ .ssi-dialog {padding:8px;align-items:center}
+ .ssi-dialog>div {max-height:calc(100dvh - 16px)}
+ .ssi-dialog .p-6 {padding:16px}
+ .ssi-dialog .px-6 {padding-left:16px;padding-right:16px}
+ .ssi-main .grid-cols-7 {gap:3px}
+ .ssi-main .grid-cols-7>button {padding:5px;height:auto;min-height:88px}
+ .ssi-main .grid-cols-7>button span {max-width:100%;overflow-wrap:anywhere}
+ .ssi-topbar .w-\[380px\] {width:min(380px,calc(100vw - 24px))}
+}
+
 @supports (appearance: base-select) {
   select, select::picker(select) {appearance:base-select;}
   select::picker(select) {

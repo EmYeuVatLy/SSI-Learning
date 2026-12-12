@@ -4,14 +4,25 @@ import {createClient,type SupabaseClient} from '@supabase/supabase-js';
 import {apiApp} from '../../server/app.ts';
 import {DEFAULT_PROGRAM_CONFIG} from '../../shared/templates.ts';
 import {getVnNow} from '../../shared/time.ts';
+import {assertIsolatedTestTarget} from './safety.ts';
+import {mkdir,writeFile,rm} from 'node:fs/promises';
+assertIsolatedTestTarget();
 
 export const rootDb=createClient(process.env.SUPABASE_URL!,process.env.SUPABASE_SERVICE_ROLE_KEY!,{auth:{persistSession:false}});
 export interface QaUser {id:string;username:string;password:string;token:string;cookie:string;csrf:string;db:SupabaseClient}
-export function api(user:QaUser,path:string,method='GET',body?:unknown){return apiApp.request('http://localhost:3000/api'+path,{method,headers:{host:'localhost:3000',origin:'http://localhost:3000',cookie:user.cookie,'x-csrf-token':user.csrf,'content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});}
+export async function api(user:QaUser,path:string,method='GET',body?:unknown){
+ if(!['GET','HEAD'].includes(method)){
+  assert(user.username.startsWith('qa.'),'Test writes require a generated QA actor');
+  const course=/^\/courses\/([a-f0-9-]{36})/.exec(path),intake=/^\/(?:admin\/)?intakes\/([a-f0-9-]{36})/.exec(path),targetUser=/^\/admin\/users\/([a-f0-9-]{36})/.exec(path);
+  for(const [table,id,column]of [['courses',course?.[1],'code'],['intakes',intake?.[1],'code'],['profiles',targetUser?.[1],'code']] as const){if(id){const r=await rootDb.from(table).select(column).eq('id',id).maybeSingle();if(r.error)throw r.error;if(r.data)assert(/^(QA-|qa\.)/.test(String((r.data as {code:string}).code)),'Blocked write to a non-QA entity');}}
+ }
+ return apiApp.request('http://localhost:3000/api'+path,{method,headers:{host:'localhost:3000',origin:'http://localhost:3000',cookie:user.cookie,'x-csrf-token':user.csrf,'content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+}
 export async function row<T>(result:PromiseLike<{data:T|null;error:{message:string}|null}>):Promise<NonNullable<T>>{const r=await result;if(r.error)throw new Error(r.error.message);assert(r.data);return r.data as NonNullable<T>;}
 export async function qaUser(role:'admin'|'learner'|'mentor'|'manager'):Promise<QaUser>{
  const tag=randomUUID();const username=`qa.${tag}`;const password=randomBytes(24).toString('base64url');const email=`${tag}@qa.ssi.invalid`;
  const auth=await rootDb.auth.admin.createUser({email,password,email_confirm:true});assert(auth.data.user);assert.equal(auth.error,null);const id=auth.data.user.id;
+ await mkdir('.cache/qa-users',{recursive:true});await writeFile(`.cache/qa-users/${id}.json`,JSON.stringify({format:1,id,email,username}));
  await row(rootDb.from('profiles').insert({id,code:username,full_name:'QA '+role,role,must_change_password:false}).select('id').single());
  await row(rootDb.from('auth_login_aliases').insert({username,user_id:id,technical_email:email}).select('user_id').single());
  const anon=createClient(process.env.SUPABASE_URL!,process.env.SUPABASE_ANON_KEY!,{auth:{persistSession:false}});const signed=await anon.auth.signInWithPassword({email,password});assert(signed.data.session);assert.equal(signed.error,null);
@@ -21,7 +32,13 @@ export async function qaUser(role:'admin'|'learner'|'mentor'|'manager'):Promise<
 }
 export async function createFixture(options:{withWorkSchedule?:boolean}={}){
  const users:QaUser[]=[];const programId=randomUUID();const versionId=randomUUID();let intakeId='';let courseId='';const storagePaths:string[]=[];
+ const journalPath=`.cache/qa-registry/${programId}.json`;
+ const saveJournal=async()=>{await mkdir('.cache/qa-registry',{recursive:true});await writeFile(journalPath,JSON.stringify({format:1,programId,versionId,intakeId,courseId,userIds:users.map(u=>u.id),createdAt:new Date().toISOString()}));};
+ await saveJournal();
  async function cleanup(){
+   // Fail closed if a journal or in-memory fixture ever points at real data.
+   if(users.length){const identities=await row(rootDb.from('profiles').select('id,code').in('id',users.map(u=>u.id)));assert(identities.every(u=>u.code.startsWith('qa.')),'Refusing cleanup of non-QA identity');}
+   const ownProgram=await rootDb.from('programs').select('code,created_by').eq('id',programId).maybeSingle();if(ownProgram.error)throw ownProgram.error;if(ownProgram.data)assert(ownProgram.data.code.startsWith('QA-')&&users.some(u=>u.id===ownProgram.data!.created_by),'Refusing cleanup of non-QA program');
    if(users.length){
      const requests=await rootDb.from('work_schedule_requests').select('id').in('learner_id',users.map(u=>u.id));
      const scheduleKeys=(requests.data??[]).flatMap(r=>['pending','approved','rejected'].map(status=>'work-schedule:'+r.id+':'+status));
@@ -56,10 +73,13 @@ export async function createFixture(options:{withWorkSchedule?:boolean}={}){
    await rootDb.from('program_versions').delete().eq('id',versionId);
    await rootDb.from('programs').delete().eq('id',programId);
    if(users.length){await rootDb.from('practice_event_history').delete().in('learner_id',users.map(x=>x.id));await rootDb.from('audit_logs').delete().in('actor_id',users.map(x=>x.id));await rootDb.from('file_objects').delete().in('owner_id',users.map(x=>x.id));}
-   for(const u of users){const deleted=await rootDb.auth.admin.deleteUser(u.id);if(deleted.error)throw new Error('Không dọn được identity QA: '+deleted.error.message);}
+   for(const u of users){const deleted=await rootDb.auth.admin.deleteUser(u.id);if(deleted.error)throw new Error('Không dọn được identity QA: '+deleted.error.message);await rm(`.cache/qa-users/${u.id}.json`,{force:true});}
+   if(users.length)assert.equal((await row(rootDb.from('profiles').select('id').in('id',users.map(u=>u.id)))).length,0,'QA identities must be removed');
+   assert.equal((await row(rootDb.from('intakes').select('id').eq('program_version_id',versionId))).length,0,'QA intakes must be removed');
+   await rm(journalPath,{force:true});
  }
  try{
-  for(const role of ['admin','learner','learner','mentor','manager'] as const)users.push(await qaUser(role));
+  for(const role of ['admin','learner','learner','mentor','manager'] as const){users.push(await qaUser(role));await saveJournal();}
   const [admin,learner,peer,mentor,manager]=users;const today=getVnNow().date;
   await row(rootDb.from('programs').insert({id:programId,code:'QA-'+randomUUID(),name:'Chương trình QA',created_by:admin.id}).select('id').single());
   await row(rootDb.from('program_versions').insert({id:versionId,program_id:programId,version_code:'QA-v1',title:'Chương trình kiểm thử',effective_from:today,status:'Đang áp dụng',config:DEFAULT_PROGRAM_CONFIG,created_by:admin.id}).select('id').single());
@@ -72,7 +92,8 @@ export async function createFixture(options:{withWorkSchedule?:boolean}={}){
   if(options.withWorkSchedule!==false)await row(rootDb.from('work_schedule_requests').insert(memberships.map(m=>({membership_id:m.id,learner_id:m.user_id,intake_id:intakeId,weekdays:[1,2,3,4,5,6,7],effective_from:today,approved_from:today,status:'approved',reviewed_by:admin.id,reviewed_at:new Date().toISOString(),review_note:'QA: lịch đã được admin chấp thuận'}))).select('id'));
   await row(rootDb.from('intake_mentors').insert({intake_id:intakeId,mentor_id:mentor.id,assigned_by:admin.id}).select('id').single());
   const enroll=await api(admin,`/courses/${courseId}/enroll-bulk`,'POST',{userIds:[learner.id,peer.id]});assert.equal(enroll.status,200,JSON.stringify(await enroll.json()));
-  const addLearner=async()=>{const u=await qaUser('learner');users.push(u);return u;};
+  await saveJournal();
+  const addLearner=async()=>{const u=await qaUser('learner');users.push(u);await saveJournal();return u;};
   return {admin,learner,peer,mentor,manager,programId,versionId,intakeId,courseId,memberships,storagePaths,addLearner,cleanup};
  }catch(error){await cleanup();throw error;}
 }

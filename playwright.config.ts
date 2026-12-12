@@ -1,5 +1,7 @@
 import {defineConfig} from '@playwright/test';
 import 'dotenv/config';
+import {assertIsolatedTestTarget} from './tests/helpers/safety.ts';
+assertIsolatedTestTarget();
 export default defineConfig({
  testDir:'./tests/e2e',workers:1,fullyParallel:false,retries:0,timeout:90000,
  expect:{timeout:15000},reporter:[['list'],['html',{open:'never'}]],

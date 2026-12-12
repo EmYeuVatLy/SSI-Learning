@@ -1,4 +1,5 @@
 export const DEFAULT_WORK_DAYS = [1, 2, 3, 4, 5];
+export interface WorkDayException {id:string;membershipId:string;learnerId:string;intakeId:string;workDate:string;reason:string;status:'pending'|'approved'|'rejected'|'withdrawn';reviewedBy:string|null;reviewedAt:string|null;reviewNote:string;revision:number;createdAt:string;}
 export const WORK_DAY_OPTIONS = [
   { value: 1, label: "Thứ 2" },
   { value: 2, label: "Thứ 3" },
@@ -51,7 +52,11 @@ export function isScheduledWorkday(
   userId: string,
   intakeId: string,
   date: string,
+  holidays:Array<{startsOn:string;endsOn:string}>=[],
+  exceptions:WorkDayException[]=[],
 ) {
+  if(exceptions.some(e=>e.learnerId===userId&&e.intakeId===intakeId&&e.workDate===date&&e.status==='approved'))return true;
+  if(holidays.some(h=>date>=h.startsOn&&date<=h.endsOn))return false;
   const day = new Date(date + "T00:00:00Z").getUTCDay() || 7;
   return (
     activeWorkSchedule(requests, userId, intakeId, date)?.weekdays ||

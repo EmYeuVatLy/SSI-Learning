@@ -214,7 +214,7 @@ export function WorkSchedulePanel({ state, actor, onRunMutation }: Props) {
                     required
                     type="date"
                     min={today > actor.joinDate ? today : actor.joinDate}
-                    max={actor.endDate || undefined}
+                    max={actor.endDate || state.cohorts.find(c=>c.id===actor.cohortId)?.endDate}
                     value={from}
                     onChange={(e) => setFrom(e.target.value)}
                     className="mt-1 block w-full border rounded-xl p-2"

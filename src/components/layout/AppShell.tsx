@@ -19,6 +19,8 @@ import {
   SlidersHorizontal,
   User as UserIcon,
   Users,
+  Menu,
+  X,
 } from 'lucide-react';
 import {
   AdminNavKey,
@@ -96,6 +98,18 @@ export const AppShell: React.FC<AppShellProps> = ({
   children,
 }) => {
   const [sidebarCollapsed,setSidebarCollapsed]=useState(()=>localStorage.getItem('ssi-sidebar-collapsed')==='true');
+  const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
+  const [mobileSearchOpen,setMobileSearchOpen]=useState(false);
+  const isCollapsed=sidebarCollapsed&&!mobileMenuOpen;
+  useEffect(()=>{setMobileMenuOpen(false);setMobileSearchOpen(false);},[learnerNav,adminNav]);
+  useEffect(()=>{
+    if(!mobileMenuOpen)return;const previous=document.activeElement as HTMLElement|null,oldOverflow=document.body.style.overflow;
+    const drawer=document.getElementById('ssi-primary-sidebar');const items=()=>Array.from(drawer?.querySelectorAll<HTMLElement>('button,a[href]')||[]).filter(e=>e.getClientRects().length);
+    document.body.style.overflow='hidden';items()[0]?.focus();
+    const close=(e:KeyboardEvent)=>{if(e.key==='Escape')setMobileMenuOpen(false);if(e.key==='Tab'){const links=items();if(e.shiftKey&&document.activeElement===links[0]){e.preventDefault();links.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===links.at(-1)){e.preventDefault();links[0]?.focus();}}};
+    const wide=window.matchMedia('(min-width:1024px)'),resize=()=>{if(wide.matches)setMobileMenuOpen(false);};wide.addEventListener('change',resize);document.addEventListener('keydown',close);
+    return()=>{wide.removeEventListener('change',resize);document.removeEventListener('keydown',close);document.body.style.overflow=oldOverflow;if(previous?.isConnected)previous.focus();};
+  },[mobileMenuOpen]);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
@@ -104,6 +118,12 @@ export const AppShell: React.FC<AppShellProps> = ({
   const bellRef = useRef<HTMLDivElement>(null);
   const avatarRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
+  const contentRef=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    const root=contentRef.current;if(!root)return;
+    const labelRegions=()=>root.querySelectorAll<HTMLElement>('.overflow-x-auto').forEach(el=>{if(!el.hasAttribute('tabindex'))el.tabIndex=0;if(!el.hasAttribute('role'))el.setAttribute('role','region');if(!el.hasAttribute('aria-label'))el.setAttribute('aria-label','Bảng dữ liệu cuộn ngang');});
+    labelRegions();const observer=new MutationObserver(labelRegions);observer.observe(root,{subtree:true,childList:true});return()=>observer.disconnect();
+  },[]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -213,12 +233,14 @@ export const AppShell: React.FC<AppShellProps> = ({
     .toUpperCase();
 
   return (
-    <div className="min-h-screen flex bg-[#F5F6FA] text-[#24334B]">
+    <div className="ssi-shell min-h-screen flex bg-[#F5F6FA] text-[#24334B]">
+      {mobileMenuOpen&&<button type="button" className="ssi-menu-backdrop" onClick={()=>setMobileMenuOpen(false)} aria-label="Đóng menu điều hướng"/>}
       {/* Fixed desktop sidebar */}
-      <aside className={`${sidebarCollapsed?'w-[76px]':'w-[264px]'} transition-[width] duration-200 shrink-0 bg-white border-r border-[#E4E8F0] flex flex-col sticky top-0 h-screen`}>
-        <div className={`${sidebarCollapsed?'px-4':'px-5'} h-16 flex items-center gap-3 border-b border-[#E4E8F0]`}>
+      <aside id="ssi-primary-sidebar" role={mobileMenuOpen?'dialog':undefined} aria-modal={mobileMenuOpen?true:undefined} aria-label={mobileMenuOpen?'Menu điều hướng':undefined} className={`ssi-sidebar ${mobileMenuOpen?'is-open':''} ${isCollapsed?'w-[76px]':'w-[264px]'} transition-[width] duration-200 shrink-0 bg-white border-r border-[#E4E8F0] flex flex-col sticky top-0 h-screen`}>
+        {mobileMenuOpen&&<button type="button" className="ssi-mobile-close p-3" aria-label="Đóng menu" onClick={()=>setMobileMenuOpen(false)}><X className="w-5 h-5"/></button>}
+        <div className={`${isCollapsed?'px-4':'px-5'} h-16 flex items-center gap-3 border-b border-[#E4E8F0]`}>
           <SsiLogoMark className="w-10 h-10 shrink-0" />
-          <div className={`min-w-0 ${sidebarCollapsed?'hidden':''}`}>
+          <div className={`min-w-0 ${isCollapsed?'hidden':''}`}>
             <div className="text-[15px] font-bold tracking-tight text-[#24334B] whitespace-nowrap">
               SSI Training
             </div>
@@ -239,7 +261,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     href={buildLearnerPath(item.key)}
                     role="button"
                     aria-label={item.label}
-                    title={sidebarCollapsed?item.label:undefined}
+                    title={isCollapsed?item.label:undefined}
                     onClick={(event) => {
                       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                       event.preventDefault();
@@ -252,7 +274,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     }`}
                   >
                     <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#D7193F]' : ''}`} />
-                    <span className={`truncate ${sidebarCollapsed?'hidden':''}`}>{item.label}</span>
+                    <span className={`truncate ${isCollapsed?'hidden':''}`}>{item.label}</span>
                   </a>
                 );
               })
@@ -278,7 +300,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     href={buildAdminPath(item.key)}
                     role="button"
                     aria-label={item.label}
-                    title={sidebarCollapsed?item.label:undefined}
+                    title={isCollapsed?item.label:undefined}
                     onClick={(event) => {
                       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                       event.preventDefault();
@@ -294,9 +316,9 @@ export const AppShell: React.FC<AppShellProps> = ({
                       <Icon
                         className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#D7193F]' : ''}`}
                       />
-                      <span className={`truncate ${sidebarCollapsed?'hidden':''}`}>{item.label}</span>
+                      <span className={`truncate ${isCollapsed?'hidden':''}`}>{item.label}</span>
                     </span>
-                    {badgeCount > 0 && !sidebarCollapsed && (
+                    {badgeCount > 0 && !isCollapsed && (
                       <span className="font-mono-num text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#24334B]/10 text-[#24334B]">
                         {badgeCount}
                       </span>
@@ -307,16 +329,18 @@ export const AppShell: React.FC<AppShellProps> = ({
         </nav>
 
         <div className="p-3 border-t border-[#E4E8F0]">
-          <button type="button" aria-label={sidebarCollapsed?'Mở rộng thanh bên':'Thu gọn thanh bên'} aria-expanded={!sidebarCollapsed} onClick={()=>setSidebarCollapsed(value=>{localStorage.setItem('ssi-sidebar-collapsed',String(!value));return !value;})} className="w-full flex items-center justify-center gap-2 rounded-xl border p-2 text-xs text-[#5B6B84] hover:text-[#D7193F]">
-            {sidebarCollapsed?<PanelLeftOpen className="w-5 h-5"/>:<><PanelLeftClose className="w-5 h-5"/>Thu gọn thanh bên</>}
+          <button type="button" aria-label={isCollapsed?'Mở rộng thanh bên':'Thu gọn thanh bên'} aria-expanded={!isCollapsed} onClick={()=>setSidebarCollapsed(value=>{localStorage.setItem('ssi-sidebar-collapsed',String(!value));return !value;})} className="w-full flex items-center justify-center gap-2 rounded-xl border p-2 text-xs text-[#5B6B84] hover:text-[#D7193F]">
+            {isCollapsed?<PanelLeftOpen className="w-5 h-5"/>:<><PanelLeftClose className="w-5 h-5"/>Thu gọn thanh bên</>}
           </button>
         </div>
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-16 bg-white border-b border-[#E4E8F0] px-7 flex items-center justify-between gap-6 sticky top-0 z-30">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
+        <header className="ssi-topbar h-16 bg-white border-b border-[#E4E8F0] px-7 flex items-center justify-between gap-6 sticky top-0 z-30">
+          <button type="button" className="ssi-mobile-toggle p-2 rounded-xl border" aria-label="Mở menu điều hướng" aria-expanded={mobileMenuOpen} aria-controls="ssi-primary-sidebar" onClick={()=>setMobileMenuOpen(true)}><Menu className="w-5 h-5"/></button>
+          <span className="ssi-mobile-title font-semibold text-sm">SSI Training</span>
+          <nav aria-label="Breadcrumb" className="ssi-breadcrumb flex items-center gap-2 text-sm min-w-0">
             {breadcrumbs.map((crumb, idx) => {
               const isLast = idx === breadcrumbs.length - 1;
               const canNavigate = !isLast && !actor.mustChangePassword;
@@ -343,8 +367,9 @@ export const AppShell: React.FC<AppShellProps> = ({
           </nav>
 
           <div className="flex items-center gap-3 shrink-0">
-            <div ref={searchRef} className="relative w-72">
-              <Search className="w-4 h-4 text-[#7A889E] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <button type="button" className="ssi-mobile-toggle p-2 rounded-xl border" aria-label="Tìm kiếm trên điện thoại" aria-expanded={mobileSearchOpen} onClick={()=>setMobileSearchOpen(v=>!v)}><Search className="w-5 h-5"/></button>
+            <div ref={searchRef} className={`ssi-search ${mobileSearchOpen?'is-open':''} relative w-72`}>
+              <Search className="w-4 h-4 text-[#56657A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={searchQuery}
@@ -359,7 +384,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 placeholder={
                   space === 'learner' ? 'Tìm khóa học, mã môn...' : 'Tìm khóa học, nhân sự, mã...'
                 }
-                className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-[#E4E8F0] bg-[#F5F6FA] focus:bg-white text-sm text-[#24334B] placeholder:text-[#7A889E] transition-colors"
+                className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-[#E4E8F0] bg-[#F5F6FA] focus:bg-white text-sm text-[#24334B] placeholder:text-[#56657A] transition-colors"
               />
               {searchFocused && searchQuery.trim().length > 0 && (
                 <div className="absolute left-0 right-0 mt-1.5 bg-white border border-[#E4E8F0] rounded-xl shadow-lg py-1.5 z-40">
@@ -451,7 +476,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                             )}
                           </div>
                           <p className="text-xs text-[#5B6B84] mt-0.5 leading-snug">{noti.detail}</p>
-                          <div className="text-[11px] font-mono-num text-[#7A889E] mt-1">
+                          <div className="text-[11px] font-mono-num text-[#56657A] mt-1">
                             {noti.createdAt}
                           </div>
                         </button>
@@ -490,7 +515,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   <div className="px-4 py-2.5 border-b border-[#E4E8F0]">
                     <div className="text-sm font-semibold text-[#24334B]">{actor.name}</div>
                     <div className="text-xs text-[#5B6B84]">{actor.roleLabel}</div>
-                    <div className="text-[11px] font-mono-num text-[#7A889E] mt-0.5">
+                    <div className="text-[11px] font-mono-num text-[#56657A] mt-0.5">
                       {actor.email}
                     </div>
                   </div>
@@ -523,7 +548,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 px-7 py-6 max-w-[1320px] w-full mx-auto">{children}</main>
+        <main ref={contentRef} className="ssi-main flex-1 px-7 py-6 max-w-[1320px] w-full mx-auto">{children}</main>
       </div>
     </div>
   );

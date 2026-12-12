@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { apiApp } from './server/app.ts';
 import {runScheduledMaintenance} from './server/jobs/scheduledJobs.ts';
 import {resolveEnv,getBackendStatus} from './server/env.ts';
+import {frontendSecurityHeaders} from './shared/security-headers.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 3000);
@@ -15,6 +16,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
+  if(isProduction)app.use((_req,res,next)=>{for(const [key,value] of Object.entries(frontendSecurityHeaders(process.env.SUPABASE_URL)))res.setHeader(key,value);next();});
 
   const honoListener = getRequestListener(apiApp.fetch);
   app.use((req, res, next) => {

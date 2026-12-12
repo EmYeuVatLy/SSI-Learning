@@ -2,6 +2,10 @@
 
 ## 1. Phạm vi
 
+Cập nhật 13/12/2026: xem [READINESS_RELEASE.md](READINESS_RELEASE.md) cho migration **58**, responsive và checklist triển khai hiện hành. Các mốc 42 migration/push `41871c0` dưới đây là lịch sử lần xuất bản đầu tiên. Readiness thực tế: `/api/live` (process), `/api/ready` (DB + Storage, timeout 4 giây, 200/503), không dùng health cấu hình cũ để kết luận dịch vụ sẵn sàng.
+
+`vercel.json` thêm CSP, chống nhúng trang, nosniff và referrer policy cho frontend; giữ API no-store và assets immutable. CSP chỉ cho script/font nội bộ, các frame học liệu đã được xét và đúng Supabase origin. Không thêm origin tùy ý để chữa lỗi mà chưa kiểm tra luồng nhúng. Font Be Vietnam Pro được đóng gói tại chỗ. Function giữ vùng Singapore `sin1`.
+
 Theo yêu cầu dùng thử Vercel, ứng dụng có API serverless tại `api/index.ts` và cấu hình `vercel.json` cho React/Vite. URL API và website cùng origin, Auth dùng cookie HttpOnly/Secure và CSRF như bản Node local. Tệp tiếp tục ở Supabase private Storage, không ghi vào filesystem tạm của Vercel.
 
 Vercel không thay thế Supabase. Hai tài khoản website được tạo bởi script seed phía server sau khi có database/Auth của dự án cloud. Không đưa `.env` local, backup hoặc thông tin Auth thử local lên Vercel.

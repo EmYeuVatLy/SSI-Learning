@@ -173,7 +173,7 @@ export const LearnerSupport: React.FC<LearnerSupportProps> = ({
                       <StatusTag label={t.status} tone="warning" />
                     </div>
                     <p className="text-xs text-[#5B6B84] mt-1">{t.message}</p>
-                    <div className="text-[11px] font-mono-num text-[#7A889E] mt-1">
+                    <div className="text-[11px] font-mono-num text-[#56657A] mt-1">
                       {t.category} · {formatVnDateTime(t.createdAt)}
                     </div>
                   </div>

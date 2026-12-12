@@ -16,6 +16,7 @@ import { planningRoutes } from './routes/planning.ts';
 export const apiApp = new Hono<AppHonoEnv>().basePath('/api');
 apiApp.use('*',secureHeaders(),bodyLimit({maxSize:2*1024*1024,onError:c=>c.json({error:'BODY_TOO_LARGE',message:'Nội dung yêu cầu vượt quá 2 MB.'},413)}));
 apiApp.use('*',async(c,next)=>{await next();c.header('Cache-Control','no-store');});
+apiApp.use('*',async(c,next)=>{const started=performance.now(),requestId=crypto.randomUUID();await next();const duration=Math.round(performance.now()-started);c.header('X-Request-Id',requestId);c.header('Server-Timing',`api;dur=${duration}`);if(c.res.status>=500)console.error(JSON.stringify({event:'api_failure',requestId,method:c.req.method,path:c.req.path,status:c.res.status,durationMs:duration}));});
 
 apiApp.route('/', healthRoutes);
 apiApp.route('/auth', authRoutes);
@@ -31,6 +32,6 @@ apiApp.route('/reports', reportRoutes);
 apiApp.notFound((c) => c.json({ error: 'NOT_FOUND', message: 'Endpoint API không tồn tại.' }, 404));
 
 apiApp.onError((err, c) => {
-  console.error('[SSI Training API Error]', err.message);
+  console.error('[SSI Training API Error]', err.name);
   return c.json({ error: 'INTERNAL_ERROR', message: 'Lỗi xử lý máy chủ.' }, 500);
 });

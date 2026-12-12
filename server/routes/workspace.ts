@@ -8,6 +8,11 @@ import {getBackendStatus} from '../env.ts';
 type Row<K extends keyof Database['public']['Tables']> = Database['public']['Tables'][K]['Row'];
 export const workspaceRoutes=new Hono<AppHonoEnv>();
 workspaceRoutes.use('*',requireConfiguredBackend,verifyOriginAndCsrf,requireAuth);
+workspaceRoutes.get('/updates',async c=>{
+ const {data,error}=await createUserClient(c.get('env'),c.get('user').accessToken).rpc('rpc_workspace_revision');
+ if(error)throw new Error('Không kiểm tra được thay đổi dữ liệu.');
+ return c.json({changed:c.req.query('since')!==data,syncToken:data,serverVnNow:getVnNow()});
+});
 workspaceRoutes.get('/',async c=>{
  const user=c.get('user'),db=createUserClient(c.get('env'),user.accessToken);
  const {data,error}=await db.rpc('rpc_workspace_bundle');

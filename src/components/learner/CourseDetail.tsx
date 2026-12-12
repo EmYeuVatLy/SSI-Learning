@@ -938,7 +938,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                   <div key={th.id} className="p-4 rounded-xl border border-[#E4E8F0] space-y-3">
                     <div>
                       <div className="text-sm font-semibold text-[#24334B]">{th.title}</div>
-                      <div className="text-[11px] font-mono-num text-[#7A889E]">
+                      <div className="text-[11px] font-mono-num text-[#56657A]">
                         {formatVnDateTime(th.createdAt)}
                       </div>
                     </div>
@@ -946,7 +946,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                       {posts.map((p) => (
                         <div key={p.id} className="text-xs text-[#24334B] space-y-0.5">
                           <DiscussionContent text={p.body}/>
-                          <div className="text-[10px] font-mono-num text-[#7A889E]">
+                          <div className="text-[10px] font-mono-num text-[#56657A]">
                             {formatVnDateTime(p.createdAt)}
                           </div>
                         </div>
@@ -1410,7 +1410,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
           </div>
           <div className="divide-y divide-[#EEF1F6]">
             {(state.historyEvents || []).filter(e=>e.courseId===course.id && (actor.role!=='learner' || e.learnerId===actor.id)).length===0 ? <p className="text-sm text-[#5B6B84] py-4">Chưa phát sinh lịch sử thay đổi trong khóa này.</p> :
-              (state.historyEvents || []).filter(e=>e.courseId===course.id && (actor.role!=='learner' || e.learnerId===actor.id)).sort((a,b)=>b.at.localeCompare(a.at)).map(row=><div key={row.id} className="py-3 flex items-start justify-between gap-4 text-sm"><div><div className="font-semibold text-[#24334B]">{row.title}</div><div className="text-xs text-[#5B6B84] mt-0.5">{row.detail}</div></div><div className="text-[11px] text-[#7A889E] shrink-0">{formatVnDateTime(row.at)}</div></div>)}
+              (state.historyEvents || []).filter(e=>e.courseId===course.id && (actor.role!=='learner' || e.learnerId===actor.id)).sort((a,b)=>b.at.localeCompare(a.at)).map(row=><div key={row.id} className="py-3 flex items-start justify-between gap-4 text-sm"><div><div className="font-semibold text-[#24334B]">{row.title}</div><div className="text-xs text-[#5B6B84] mt-0.5">{row.detail}</div></div><div className="text-[11px] text-[#56657A] shrink-0">{formatVnDateTime(row.at)}</div></div>)}
           </div>
         </Panel>
       )}

@@ -1576,6 +1576,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"work_day_exceptions": {
+                  Row: {
+                    "created_at": string,"id": string,"intake_id": string,"learner_id": string,"membership_id": string,"reason": string,"review_note": string,"reviewed_at": string | null,"reviewed_by": string | null,"revision": number,"status": string,"work_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"intake_id": string,"learner_id": string,"membership_id": string,"reason": string,"review_note"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"revision"?: number,"status"?: string,"work_date": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"intake_id"?: string,"learner_id"?: string,"membership_id"?: string,"reason"?: string,"review_note"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"revision"?: number,"status"?: string,"work_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_day_exceptions_intake_id_fkey"
+      columns: ["intake_id"]
+isOneToOne: false
+      referencedRelation: "intakes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_day_exceptions_learner_id_fkey"
+      columns: ["learner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_day_exceptions_membership_id_fkey"
+      columns: ["membership_id"]
+isOneToOne: false
+      referencedRelation: "intake_memberships"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_day_exceptions_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"work_schedule_requests": {
                   Row: {
                     "approved_from": string | null,"created_at": string,"effective_from": string,"id": string,"intake_id": string,"learner_id": string,"membership_id": string,"note": string,"review_note": string,"reviewed_at": string | null,"reviewed_by": string | null,"revision": number,"status": string,"weekdays": (number)[]
@@ -1613,6 +1651,20 @@ isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
+                  ]
+                },"workspace_revision": {
+                  Row: {
+                    "revision": number,"singleton": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "revision"?: number,"singleton"?: boolean
+                  }
+                  Update: {
+                    "revision"?: number,"singleton"?: boolean
+                  }
+                  Relationships: [
+
                   ]
                 }
           }
@@ -1677,6 +1729,9 @@ isOneToOne: false
                            },
 "app_valid_evidence_links":
 { Args: { "p_links": Json }; Returns: boolean
+                           },
+"app_valid_work_period":
+{ Args: { "p_date": string | null,"p_intake": string | null,"p_user": string | null }; Returns: boolean
                            },
 "internal_clock_in":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -2091,6 +2146,27 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rpc_decide_work_exception":
+{ Args: { "p_expected_revision": number | null,"p_id": string | null,"p_note"?: string | null,"p_status": string | null }; Returns: {
+              "created_at": string,
+"id": string,
+"intake_id": string,
+"learner_id": string,
+"membership_id": string,
+"reason": string,
+"review_note": string,
+"reviewed_at": string | null,
+"reviewed_by": string | null,
+"revision": number,
+"status": string,
+"work_date": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "work_day_exceptions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "rpc_finalize_expired_quizzes":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -2283,6 +2359,27 @@ isOneToOne: false
 "rpc_request_principal":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"rpc_request_work_exception":
+{ Args: { "p_date": string | null,"p_membership_id": string | null,"p_reason": string | null }; Returns: {
+              "created_at": string,
+"id": string,
+"intake_id": string,
+"learner_id": string,
+"membership_id": string,
+"reason": string,
+"review_note": string,
+"reviewed_at": string | null,
+"reviewed_by": string | null,
+"revision": number,
+"status": string,
+"work_date": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "work_day_exceptions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "rpc_request_work_schedule":
 { Args: { "p_effective_from": string | null,"p_membership_id": string | null,"p_note"?: string | null,"p_weekdays": (number)[] }; Returns: {
               "approved_from": string | null,
@@ -2560,6 +2657,9 @@ isOneToOne: false
       } },
 "rpc_workspace_bundle":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"rpc_workspace_revision":
+{ Args: Record<PropertyKey, never>; Returns: string
                            }
           }
           Enums: {

@@ -8,7 +8,15 @@
 - Ngày ngoài lịch không được tạo bản ghi chấm công, kể cả gọi trực tiếp database. Ca đã mở vẫn được kết thúc nếu lịch đổi trong ngày. Duyệt lịch không thay cho xác nhận giờ vào/ra.
 - Lịch cá nhân được hiển thị trên lịch tháng bằng nhãn **Đi làm / Nghỉ theo lịch**. Điểm danh buổi đào tạo là nghiệp vụ riêng.
 
-## Bảo trì dữ liệu chấm công
+## Cập nhật nghiệm thu 13/12/2026 (migration 0056–0058)
+
+Ngày đi làm hợp lệ phải trong giao của ngày thực tập hồ sơ và ngày đợt; hồ sơ current/đang tham gia và tài khoản active. `end_date` hồ sơ rỗng dùng ngày kết thúc đợt. Kiểm tra ở database khi tạo cả ca thường và bổ sung. Ca đã mở được kết thúc, không xóa hay viết lại lịch sử.
+
+Thứ tự ưu tiên: **ngoại lệ theo ngày đã duyệt → ngày nghỉ admin công bố → lịch tuần cá nhân đã duyệt/mặc định thứ 2–6**. Duyệt tuần có thứ 7/Chủ nhật không tự cho phép chấm công vào ngày nghỉ công bố. Học viên gửi ngày và lý do tại Chấm công; admin hoặc mentor đang phụ trách đợt duyệt/từ chối, không tự duyệt, không duyệt ngược ngày. Revision và khóa giao dịch chặn hai người ghi đè quyết định. Lịch tháng và trang chấm công cùng áp dụng quy tắc này.
+
+Mentor hiện hành xác nhận giờ công thuộc đợt phụ trách qua RPC có kiểm tra scope, self-approval, revision và audit. Bổ sung, sửa, lưu trữ/khôi phục công vẫn chỉ admin. Xem kết quả kiểm thử mới trong [READINESS_RELEASE.md](READINESS_RELEASE.md).
+
+## Lịch sử bảo trì dữ liệu chấm công
 
 Người dùng đã xác nhận ngày 13/12/2026: xóa toàn bộ dữ liệu chấm công hiện có của tất cả học viên. Thao tác này không nằm trong migration hay quy trình build và không tự chạy khi triển khai lại.
 

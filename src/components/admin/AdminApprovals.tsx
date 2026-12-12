@@ -180,7 +180,7 @@ export const AdminApprovals: React.FC<AdminApprovalsProps> = ({ state, actor, on
                         Xử lý / Duyệt
                       </button>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs text-[#7A889E]">
+                      <span className="inline-flex items-center gap-1 text-xs text-[#56657A]">
                         <Lock className="w-3.5 h-3.5" /> Chỉ xem
                       </span>
                     )}

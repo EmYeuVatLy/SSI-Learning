@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect,useRef } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -9,12 +9,11 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+const dialogStack:HTMLElement[]=[];let pageOverflowBeforeDialogs='';
 
-export const Panel: React.FC<{
-  children: React.ReactNode;
-  className?: string;
-}> = ({ children, className = '' }) => (
+export const Panel: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ children, className = '',...props }) => (
   <div
+    {...props}
     className={`bg-white border border-[#E4E8F0] rounded-2xl shadow-[0_1px_2px_rgba(36,51,75,0.04)] ${className}`}
   >
     {children}
@@ -111,20 +110,32 @@ export const Modal: React.FC<{
   maxWidth?: string;
   children: React.ReactNode;
 }> = ({ open, onClose, title, subtitle, maxWidth = 'max-w-2xl', children }) => {
+  const dialogRef=useRef<HTMLDivElement>(null),closeRef=useRef(onClose);closeRef.current=onClose;
   useEffect(() => {
     if (!open) return;
+    const previous=document.activeElement as HTMLElement|null,element=dialogRef.current;
+    if(!element)return;
+    if(!dialogStack.length)pageOverflowBeforeDialogs=document.body.style.overflow;
+    dialogStack.push(element);
+    document.body.style.overflow='hidden';
+    const focusable=()=>Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')||[]).filter(e=>e.getClientRects().length);
+    (dialogRef.current?.querySelector<HTMLElement>('input:not(:disabled),textarea:not(:disabled),select:not(:disabled)')||focusable()[0]||dialogRef.current)?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if(dialogStack.at(-1)!==element)return;
+      if (e.key === 'Escape'){e.stopPropagation();closeRef.current();}
+      if(e.key==='Tab') {const items=focusable(),first=items[0],last=items.at(-1);if(!first){e.preventDefault();return;}if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+    return () => {window.removeEventListener('keydown', onKey);const index=dialogStack.indexOf(element);if(index>=0)dialogStack.splice(index,1);document.body.style.overflow=dialogStack.length?'hidden':pageOverflowBeforeDialogs;if(previous?.isConnected&&(!dialogStack.length||dialogStack.at(-1)?.contains(previous)))previous.focus();};
+  }, [open]);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#24334B]/45 backdrop-blur-[1px] p-4"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="ssi-dialog fixed inset-0 z-50 flex items-center justify-center bg-[#24334B]/45 backdrop-blur-[1px] p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}

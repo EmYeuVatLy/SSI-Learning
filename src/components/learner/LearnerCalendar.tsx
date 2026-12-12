@@ -36,6 +36,9 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
   onRunMutation,
 }) => {
   const serverToday = state.serverVnNow.date;
+  const myCohort=state.cohorts.find(c=>c.id===actor.cohortId);
+  const workPeriodStart=myCohort&&myCohort.startDate>actor.joinDate?myCohort.startDate:actor.joinDate;
+  const workPeriodEnd=actor.endDate&&myCohort?([actor.endDate,myCohort.endDate].sort()[0]):actor.endDate||myCohort?.endDate;
   const initYear = Number(serverToday.slice(0, 4)) || new Date().getFullYear();
   const initMonth =
     (Number(serverToday.slice(5, 7)) || new Date().getMonth() + 1) - 1;
@@ -349,7 +352,7 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
                   >
                     {cell.dayNum}
                   </span>
-                  {actor.role==='learner'&&cell.dateStr>=actor.joinDate&&(!actor.endDate||cell.dateStr<=actor.endDate)&&<span className="text-[10px] text-[#5B6B84]">{isScheduledWorkday(state.workSchedules||[],actor.id,actor.cohortId,cell.dateStr)?'Đi làm':'Nghỉ theo lịch'}</span>}
+                  {actor.role==='learner'&&cell.dateStr>=workPeriodStart&&(!workPeriodEnd||cell.dateStr<=workPeriodEnd)&&<span className="text-[10px] text-[#5B6B84]">{isScheduledWorkday(state.workSchedules||[],actor.id,actor.cohortId,cell.dateStr,state.calendarHolidays,state.workExceptions)?'Đi làm':'Nghỉ theo lịch'}</span>}
                   {dayHolidays.length > 0 && (
                     <span
                       className="text-[10px] text-[#D7193F] truncate w-full"

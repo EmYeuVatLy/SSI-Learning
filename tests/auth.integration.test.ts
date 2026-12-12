@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createClient} from '@supabase/supabase-js';
 import {apiApp} from '../server/app.ts';
+import {assertIsolatedTestTarget} from './helpers/safety.ts';
+assertIsolatedTestTarget();
 
 const request=(path:string,options:RequestInit={})=>apiApp.request('http://localhost:3000/api'+path,options);
 async function login(prefix:string){

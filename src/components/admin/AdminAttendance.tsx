@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Archive, CheckSquare, History, Plus, RotateCcw, ShieldAlert } from 'lucide-react';
 import { DEFAULT_SHIFT_CONFIG } from '../../../shared/time';
 import {WorkSchedulePanel} from '../common/WorkSchedulePanel';
+import {WorkExceptionPanel} from '../common/WorkExceptionPanel';
 import type {
   AttendanceRecord,
   AttendanceVerifyStatus,
@@ -206,7 +207,7 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
           </p>
         </div>
 
-        {canMutateAttendance && (
+        {actor.role==='admin' && (
           <button
             type="button"
             onClick={() => {
@@ -229,6 +230,7 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
 
       {/* Filters */}
       <WorkSchedulePanel state={state} actor={actor} onRunMutation={onRunMutation}/>
+      <WorkExceptionPanel state={state} actor={actor} onRunMutation={onRunMutation}/>
       <Panel className="p-4 flex flex-wrap items-end gap-4">
         <div>
           <label htmlFor="att-from-date" className="block text-[11px] font-semibold text-[#5B6B84] mb-1">
@@ -370,7 +372,7 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
                             }
                             tone={mapWorkflowTone(rec.conclusion)}
                           />
-                          <span className="font-mono-num text-[10px] text-[#7A889E]">
+                          <span className="font-mono-num text-[10px] text-[#56657A]">
                             rev {rec.revision}
                           </span>
                         </div>
@@ -853,7 +855,7 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
                 <div key={aud.id} className="py-3 first:pt-0 last:pb-0 text-xs space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-[#24334B]">{aud.action}</span>
-                    <span className="font-mono-num text-[#7A889E]">{aud.timestamp}</span>
+                    <span className="font-mono-num text-[#56657A]">{aud.timestamp}</span>
                   </div>
                   <div className="text-[#5B6B84]">
                     Trước: <span className="text-[#24334B]">{aud.before}</span> → Sau:{' '}

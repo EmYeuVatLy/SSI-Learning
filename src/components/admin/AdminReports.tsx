@@ -524,7 +524,7 @@ export const AdminReports: React.FC<AdminReportsProps> = ({
                           <div key={h.id} className="py-2.5 text-xs">
                             <div className="flex items-center justify-between">
                               <strong className="text-[#24334B]">{h.action}</strong>
-                              <span className="font-mono-num text-[#7A889E]">
+                              <span className="font-mono-num text-[#56657A]">
                                 {formatVnDate(h.date)}
                               </span>
                             </div>

@@ -301,7 +301,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
                 <div key={log.id} className="py-2.5 space-y-0.5">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-[#24334B]">{log.action}</span>
-                    <span className="font-mono-num text-[#7A889E]">
+                    <span className="font-mono-num text-[#56657A]">
                       {formatVnDateTime(log.serverTime)}
                     </span>
                   </div>

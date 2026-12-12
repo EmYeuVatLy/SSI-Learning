@@ -274,7 +274,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
       {/* Search & Filter */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative w-72">
-          <Search className="w-4 h-4 text-[#7A889E] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#56657A] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={query}
@@ -872,7 +872,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                         }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="font-mono-num text-[#7A889E]">#{line.lineNumber}</span>
+                          <span className="font-mono-num text-[#56657A]">#{line.lineNumber}</span>
                           <span className="font-mono-num font-medium text-[#24334B] truncate">
                             {line.identifier || line.raw}
                           </span>

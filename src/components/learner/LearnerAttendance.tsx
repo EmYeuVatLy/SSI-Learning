@@ -3,6 +3,7 @@ import { AlertTriangle, Clock, FileEdit, LogIn, LogOut } from 'lucide-react';
 import { DEFAULT_SHIFT_CONFIG } from '../../../shared/time';
 import {isScheduledWorkday} from '../../../shared/work-schedule';
 import {WorkSchedulePanel} from '../common/WorkSchedulePanel';
+import {WorkExceptionPanel} from '../common/WorkExceptionPanel';
 import { AttendanceRecord, LmsStoreState, UserProfile } from '../../types/lms';
 import {
   formatVnDate,
@@ -59,7 +60,9 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
   }, []);
 
   const serverToday = state.serverVnNow.date || vnClock.date;
-  const scheduledToday=isScheduledWorkday(state.workSchedules||[],actor.id,actor.cohortId,serverToday);
+  const intake=state.cohorts.find(c=>c.id===actor.cohortId);
+  const inPeriod=serverToday>=actor.joinDate&&(!actor.endDate||serverToday<=actor.endDate)&&(!intake||serverToday>=intake.startDate&&serverToday<=intake.endDate);
+  const scheduledToday=inPeriod&&isScheduledWorkday(state.workSchedules||[],actor.id,actor.cohortId,serverToday,state.calendarHolidays,state.workExceptions);
 
   const myRecords = useMemo(
     () =>
@@ -73,6 +76,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
     () => myRecords.find((r) => r.date === serverToday),
     [myRecords, serverToday]
   );
+  const priorOpenShift=myRecords.find(r=>r.date<serverToday&&!r.selfClockOut);
 
   const openAdjustModal = (rec: AttendanceRecord) => {
     setAdjustTarget(rec);
@@ -163,7 +167,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
             </h2>
             {!todayRecord ? (
               <p className="text-sm text-[#5B6B84]">
-                {scheduledToday?<>Bạn chưa bấm <strong>Bắt đầu ca</strong> hôm nay. Mỗi ngày chỉ tồn tại tối đa 01 bản ghi đang hoạt động.</>:<>Hôm nay không thuộc lịch đi làm. Lịch mặc định là thứ 2 đến thứ 6; lịch riêng cần admin/mentor duyệt trước.</>}
+                {!inPeriod?<>Hôm nay nằm ngoài thời gian thực tập của hồ sơ hoặc đợt hiện tại.</>:scheduledToday?<>Bạn chưa bấm <strong>Bắt đầu ca</strong> hôm nay. Mỗi ngày chỉ tồn tại tối đa 01 bản ghi đang hoạt động.</>:<>Hôm nay là ngày nghỉ hoặc không thuộc lịch đi làm. Lịch riêng và ngoại lệ theo ngày cần admin/mentor duyệt trước.</>}
               </p>
             ) : (
               <div className="flex flex-wrap items-center gap-4 pt-1 text-sm">
@@ -200,9 +204,9 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
           <div className="col-span-5 flex items-center justify-end gap-3">
             <button
               type="button"
-              disabled={submitting || Boolean(todayRecord) || !scheduledToday || actor.lifecycleStatus!=='Đang tham gia'}
+              disabled={submitting || Boolean(todayRecord) || Boolean(priorOpenShift) || !scheduledToday || actor.lifecycleStatus!=='Đang tham gia'}
               onClick={() => void handleClockAction(onClockIn)}
-              className="px-5 py-3 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:bg-[#E4E8F0] disabled:text-[#7A889E] transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+              className="px-5 py-3 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:bg-[#E4E8F0] disabled:text-[#56657A] transition-colors inline-flex items-center gap-2 whitespace-nowrap"
             >
               <LogIn className="w-4 h-4" />
               Bắt đầu ca
@@ -211,7 +215,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
               type="button"
               disabled={submitting || !todayRecord || Boolean(todayRecord.selfClockOut)}
               onClick={() => void handleClockAction(onClockOut)}
-              className="px-5 py-3 rounded-xl bg-[#24334B] text-white text-sm font-semibold hover:bg-[#192436] disabled:bg-[#E4E8F0] disabled:text-[#7A889E] transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+              className="px-5 py-3 rounded-xl bg-[#24334B] text-white text-sm font-semibold hover:bg-[#192436] disabled:bg-[#E4E8F0] disabled:text-[#56657A] transition-colors inline-flex items-center gap-2 whitespace-nowrap"
             >
               <LogOut className="w-4 h-4" />
               Kết thúc ca
@@ -222,6 +226,8 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
 
       {/* Attendance History Table */}
       <WorkSchedulePanel state={state} actor={actor} onRunMutation={onRunMutation}/>
+      {priorOpenShift&&<p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Ca ngày {formatVnDate(priorOpenShift.date)} chưa kết thúc. Vui lòng liên hệ admin để đối soát và bổ sung giờ ra; bản ghi gốc được giữ nguyên.</p>}
+      <WorkExceptionPanel state={state} actor={actor} onRunMutation={onRunMutation}/>
       <Panel className="overflow-hidden">
         <div className="px-6 py-4 border-b border-[#E4E8F0] flex items-center justify-between">
           <div>
