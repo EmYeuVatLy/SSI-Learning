@@ -31,6 +31,7 @@ const uploadIntentSchema = z.object({
     'checklist_evidence',
     'journal_evidence',
     'task_evidence',
+    'roadmap_evidence',
   ]),
   entityId: z.string().uuid(),
   courseId: z.string().uuid().optional().nullable(),
@@ -44,7 +45,7 @@ fileRoutes.post('/upload-url', async (c) => {
   if (!parsed.success) {
     return c.json({ error: 'VALIDATION_ERROR', message: parsed.error.issues[0]?.message || 'Tệp không hợp lệ.' }, 400);
   }
-  if (!ALLOWED_MIME_TYPES.has(parsed.data.mimeType)) {
+  if (parsed.data.entityType !== 'roadmap_evidence' && !ALLOWED_MIME_TYPES.has(parsed.data.mimeType)) {
     return c.json({ error: 'INVALID_MIME', message: 'Định dạng tệp không được phép (chỉ nhận PDF, Word, Excel, TXT, CSV, PNG, JPG).' }, 400);
   }
 

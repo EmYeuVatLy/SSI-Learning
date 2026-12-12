@@ -59,7 +59,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const mentors = useMemo(() => state.users.filter((u) => u.role === 'mentor' && u.accountStatus === 'active' && !u.archivedAt), [state.users]);
+  const mentors = useMemo(() => state.users.filter((u) => ['admin','mentor'].includes(u.role) && u.accountStatus === 'active' && !u.archivedAt), [state.users]);
   const [cohortModalOpen, setCohortModalOpen] = useState(false);
   const [editingCohort,setEditingCohort] = useState<Cohort|null>(null);
   const [coCode, setCoCode] = useState('');
@@ -108,7 +108,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
   const [matUrl, setMatUrl] = useState('');
   const [matFile, setMatFile] = useState<File | null>(null);
   const [itemDesc, setItemDesc] = useState('');
-  const [itemDueAt, setItemDueAt] = useState(`${state.serverVnNow.date}T17:30`);
+  const [itemDueAt, setItemDueAt] = useState(`${new Date(Date.parse(state.serverVnNow.date)+7*86400000).toISOString().slice(0,10)}T17:30`);
   const [itemWeight, setItemWeight] = useState(20);
   const [itemMaxScore, setItemMaxScore] = useState(100);
   const [itemPassThreshold, setItemPassThreshold] = useState(70);
@@ -379,9 +379,12 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
       if(stagedQuestions.some(q=>q.prompt.trim().length<2 || q.points<=0 || (q.questionType!=='essay' && (q.options.length<2 || q.options.some(x=>!x.trim()) || q.correctIndices.length<1 || q.correctIndices.some(i=>i<0||i>=q.options.length) || (q.questionType==='single_choice'&&q.correctIndices.length!==1))))){setContentError('Cần kiểm tra lại nội dung, lựa chọn, đáp án và điểm của từng câu.');return;}
     }
 
+    const dueDate = new Date(`${itemDueAt}:00+07:00`);
+    if(contentKind!=='material'&&!Number.isFinite(dueDate.getTime())){setContentError('Chọn ngày giờ hạn nộp hợp lệ.');return;}
+    if(contentKind==='quiz'&&dueDate.getTime()<=Date.now()){setContentError('Hạn đóng kỳ kiểm tra cần ở tương lai. Thời lượng làm bài tính từ lúc học viên bấm bắt đầu.');return;}
     setContentError(null);
     setSaving(true);
-    const dueIso = new Date(`${itemDueAt}:00+07:00`).toISOString();
+    const dueIso = Number.isFinite(dueDate.getTime())?dueDate.toISOString():new Date().toISOString();
 
     const ok = await onRunMutation(async () => {
       if (contentKind === 'material') {
@@ -665,13 +668,17 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                           type="button"
                           onClick={() => {
                             setContentCourse(course);
+                            setContentKind('material');
                             setContentError(null);
+                            setItemDueAt(`${new Date(Date.parse(state.serverVnNow.date)+7*86400000).toISOString().slice(0,10)}T17:30`);
                           }}
                           className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E4E8F0] text-xs font-medium text-[#24334B] hover:border-[#D7193F]"
                         >
                           <Plus className="w-3.5 h-3.5" />
-                          Thêm nội dung
+                          Thêm học liệu
                         </button>
+                        <button type="button" onClick={()=>{setContentCourse(course);setContentKind('assignment');setItemTitle('');setContentError(null);setItemDueAt(`${new Date(Date.parse(state.serverVnNow.date)+7*86400000).toISOString().slice(0,10)}T17:30`);}} className="px-3 py-2 rounded-xl border border-[#E4E8F0] text-xs font-medium">Tạo bài nộp tệp</button>
+                        <button type="button" onClick={()=>{setContentCourse(course);setContentKind('quiz');setItemTitle('');setQuizQuestions([]);setQuizQuestionPrompt('');setContentError(null);setItemDueAt(`${new Date(Date.parse(state.serverVnNow.date)+7*86400000).toISOString().slice(0,10)}T17:30`);}} className="px-3 py-2 rounded-xl border border-[#E4E8F0] text-xs font-medium">Tạo kỳ kiểm tra / tự luận</button>
                         <button
                           type="button"
                           onClick={() => {
@@ -1028,8 +1035,8 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
       <Modal
         open={Boolean(contentCourse)}
         onClose={() => setContentCourse(null)}
-        title={`Thêm nội dung vào khóa: ${contentCourse?.code || ''}`}
-        subtitle="Lưu trực tiếp lên Supabase PostgreSQL và kho lưu trữ tệp riêng."
+        title={`${contentKind==='material'?'Thêm học liệu':contentKind==='assignment'?'Tạo bài nộp tệp':'Tạo kỳ kiểm tra / tự luận'}: ${contentCourse?.code || ''}`}
+        subtitle={contentKind==='quiz'?'Tạo đề có câu hỏi, thời lượng và lượt làm riêng.':'Học viên nộp nội dung hoặc tệp và nhận phản hồi từ người phụ trách.'}
         maxWidth="max-w-2xl"
       >
         <div className="space-y-4">
@@ -1040,28 +1047,6 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                { k: 'material', label: 'Học liệu / Tệp' },
-                { k: 'assignment', label: 'Bài tập nộp tệp' },
-                { k: 'quiz', label: 'Kiểm tra / Tự luận' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.k}
-                type="button"
-                onClick={() => setContentKind(opt.k)}
-                className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-colors ${
-                  contentKind === opt.k
-                    ? 'border-[#D7193F] bg-[#FDF2F4] text-[#D7193F]'
-                    : 'border-[#E4E8F0] text-[#5B6B84]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
 
           <div>
             <label htmlFor="content-title" className="block text-xs font-semibold text-[#24334B] mb-1">
@@ -1150,7 +1135,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
               <div className="grid grid-cols-4 gap-3">
                 <div className="col-span-2">
                   <label className="block text-xs font-semibold text-[#24334B] mb-1">
-                    Hạn nộp (Giờ VN)
+                    {contentKind==='quiz'?'Hạn đóng kỳ kiểm tra (Giờ VN)':'Hạn nộp (Giờ VN)'}
                   </label>
                   <input
                     type="datetime-local"
@@ -1158,6 +1143,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                     onChange={(e) => setItemDueAt(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-xs font-mono-num"
                   />
+                  {contentKind==='quiz'&&<p className="text-xs text-[#5B6B84] mt-1">Đây là hạn đóng kỳ kiểm tra. Đồng hồ thời lượng chỉ chạy sau khi học viên bấm Bắt đầu làm bài.</p>}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#24334B] mb-1">

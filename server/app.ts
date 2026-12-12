@@ -11,6 +11,7 @@ import { healthRoutes } from './routes/health.ts';
 import { practiceRoutes } from './routes/practice.ts';
 import { reportRoutes } from './routes/reports.ts';
 import { workspaceRoutes } from './routes/workspace.ts';
+import { planningRoutes } from './routes/planning.ts';
 
 export const apiApp = new Hono<AppHonoEnv>().basePath('/api');
 apiApp.use('*',secureHeaders(),bodyLimit({maxSize:2*1024*1024,onError:c=>c.json({error:'BODY_TOO_LARGE',message:'Nội dung yêu cầu vượt quá 2 MB.'},413)}));
@@ -21,6 +22,7 @@ apiApp.route('/auth', authRoutes);
 apiApp.route('/workspace', workspaceRoutes);
 apiApp.route('/admin', adminRoutes);
 apiApp.route('/', courseRoutes);
+apiApp.route('/', planningRoutes);
 apiApp.route('/attendance', attendanceRoutes);
 apiApp.route('/practice', practiceRoutes);
 apiApp.route('/files', fileRoutes);

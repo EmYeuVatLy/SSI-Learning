@@ -36,6 +36,8 @@ export function buildAdminPath(nav: AdminNavKey): string {
       return '/quan-tri/khoa-hoc';
     case 'people':
       return '/quan-tri/nhan-su';
+    case 'calendar':
+      return '/quan-tri/lich-hoc';
     case 'attendance':
       return '/quan-tri/cham-cong';
     case 'approvals':
@@ -82,6 +84,7 @@ export function parsePathname(pathname: string, role?: UserRole | null): ParsedR
     if (sub === '/ho-so') return { space: 'learner', learnerNav: 'profile', adminNav: 'dashboard', courseId: null, isChangePassword: false };
     return { space: 'learner', learnerNav: 'overview', adminNav: 'dashboard', courseId: null, isChangePassword: false };
   }
+  if(clean==='/quan-tri/lich-hoc')return {space:'admin',learnerNav:'overview',adminNav:'calendar',courseId:null,isChangePassword:false};
 
   if (clean.startsWith('/quan-tri')) {
     const sub = clean.slice('/quan-tri'.length);

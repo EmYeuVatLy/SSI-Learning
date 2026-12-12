@@ -1,3 +1,4 @@
+import { CourseRoadmap } from './CourseRoadmap';
 import {stableShuffle} from '../../../shared/shuffle';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -134,6 +135,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const [quizEssays, setQuizEssays] = useState<Record<string, string>>({});
   const [quizSeconds, setQuizSeconds] = useState(0);
   const [quizAutoSubmitted, setQuizAutoSubmitted] = useState(false);
+  const [quizSchedules,setQuizSchedules]=useState<Record<string,string>>({});
 
   // Create journal period modal
   const [newJournalOpen, setNewJournalOpen] = useState(false);
@@ -247,7 +249,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     [state.mentoringTasks, course.id, actor.id, actor.role]
   );
   const mentorWork=useMemo(()=>state.mentorWorkTasks.filter(t=>t.courseId===course.id&&(actor.role==='admin'||t.mentorId===actor.id)),[state.mentorWorkTasks,course.id,actor.id,actor.role]);
-  const assignedMentors=useMemo(()=>{const cohort=state.cohorts.find(co=>co.id===course.cohortId);return state.users.filter(u=>u.role==='mentor'&&u.accountStatus==='active'&&!u.archivedAt&&cohort?.mentorIds.includes(u.id));},[state.users,state.cohorts,course.cohortId]);
+  const assignedMentors=useMemo(()=>{const cohort=state.cohorts.find(co=>co.id===course.cohortId);return state.users.filter(u=>['admin','mentor'].includes(u.role)&&u.accountStatus==='active'&&!u.archivedAt&&cohort?.mentorIds.includes(u.id));},[state.users,state.cohorts,course.cohortId]);
 
   const courseThreads = useMemo(
     () => state.discussionThreads.filter((t) => t.courseId === course.id),
@@ -1023,7 +1025,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                             onClick={() => void openQuizModal(qz)}
                             className="px-3.5 py-1.5 rounded-lg bg-[#D7193F] text-white text-xs font-medium hover:bg-[#B91335]"
                           >
-                            {activeAtt
+                            {actor.role!=='learner'?'Xem thử đề kiểm tra':activeAtt
                               ? 'Tiếp tục làm bài'
                               : latestDone && myAttempts.length >= qz.maxAttempts
                                 ? 'Xem bài làm'
@@ -1032,6 +1034,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                                   : 'Mở bài kiểm tra'}
                           </button>
                         </div>
+                        <p className="text-xs text-[#5B6B84]">Hạn đóng kỳ kiểm tra: {qz.dueAt?formatVnDateTime(qz.dueAt):'Không giới hạn'} {qz.dueAt&&Date.parse(qz.dueAt)<=Date.now()?'· Đã đóng theo lịch':''}</p>
+                        {(actor.role==='admin'||actor.role==='mentor')&&<div className="flex gap-2 items-center"><input aria-label={`Hạn đóng ${qz.title}`} type="datetime-local" value={quizSchedules[qz.id]??(qz.dueAt?formatVnDateTime(qz.dueAt).replace(/(\d{2})\/(\d{2})\/(\d{4})/, '$3-$2-$1').replace(' ','T'):'')} onChange={e=>setQuizSchedules(s=>({...s,[qz.id]:e.target.value}))} className="border rounded-lg p-2 text-xs"/><button type="button" disabled={!quizSchedules[qz.id]} onClick={()=>void onRunMutation(()=>apiClient.updateQuizSchedule(qz.id,new Date(`${quizSchedules[qz.id]}:00+07:00`).toISOString()),'Đã cập nhật hạn đóng kỳ kiểm tra.')} className="border rounded-lg p-2 text-xs disabled:opacity-50">Lưu hạn đóng</button></div>}
                       </div>
                     );
                   })}
@@ -1042,32 +1046,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       )}
 
       {/* TAB 3: Lộ trình */}
-      {activeTab === 'roadmap' && (
-        <Panel className="p-6">
-          <h2 className="text-lg font-semibold text-[#24334B] mb-4">Lộ trình học tập theo tuần</h2>
-          {course.roadmap.length === 0 ? (
-            <EmptyState
-              title="Chưa thiết lập lộ trình chi tiết"
-              description="Lộ trình từng tuần sẽ hiển thị tại đây khi quản trị khóa cập nhật."
-            />
-          ) : (
-            <div className="divide-y divide-[#EEF1F6]">
-              {course.roadmap.map((step) => (
-                <div key={step.id} className="py-4 first:pt-0 last:pb-0 flex items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="text-xs font-mono-num font-semibold text-[#D7193F]">
-                      {step.weekLabel}
-                    </div>
-                    <div className="text-[15px] font-semibold text-[#24334B]">{step.title}</div>
-                    <p className="text-xs text-[#5B6B84]">{step.targetOutcome}</p>
-                  </div>
-                  <StatusTag label={step.status} tone={mapWorkflowTone(step.status)} />
-                </div>
-              ))}
-            </div>
-          )}
-        </Panel>
-      )}
+      {activeTab === 'roadmap' && <CourseRoadmap course={course} state={state} actor={actor} onRunMutation={onRunMutation}/>}
 
       {/* TAB 4: Nhật ký & KPI (11 KPI types) */}
       {activeTab === 'journal_kpi' && (
@@ -1197,7 +1176,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
             />
           ) : (
             <div className="space-y-3">
-              {courseChecklist.map((item) => (
+              {Array.from(new Set(courseChecklist.map(item=>`${item.learnerId}:${item.phaseLabel}`))).map(group=>{const items=courseChecklist.filter(item=>`${item.learnerId}:${item.phaseLabel}`===group);return <details key={group} className="border rounded-xl"><summary className="cursor-pointer p-4 text-sm font-semibold">{items[0]?.phaseLabel} · {Array.from(new Set(items.map(i=>i.dueWeekLabel))).join(', ')} {actor.role!=='learner'&&`· ${state.users.find(u=>u.id===items[0]?.learnerId)?.name||''}`} <span className="text-xs font-normal">({items.filter(i=>i.status==='Đã duyệt').length}/{items.length} đã duyệt)</span></summary><div className="px-3 pb-3 space-y-2">{items.map((item) => (
                 <div key={item.id} className="p-4 rounded-xl border border-[#E4E8F0] space-y-2">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
@@ -1240,7 +1219,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                     <div className="text-xs text-[#D7193F]">Phản hồi Mentor: {item.reviewNote}</div>
                   )}
                 </div>
-              ))}
+              ))}</div></details>;})}
             </div>
           )}
         </Panel>
@@ -1253,7 +1232,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
             <div><h2 className="text-lg font-semibold text-[#24334B]">Nhiệm vụ và KPI mentor</h2><p className="text-xs text-[#5B6B84]">Hoàn thành đúng hạn khi mentor gửi báo cáo trước hạn và admin duyệt. Phản hồi/duyệt được đếm từ lịch sử nhật ký và checklist của khóa.</p></div>
             {(actor.role==='admin'?assignedMentors:assignedMentors.filter(u=>u.id===actor.id)).map(mentor=>{const tasks=mentorWork.filter(t=>t.mentorId===mentor.id);return <div key={mentor.id} className="rounded-xl border border-[#E4E8F0] p-3 text-sm"><strong>{mentor.name}</strong><div className="text-xs text-[#5B6B84] mt-1">Được giao: {tasks.length} · Hoàn thành đúng hạn: {tasks.filter(t=>t.status==='Đã duyệt'&&t.submittedAt&&new Date(t.submittedAt)<=new Date(t.dueAt)).length} · Phản hồi/duyệt: {state.mentorReviewCounts[`${mentor.id}:${course.id}`]||0}</div></div>})}
             {actor.role==='admin'&&<div className="rounded-xl border border-[#E4E8F0] p-4 space-y-2"><h3 className="text-sm font-semibold">Giao việc riêng cho mentor</h3><select aria-label="Mentor nhận việc" value={mentorWorkAssignee} onChange={e=>setMentorWorkAssignee(e.target.value)} className="w-full border rounded-lg p-2 text-sm"><option value="">Chọn mentor của đợt</option>{assignedMentors.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select>{assignedMentors.length===0&&<p className="text-xs text-[#B91335]">Chưa có mentor được phân công vào đợt. Hãy phân công tại Quản lý học viên.</p>}<input aria-label="Tên việc mentor" value={mentorWorkTitle} onChange={e=>setMentorWorkTitle(e.target.value)} placeholder="Tên nhiệm vụ" className="w-full border rounded-lg p-2 text-sm"/><textarea aria-label="Mô tả việc mentor" value={mentorWorkDescription} onChange={e=>setMentorWorkDescription(e.target.value)} placeholder="Yêu cầu và kết quả mong đợi" rows={2} className="w-full border rounded-lg p-2 text-sm"/><label className="text-xs">Hạn báo cáo<input aria-label="Hạn việc mentor" type="datetime-local" value={mentorWorkDue} onChange={e=>setMentorWorkDue(e.target.value)} className="w-full border rounded-lg p-2 mt-1 text-sm"/></label><button type="button" disabled={!mentorWorkAssignee||mentorWorkTitle.trim().length<2||!mentorWorkDue} onClick={()=>void onRunMutation(async()=>{await apiClient.createMentorWorkTask({courseId:course.id,mentorId:mentorWorkAssignee,title:mentorWorkTitle.trim(),description:mentorWorkDescription.trim(),dueAt:new Date(mentorWorkDue).toISOString()});setMentorWorkTitle('');setMentorWorkDescription('');setMentorWorkDue('');},'Đã giao việc mentor.')} className="px-3 py-2 rounded-lg bg-[#D7193F] text-white text-xs disabled:opacity-50">Giao nhiệm vụ</button></div>}
-            {mentorWork.length===0?<p className="text-sm text-[#5B6B84]">Chưa có nhiệm vụ mentor.</p>:<div className="space-y-3">{mentorWork.map(t=><div key={t.id} className="rounded-xl border border-[#E4E8F0] p-4 space-y-2"><div className="flex justify-between gap-2"><strong className="text-sm">{t.title}</strong><StatusTag label={t.status} tone={mapWorkflowTone(t.status)}/></div><p className="text-xs text-[#5B6B84]">{state.users.find(u=>u.id===t.mentorId)?.name||'Mentor'} · Hạn {formatVnDateTime(t.dueAt)}</p><p className="text-xs">{t.description}</p>{t.evidenceText&&<p className="text-xs">Báo cáo: {t.evidenceText}</p>}{t.reviewNote&&<p className="text-xs text-[#D7193F]">Nhận xét admin: {t.reviewNote}</p>}{actor.role==='mentor'&&['Đã giao','Yêu cầu sửa'].includes(t.status)&&<div className="space-y-2"><textarea aria-label={`Báo cáo ${t.title}`} rows={2} value={mentorWorkDrafts[t.id]||''} onChange={e=>setMentorWorkDrafts(p=>({...p,[t.id]:e.target.value}))} className="w-full border rounded-lg p-2 text-sm" placeholder="Nội dung thực hiện và minh chứng"/><button type="button" disabled={(mentorWorkDrafts[t.id]||'').trim().length<2} onClick={()=>void onRunMutation(()=>apiClient.reportMentorWorkTask(t.id,(mentorWorkDrafts[t.id]||'').trim()),'Đã gửi báo cáo cho admin.')} className="px-3 py-1.5 rounded-lg bg-[#D7193F] text-white text-xs disabled:opacity-50">Gửi báo cáo</button></div>}{actor.role==='admin'&&t.status==='Đã báo cáo'&&<div className="space-y-2"><textarea aria-label={`Nhận xét ${t.title}`} rows={2} value={mentorWorkDrafts[t.id]||''} onChange={e=>setMentorWorkDrafts(p=>({...p,[t.id]:e.target.value}))} className="w-full border rounded-lg p-2 text-sm" placeholder="Nhận xét cho mentor"/><div className="flex gap-2"><button type="button" onClick={()=>void onRunMutation(()=>apiClient.reviewMentorWorkTask(t.id,'Đã duyệt',(mentorWorkDrafts[t.id]||'').trim()),'Đã duyệt việc mentor.')} className="px-3 py-1.5 rounded-lg bg-[#D7193F] text-white text-xs">Duyệt</button><button type="button" disabled={!(mentorWorkDrafts[t.id]||'').trim()} onClick={()=>void onRunMutation(()=>apiClient.reviewMentorWorkTask(t.id,'Yêu cầu sửa',(mentorWorkDrafts[t.id]||'').trim()),'Đã yêu cầu mentor sửa báo cáo.')} className="px-3 py-1.5 rounded-lg border text-xs disabled:opacity-50">Yêu cầu sửa</button></div></div>}</div>)}</div>}
+            {mentorWork.length===0?<p className="text-sm text-[#5B6B84]">Chưa có nhiệm vụ mentor.</p>:<div className="space-y-3">{mentorWork.map(t=><div key={t.id} className="rounded-xl border border-[#E4E8F0] p-4 space-y-2"><div className="flex justify-between gap-2"><strong className="text-sm">{t.title}</strong><StatusTag label={t.status} tone={mapWorkflowTone(t.status)}/></div><p className="text-xs text-[#5B6B84]">{state.users.find(u=>u.id===t.mentorId)?.name||'Mentor'} · Hạn {formatVnDateTime(t.dueAt)}</p><p className="text-xs">{t.description}</p>{t.evidenceText&&<p className="text-xs">Báo cáo: {t.evidenceText}</p>}{t.reviewNote&&<p className="text-xs text-[#D7193F]">Nhận xét admin: {t.reviewNote}</p>}{(actor.role==='mentor'||actor.role==='admin')&&t.mentorId===actor.id&&['Đã giao','Yêu cầu sửa'].includes(t.status)&&<div className="space-y-2"><textarea aria-label={`Báo cáo ${t.title}`} rows={2} value={mentorWorkDrafts[t.id]||''} onChange={e=>setMentorWorkDrafts(p=>({...p,[t.id]:e.target.value}))} className="w-full border rounded-lg p-2 text-sm" placeholder="Nội dung thực hiện và minh chứng"/><button type="button" disabled={(mentorWorkDrafts[t.id]||'').trim().length<2} onClick={()=>void onRunMutation(()=>apiClient.reportMentorWorkTask(t.id,(mentorWorkDrafts[t.id]||'').trim()),'Đã gửi báo cáo cho admin.')} className="px-3 py-1.5 rounded-lg bg-[#D7193F] text-white text-xs disabled:opacity-50">Gửi báo cáo</button></div>}{actor.role==='admin'&&t.mentorId!==actor.id&&t.status==='Đã báo cáo'&&<div className="space-y-2"><textarea aria-label={`Nhận xét ${t.title}`} rows={2} value={mentorWorkDrafts[t.id]||''} onChange={e=>setMentorWorkDrafts(p=>({...p,[t.id]:e.target.value}))} className="w-full border rounded-lg p-2 text-sm" placeholder="Nhận xét cho mentor"/><div className="flex gap-2"><button type="button" onClick={()=>void onRunMutation(()=>apiClient.reviewMentorWorkTask(t.id,'Đã duyệt',(mentorWorkDrafts[t.id]||'').trim()),'Đã duyệt việc mentor.')} className="px-3 py-1.5 rounded-lg bg-[#D7193F] text-white text-xs">Duyệt</button><button type="button" disabled={!(mentorWorkDrafts[t.id]||'').trim()} onClick={()=>void onRunMutation(()=>apiClient.reviewMentorWorkTask(t.id,'Yêu cầu sửa',(mentorWorkDrafts[t.id]||'').trim()),'Đã yêu cầu mentor sửa báo cáo.')} className="px-3 py-1.5 rounded-lg border text-xs disabled:opacity-50">Yêu cầu sửa</button></div></div>}</div>)}</div>}
           </Panel>}
           <Panel className="p-6 space-y-4">
             <h2 className="text-lg font-semibold text-[#24334B]">
@@ -1643,10 +1622,12 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       >
         {refreshedQuiz && (() => {
           const myAttempts = refreshedQuiz.attempts.filter((a) => a.learnerId === actor.id);
+          const isStaffPreview=actor.role==='admin'||actor.role==='mentor';
+          const deadlinePassed=Boolean(refreshedQuiz.dueAt&&Date.parse(refreshedQuiz.dueAt)<=Date.now());
           const canStartNew =
             actor.role === 'learner' &&
             !isAttemptRunning &&
-            myAttempts.length < refreshedQuiz.maxAttempts;
+            myAttempts.length < refreshedQuiz.maxAttempts && !deadlinePassed;
 
           return (
             <div className="space-y-5">
@@ -1668,7 +1649,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                         : ''}
                     </span>
                   ) : (
-                    <span>Chưa bắt đầu lượt làm bài</span>
+                    <span>{isStaffPreview?'Xem thử đề — chọn đáp án để kiểm tra giao diện, không tính lượt hay lưu kết quả.':'Chưa bắt đầu lượt làm bài'}</span>
                   )}
                 </div>
 
@@ -1689,19 +1670,21 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                   </p>
                   <button
                     type="button"
+                    disabled={!canStartNew}
                     onClick={() => void handleStartQuizAttempt(refreshedQuiz)}
-                    className="px-5 py-2.5 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335]"
+                    className="px-5 py-2.5 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:opacity-50"
                   >
                     Bắt đầu làm bài (Lượt {myAttempts.length + 1}/{refreshedQuiz.maxAttempts})
                   </button>
+                  {deadlinePassed&&<p className="text-sm text-[#D7193F]">Kỳ kiểm tra đã đóng lúc {formatVnDateTime(refreshedQuiz.dueAt!)}. Bạn chưa sử dụng lượt làm; liên hệ người phụ trách để gia hạn.</p>}
                 </div>
               ) : (
                 <div className="space-y-4">
                   {(refreshedQuiz.shuffleQuestions && activeAttempt ? stableShuffle(refreshedQuiz.questions,activeAttempt.id) : refreshedQuiz.questions).map((q, qIdx) => {
-                    const selected = isAttemptRunning
+                    const selected = isAttemptRunning || isStaffPreview
                       ? quizAnswers[q.id] || []
                       : activeAttempt?.answers[q.id] || [];
-                    const essayVal = isAttemptRunning
+                    const essayVal = isAttemptRunning || isStaffPreview
                       ? quizEssays[q.id] || ''
                       : activeAttempt?.essayAnswers[q.id] || '';
                     const ansRow = activeAttempt?.answerRows.find((r) => r.questionId === q.id);
@@ -1728,7 +1711,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                           <div className="space-y-2">
                             <textarea
                               rows={3}
-                              disabled={!isAttemptRunning}
+                              disabled={!isAttemptRunning && !isStaffPreview}
                               value={essayVal}
                               onChange={(e) => {
                                 const val = e.target.value;
@@ -1772,10 +1755,10 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                                   <input
                                     type={q.questionType === 'multi_choice' ? 'checkbox' : 'radio'}
                                     name={`quiz-${q.id}`}
-                                    disabled={!isAttemptRunning}
+                                    disabled={!isAttemptRunning && !isStaffPreview}
                                     checked={isSelected}
                                     onChange={() => {
-                                      if (!isAttemptRunning || !activeAttempt) return;
+                                      if (!isStaffPreview && (!isAttemptRunning || !activeAttempt)) return;
                                       const next =
                                         q.questionType === 'multi_choice'
                                           ? isSelected
@@ -1783,7 +1766,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                                             : [...selected, optIdx]
                                           : [optIdx];
                                       setQuizAnswers((prev) => ({ ...prev, [q.id]: next }));
-                                      void handleSaveQuizAnswer(activeAttempt.id, q.id, next, '');
+                                      if(isAttemptRunning&&activeAttempt)void handleSaveQuizAnswer(activeAttempt.id, q.id, next, '');
                                     }}
                                     className="mt-0.5 accent-[#D7193F]"
                                   />

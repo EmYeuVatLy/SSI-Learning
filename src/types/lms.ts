@@ -19,6 +19,7 @@ export type AdminNavKey =
   | 'dashboard'
   | 'courses'
   | 'people'
+  | 'calendar'
   | 'attendance'
   | 'approvals'
   | 'program'
@@ -216,6 +217,7 @@ export interface CourseQuiz {
   title: string;
   description?: string;
   dueDate: string;
+  dueAt: string | null;
   durationMinutes: number;
   maxAttempts: number;
   maxScore: number;
@@ -234,6 +236,14 @@ export interface RoadmapMilestone {
   title: string;
   targetOutcome: string;
   status: 'Hoàn thành' | 'Đang thực hiện' | 'Sắp tới';
+}
+
+export interface RoadmapSubmissionRow {
+  id:string;courseId:string;phaseId:string;learnerId:string;content:string;attachments:AttachmentRef[];
+  status:'Đã nộp'|'Đã duyệt'|'Yêu cầu sửa';feedback:string;submittedAt:string;
+}
+export interface CalendarEntryRow {
+  id:string;ownerId:string;courseId:string|null;visibility:'course'|'personal';kind:'Lịch học'|'Hoạt động'|'Ghi chú';title:string;content:string;startsAt:string;location:string;
 }
 
 export interface ApprovalRevision {
@@ -634,6 +644,8 @@ export interface LmsStoreState {
   mentoringTasks: MentoringTaskRow[];
   mentorWorkTasks: MentorWorkTaskRow[];
   mentorReviewCounts: Record<string, number>;
+  roadmapSubmissions:RoadmapSubmissionRow[];
+  calendarEntries:CalendarEntryRow[];
   mentoringPrivateNotes: MentoringPrivateNoteRow[];
   fileObjects: FileObjectRow[];
   auditLogs: AuditLogRow[];

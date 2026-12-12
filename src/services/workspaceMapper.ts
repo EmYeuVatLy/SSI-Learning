@@ -355,6 +355,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
           group: (q.group_key as Course['quizzes'][number]['group']) || 'bai_tap',
           title: String(q.title),
           description: String(q.description || ''),
+          dueAt: q.due_at || null,
           dueDate: formatVnDateTime(String(q.due_at)).replace(/(\d{2})\/(\d{2})\/(\d{4})/, '$3-$2-$1'),
           durationMinutes: Number(q.duration_minutes || 15),
           maxAttempts: Number(q.max_attempts || 2),
@@ -404,7 +405,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
       mentorName: cohort?.mentorName || 'Mentor chi nhánh',
       enrolledUserIds: enrolledIds,
       artworkVariant: (c.artwork_variant as Course['artworkVariant']) || 'crimson-grid',
-      roadmap: (courseConfig.templates?.roadmapPhases || TEMPLATE_ROADMAP_PHASES).map((ph) => ({
+      roadmap: Array.isArray(c.roadmap) ? c.roadmap as unknown as Course['roadmap'] : (courseConfig.templates?.roadmapPhases || TEMPLATE_ROADMAP_PHASES).map((ph) => ({
         id: `${cid}-rm-${ph.order}`,
         weekLabel: ph.weekLabel,
         title: ph.title,
@@ -786,6 +787,8 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     mentoringTasks,
     mentorWorkTasks: rawMentorWork.map(t=>({id:t.id,intakeId:t.intake_id,courseId:t.course_id,mentorId:t.mentor_id,assignedBy:t.assigned_by,title:t.title,description:t.description,dueAt:t.due_at,status:t.status as 'Đã giao'|'Đã báo cáo'|'Yêu cầu sửa'|'Đã duyệt',evidenceText:t.evidence_text,reviewNote:t.review_note,submittedAt:t.submitted_at,reviewedAt:t.reviewed_at})),
     mentorReviewCounts: (()=>{const result:Record<string,number>={};const journalCourse=new Map(rawJournals.map(j=>[j.id,j.course_id]));const checklistCourse=new Map(rawChecklist.map(i=>[i.id,i.course_id]));for(const r of rawJournalRevisions){if(!['Đã duyệt','Yêu cầu sửa','Mở lại'].includes(r.status))continue;const key=`${r.actor_id}:${journalCourse.get(r.journal_id)}`;result[key]=(result[key]||0)+1;}for(const r of rawChecklistHistory){if(!['Đã duyệt','Yêu cầu sửa'].includes(r.status))continue;const key=`${r.actor_id}:${checklistCourse.get(r.checklist_item_id)}`;result[key]=(result[key]||0)+1;}return result;})(),
+    roadmapSubmissions:((raw.roadmapSubmissions||[]) as DbRow<'roadmap_submissions'>[]).map(s=>({id:s.id,courseId:s.course_id,phaseId:s.phase_id,learnerId:s.learner_id,content:s.content,attachments:toAttachmentRefs(s.attachments),status:s.status as 'Đã nộp'|'Đã duyệt'|'Yêu cầu sửa',feedback:s.feedback,submittedAt:s.submitted_at})),
+    calendarEntries:((raw.calendarEntries||[]) as DbRow<'calendar_entries'>[]).map(e=>({id:e.id,ownerId:e.owner_id,courseId:e.course_id,visibility:e.visibility as 'course'|'personal',kind:e.kind as 'Lịch học'|'Hoạt động'|'Ghi chú',title:e.title,content:e.content,startsAt:e.starts_at,location:e.location})),
     mentoringPrivateNotes: rawPrivateNotes.map((pn) => ({
       id: String(pn.id),
       meetingId: String(pn.meeting_id),

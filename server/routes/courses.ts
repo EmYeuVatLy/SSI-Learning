@@ -555,11 +555,21 @@ courseRoutes.post('/courses/:courseId/quizzes', requireRoles('admin', 'mentor'),
   }).safeParse(body);
 
   if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Dữ liệu bài kiểm tra chưa hợp lệ.' }, 400);
+  if(!Number.isFinite(Date.parse(parsed.data.dueAt))||Date.parse(parsed.data.dueAt)<=Date.now())return c.json({error:'PAST_DEADLINE',message:'Hạn đóng bài kiểm tra cần ở tương lai. Thời lượng làm bài chỉ bắt đầu khi học viên bấm Bắt đầu.'},400);
 
   const db=createUserClient(env,actor.accessToken);
   const result=await db.rpc('rpc_create_quiz',{p_course_id:courseId,p_input:parsed.data});
   if(result.error)return c.json({error:'QUIZ_CREATE_FAILED',message:result.error.message},400);
   return c.json({quiz:result.data},201);
+});
+
+courseRoutes.patch('/quizzes/:id/schedule',requireRoles('admin','mentor'),async c=>{
+ const parsed=z.object({dueAt:z.iso.datetime({offset:true})}).safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success||Date.parse(parsed.data.dueAt)<=Date.now())return c.json({error:'VALIDATION_ERROR',message:'Chọn hạn đóng bài ở tương lai.'},400);
+ const db=createUserClient(c.get('env'),c.get('user').accessToken);
+ const result=await db.from('quizzes').update({due_at:parsed.data.dueAt}).eq('id',c.req.param('id')!).select('id').single();
+ if(result.error)return c.json({error:'SCHEDULE_FAILED',message:result.error.message},400);
+ return c.json({ok:true});
 });
 
 courseRoutes.post('/quiz-attempts/:attemptId/grade-essay', requireRoles('admin', 'mentor'), async (c) => {

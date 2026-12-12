@@ -52,6 +52,7 @@ const ADMIN_BREADCRUMB_MAP: Record<AdminNavKey, string> = {
   dashboard: 'Tổng quan quản trị',
   courses: 'Khóa học & đợt',
   people: 'Nhân sự & ghi danh',
+  calendar: 'Lịch học & hoạt động',
   attendance: 'Bảng công & xác nhận',
   approvals: 'Nhật ký/KPI chờ duyệt',
   program: 'Chương trình',
@@ -516,6 +517,7 @@ export default function App() {
                 state={state}
                 actor={actor}
                 onOpenCourse={handleOpenCourse}
+                onRunMutation={runMutation}
               />
             )}
             {learnerNav === 'results' && (
@@ -579,6 +581,7 @@ export default function App() {
                 onRunMutation={runMutation}
               />
             )}
+            {adminNav==='calendar'&&actor.role!=='manager'&&<LearnerCalendar state={state} actor={actor} onOpenCourse={handleOpenCourse} onRunMutation={runMutation}/>}
             {adminNav === 'attendance' && (
               <AdminAttendance
                 state={state}

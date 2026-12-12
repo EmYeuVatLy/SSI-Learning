@@ -34,6 +34,9 @@ interface AdminPeopleProps {
 export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMutation }) => {
   const [query, setQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
+  const [roleUser,setRoleUser]=useState<UserProfile|null>(null);
+  const [nextRole,setNextRole]=useState<UserProfile['role']>('mentor');
+  const [roleReason,setRoleReason]=useState('');
   const [removalUser, setRemovalUser] = useState<UserProfile | null>(null);
   const [removalKind, setRemovalKind] = useState<'archive'|'restore'|'course'>('course');
   const [removalCourseId, setRemovalCourseId] = useState('');
@@ -91,7 +94,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
   const [mentorModalOpen, setMentorModalOpen] = useState(false);
   const [mIntakeId, setMIntakeId] = useState(state.cohorts[0]?.id || '');
   const [mMentorId, setMMentorId] = useState(
-    state.users.find((u) => u.role === 'mentor' && u.accountStatus === 'active' && !u.archivedAt)?.id || ''
+    state.users.find((u) => ['admin','mentor'].includes(u.role) && u.accountStatus === 'active' && !u.archivedAt)?.id || ''
   );
   const [mAction, setMAction] = useState<'assign' | 'revoke'>('assign');
   const [mReason, setMReason] = useState('');
@@ -368,6 +371,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                           </button>
                           {actor.role === 'admin' && (
                             <>
+                              {!u.archivedAt&&<button type="button" onClick={()=>{setRoleUser(u);setNextRole('mentor');setRoleReason('');}} className="px-2.5 py-1.5 rounded-lg border text-xs">Đổi vai trò</button>}
                               {u.membershipId && (
                                 <button
                                   type="button"
@@ -452,6 +456,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                   )}
                 </div>
                 <div className="flex items-center gap-1.5">
+                  {st.id!==actor.id&&!st.archivedAt&&<button type="button" onClick={()=>{setRoleUser(st);setNextRole(st.role);setRoleReason('');}} className="px-2.5 py-1 rounded border text-xs">Đổi vai trò</button>}
                   <StatusTag
                     label={st.accountStatus === 'locked' ? 'Bị khóa' : 'Hoạt động'}
                     tone={st.accountStatus === 'locked' ? 'danger' : 'success'}
@@ -1063,6 +1068,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
       </Modal>
 
       {/* ACCOUNT SECURITY ACTION MODAL (Lock / Reset Password / Google Allowlist) */}
+      <Modal open={Boolean(roleUser)} onClose={()=>setRoleUser(null)} title={`Đổi vai trò: ${roleUser?.name||''}`} maxWidth="max-w-md"><div className="space-y-3"><p className="text-xs text-[#5B6B84]">Lịch sử học tập và chấm công được giữ. Sau khi đổi, người dùng đăng nhập lại; phân công đợt riêng nếu chuyển sang Mentor.</p><label className="block text-xs">Vai trò mới<select aria-label="Vai trò mới" value={nextRole} onChange={e=>setNextRole(e.target.value as UserProfile['role'])} className="w-full border rounded-lg p-2 mt-1"><option value="learner">Học viên</option><option value="mentor">Mentor</option><option value="manager">Quản lý tổng hợp</option><option value="admin">Quản trị viên</option></select></label><label className="block text-xs">Lý do đổi vai trò<textarea aria-label="Lý do đổi vai trò" value={roleReason} onChange={e=>setRoleReason(e.target.value)} rows={3} className="w-full border rounded-lg p-2 mt-1"/></label><button type="button" disabled={roleReason.trim().length<3||nextRole===roleUser?.role} onClick={()=>{if(roleUser)void onRunMutation(()=>apiClient.changeUserRole(roleUser.id,nextRole,roleReason.trim()),'Đã đổi vai trò; người dùng cần đăng nhập lại.').then(ok=>{if(ok)setRoleUser(null);});}} className="px-3 py-2 rounded-lg bg-[#D7193F] text-white text-xs disabled:opacity-50">Lưu vai trò</button></div></Modal>
       <Modal
         open={Boolean(actionUser)}
         onClose={() => setActionUser(null)}
@@ -1218,14 +1224,14 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
             >
               <option value="">Chọn Mentor</option>
               {state.users
-                .filter((u) => u.role === 'mentor' && u.accountStatus === 'active' && !u.archivedAt)
+                .filter((u) => ['admin','mentor'].includes(u.role) && u.accountStatus === 'active' && !u.archivedAt)
                 .map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name} ({m.code})
                   </option>
                 ))}
             </select>
-            {state.users.filter(u=>u.role==='mentor'&&u.accountStatus==='active'&&!u.archivedAt).length===0&&<button type="button" onClick={()=>{setMentorModalOpen(false);setURole('mentor');setCreateUserOpen(true);}} className="mt-2 text-xs font-semibold text-[#D7193F] underline">Chưa có Mentor · Tạo tài khoản Mentor</button>}
+            {state.users.filter(u=>['admin','mentor'].includes(u.role)&&u.accountStatus==='active'&&!u.archivedAt).length===0&&<button type="button" onClick={()=>{setMentorModalOpen(false);setURole('mentor');setCreateUserOpen(true);}} className="mt-2 text-xs font-semibold text-[#D7193F] underline">Chưa có Mentor · Tạo tài khoản Mentor</button>}
           </div>
           <div className="grid grid-cols-2 gap-2">
             {(['assign', 'revoke'] as const).map((act) => (

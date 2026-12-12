@@ -152,7 +152,8 @@ export const apiClient = {
         | 'assignment_submission'
         | 'checklist_evidence'
         | 'journal_evidence'
-        | 'task_evidence';
+        | 'task_evidence'
+        | 'roadmap_evidence';
       entityId: string;
       courseId?: string | null;
     }
@@ -196,6 +197,14 @@ export const apiClient = {
     apiFetch<{ downloadUrl: string; originalName: string; mimeType: string }>(
       `/api/files/${fileId}/download-url`
     ),
+
+  saveCourseRoadmap:(id:string,phases:import('../types/lms').RoadmapMilestone[])=>apiFetch<{ok:boolean}>(`/api/courses/${id}/roadmap`,{method:'PUT',body:JSON.stringify({phases})}),
+  submitRoadmap:(id:string,payload:{phaseId:string;content:string;attachments:import('../types/lms').AttachmentRef[]})=>apiFetch<{submission:unknown}>(`/api/courses/${id}/roadmap-submissions`,{method:'POST',body:JSON.stringify(payload)}),
+  reviewRoadmap:(id:string,status:'Đã duyệt'|'Yêu cầu sửa',feedback:string)=>apiFetch<{submission:unknown}>(`/api/roadmap-submissions/${id}/review`,{method:'POST',body:JSON.stringify({status,feedback})}),
+  createCalendarEntry:(payload:Omit<import('../types/lms').CalendarEntryRow,'id'|'ownerId'>)=>apiFetch<{entry:unknown}>('/api/calendar-entries',{method:'POST',body:JSON.stringify(payload)}),
+  deleteCalendarEntry:(id:string)=>apiFetch<{ok:boolean}>(`/api/calendar-entries/${id}`,{method:'DELETE'}),
+  changeUserRole:(id:string,role:string,reason:string)=>apiFetch<{ok:boolean}>(`/api/admin/users/${id}/role`,{method:'POST',body:JSON.stringify({role,reason})}),
+  updateQuizSchedule:(id:string,dueAt:string)=>apiFetch<{ok:boolean}>(`/api/quizzes/${id}/schedule`,{method:'PATCH',body:JSON.stringify({dueAt})}),
 
   // Attendance
   clockIn: () => apiFetch<{ record: unknown }>('/api/attendance/clock-in', { method: 'POST' }),

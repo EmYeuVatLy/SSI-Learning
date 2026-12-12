@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import { Course } from '../../types/lms';
 
 export const SsiLogoMark: React.FC<{ className?: string }> = ({ className = 'w-8 h-8' }) => (
-  <img src="/ssi-login-hero.png" alt="SSI" className={`${className} rounded-[25%] object-cover bg-[#D7193F]`} />
+  <svg viewBox="0 0 64 64" role="img" aria-label="SSI" className={className}>
+    <rect width="64" height="64" rx="15" fill="#D7193F" />
+    <text x="32" y="41" textAnchor="middle" fill="white" fontFamily="Arial, sans-serif" fontSize="29" fontWeight="900" letterSpacing="-1.5">SSI</text>
+  </svg>
 );
 
 export const CourseArtworkBanner: React.FC<{

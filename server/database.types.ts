@@ -278,6 +278,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"calendar_entries": {
+                  Row: {
+                    "content": string,"course_id": string | null,"created_at": string,"id": string,"kind": string,"location": string,"owner_id": string,"starts_at": string,"title": string,"visibility": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content"?: string,"course_id"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"location"?: string,"owner_id": string,"starts_at": string,"title": string,"visibility": string
+                  }
+                  Update: {
+                    "content"?: string,"course_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"location"?: string,"owner_id"?: string,"starts_at"?: string,"title"?: string,"visibility"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_entries_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "calendar_entries_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"checklist_history": {
                   Row: {
                     "actor_id": string,"checklist_item_id": string,"created_at": string,"evidence_text": string,"id": string,"reason": string,"status": string
@@ -414,14 +440,14 @@ isOneToOne: false
                   ]
                 },"courses": {
                   Row: {
-                    "artwork_variant": string,"code": string,"completion_criteria": NonNullable<Json>,"cover_image_path": string | null,"created_at": string,"created_by": string | null,"description": string,"end_date": string,"id": string,"intake_id": string,"name": string,"pass_score": number,"start_date": string,"status": string,"updated_at": string
+                    "artwork_variant": string,"code": string,"completion_criteria": NonNullable<Json>,"cover_image_path": string | null,"created_at": string,"created_by": string | null,"description": string,"end_date": string,"id": string,"intake_id": string,"name": string,"pass_score": number,"roadmap": Json | null,"start_date": string,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "artwork_variant"?: string,"code": string,"completion_criteria"?: NonNullable<Json>,"cover_image_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"end_date": string,"id"?: string,"intake_id": string,"name": string,"pass_score"?: number,"start_date": string,"status"?: string,"updated_at"?: string
+                    "artwork_variant"?: string,"code": string,"completion_criteria"?: NonNullable<Json>,"cover_image_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"end_date": string,"id"?: string,"intake_id": string,"name": string,"pass_score"?: number,"roadmap"?: Json | null,"start_date": string,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "artwork_variant"?: string,"code"?: string,"completion_criteria"?: NonNullable<Json>,"cover_image_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"end_date"?: string,"id"?: string,"intake_id"?: string,"name"?: string,"pass_score"?: number,"start_date"?: string,"status"?: string,"updated_at"?: string
+                    "artwork_variant"?: string,"code"?: string,"completion_criteria"?: NonNullable<Json>,"cover_image_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"end_date"?: string,"id"?: string,"intake_id"?: string,"name"?: string,"pass_score"?: number,"roadmap"?: Json | null,"start_date"?: string,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1304,6 +1330,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"roadmap_submissions": {
+                  Row: {
+                    "attachments": NonNullable<Json>,"content": string,"course_id": string,"feedback": string,"id": string,"learner_id": string,"phase_id": string,"reviewed_by": string | null,"status": string,"submitted_at": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attachments"?: NonNullable<Json>,"content"?: string,"course_id": string,"feedback"?: string,"id"?: string,"learner_id": string,"phase_id": string,"reviewed_by"?: string | null,"status"?: string,"submitted_at"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "attachments"?: NonNullable<Json>,"content"?: string,"course_id"?: string,"feedback"?: string,"id"?: string,"learner_id"?: string,"phase_id"?: string,"reviewed_by"?: string | null,"status"?: string,"submitted_at"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "roadmap_submissions_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "roadmap_submissions_learner_id_fkey"
+      columns: ["learner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "roadmap_submissions_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"session_attendance": {
                   Row: {
                     "id": string,"learner_id": string,"note": string,"original_status": string | null,"session_id": string,"status": string,"verified_at": string | null,"verified_by": string | null
@@ -1524,6 +1582,9 @@ isOneToOne: false
                            },
 "app_can_upload_file":
 { Args: { "p_course": string | null,"p_entity": string | null,"p_type": string | null }; Returns: boolean
+                           },
+"app_course_roadmap":
+{ Args: { "p_course": string | null }; Returns: Json
                            },
 "app_current_role":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -1902,6 +1963,7 @@ isOneToOne: false
 "intake_id": string,
 "name": string,
 "pass_score": number,
+"roadmap": Json | null,
 "start_date": string,
 "status": string,
 "updated_at": string

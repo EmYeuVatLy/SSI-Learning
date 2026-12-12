@@ -68,6 +68,7 @@ const ADMIN_MENU: Array<{
   { key: 'dashboard', label: 'Tổng quan quản trị', icon: LayoutDashboard },
   { key: 'courses', label: 'Khóa học & đợt', icon: BookOpen },
   { key: 'people', label: 'Nhân sự & ghi danh', icon: Users },
+  { key: 'calendar', label: 'Lịch học & hoạt động', icon: CalendarDays },
   { key: 'attendance', label: 'Bảng công & xác nhận', icon: Clock },
   { key: 'approvals', label: 'Nhật ký/KPI chờ duyệt', icon: ClipboardCheck },
   { key: 'program', label: 'Chương trình', icon: SlidersHorizontal },

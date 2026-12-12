@@ -374,13 +374,13 @@ practiceRoutes.post('/mentoring/mentor-work', requireRoles('admin'), async c=>{
   return c.json({task:data},201);
 });
 
-practiceRoutes.post('/mentoring/mentor-work/:id/report',requireRoles('mentor'),async c=>{
+practiceRoutes.post('/mentoring/mentor-work/:id/report',requireRoles('mentor','admin'),async c=>{
   const parsed=z.object({evidenceText:z.string().trim().min(2).max(10000)}).safeParse(await c.req.json().catch(()=>null));
   if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Cần nội dung báo cáo công việc.'},400);
   const actor=c.get('user'),db=createUserClient(c.get('env'),actor.accessToken);
   const {data:task}=await db.from('mentor_work_tasks').select('status').eq('id',c.req.param('id')!).eq('mentor_id',actor.id).single();
   if(!task||!['Đã giao','Yêu cầu sửa'].includes(task.status))return c.json({error:'INVALID_STATE',message:'Công việc không thể gửi báo cáo ở trạng thái này.'},409);
-  const {data,error}=await db.from('mentor_work_tasks').update({status:'Đã báo cáo',evidence_text:parsed.data.evidenceText}).eq('id',c.req.param('id')!).eq('mentor_id',actor.id).select().single();
+  const {data,error}=await db.from('mentor_work_tasks').update({status:'Đã báo cáo',evidence_text:parsed.data.evidenceText,submitted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',c.req.param('id')!).eq('mentor_id',actor.id).select().single();
   if(error)return c.json({error:'MENTOR_TASK_REPORT_FAILED',message:error.message},400);
   return c.json({task:data});
 });
@@ -389,7 +389,8 @@ practiceRoutes.post('/mentoring/mentor-work/:id/review',requireRoles('admin'),as
   const parsed=z.object({status:z.enum(['Đã duyệt','Yêu cầu sửa']),reviewNote:z.string().trim().max(5000).default('')}).safeParse(await c.req.json().catch(()=>null));
   if(!parsed.success||parsed.data.status==='Yêu cầu sửa'&&!parsed.data.reviewNote)return c.json({error:'VALIDATION_ERROR',message:'Cần trạng thái và nhận xét hợp lệ.'},400);
   const db=createUserClient(c.get('env'),c.get('user').accessToken);
-  const {data:before}=await db.from('mentor_work_tasks').select('status').eq('id',c.req.param('id')!).single();
+  const {data:before}=await db.from('mentor_work_tasks').select('status,mentor_id').eq('id',c.req.param('id')!).single();
+  if(before?.mentor_id===c.get('user').id)return c.json({error:'SELF_REVIEW_BLOCKED',message:'Cần quản trị viên khác duyệt nhiệm vụ của bạn.'},403);
   if(!before||before.status!=='Đã báo cáo')return c.json({error:'INVALID_STATE',message:'Chỉ duyệt công việc mentor đã báo cáo.'},409);
   const {data,error}=await db.from('mentor_work_tasks').update({status:parsed.data.status,review_note:parsed.data.reviewNote,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',c.req.param('id')!).select().single();
   if(error)return c.json({error:'MENTOR_TASK_REVIEW_FAILED',message:error.message},400);

@@ -182,6 +182,21 @@ adminRoutes.post('/users/:id/restore', async c => {
   return c.json({ok:true});
 });
 
+adminRoutes.post('/users/:id/role',async c=>{
+ const parsed=z.object({role:z.enum(['learner','mentor','manager','admin']),reason:z.string().trim().min(3).max(1000)}).safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Cần vai trò và lý do thay đổi.'},400);
+ const actor=c.get('user'),id=c.req.param('id')!;
+ if(actor.id===id)return c.json({error:'SELF_ROLE_BLOCKED',message:'Không đổi vai trò tài khoản quản trị đang sử dụng.'},400);
+ const db=createAdminClient(c.get('env')),before=await db.from('profiles').select('role,archived_at').eq('id',id).single();
+ if(!before.data||before.data.archived_at)return c.json({error:'NOT_FOUND',message:'Tài khoản không tồn tại hoặc đã ẩn.'},404);
+ const result=await db.from('profiles').update({role:parsed.data.role,updated_at:new Date().toISOString()}).eq('id',id);
+ if(result.error)return c.json({error:'ROLE_FAILED',message:result.error.message},400);
+ const revoked=await db.rpc('rpc_revoke_user_sessions',{p_user_id:id});
+ if(revoked.error)return c.json({error:'REVOKE_FAILED',message:'Đã đổi vai trò; chưa thu hồi được phiên cũ, vui lòng thử lại.'},503);
+ await appendAuditLog(c.get('env'),{actorId:actor.id,action:'CHANGE_USER_ROLE',entityType:'profile',entityId:id,beforeData:before.data,afterData:{role:parsed.data.role},reason:parsed.data.reason});
+ return c.json({ok:true});
+});
+
 adminRoutes.post('/users/:id/reset-password', async (c) => {
   const env = c.get('env');
   const actor = c.get('user');

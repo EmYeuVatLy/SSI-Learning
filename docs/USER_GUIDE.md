@@ -62,6 +62,16 @@ Admin phải đối chiếu sự có mặt bằng căn cứ thực tế. Nút ch
 
 Nếu quên bấm, học viên gửi giải trình hoặc admin bổ sung có căn cứ. Lưu trữ bản thử cần lý do; khôi phục bị chặn nếu đã có bản mới cùng ngày. Không tự xóa lịch sử thật để thử lại.
 
-## 6. Khi gặp lỗi
+## 6. Lộ trình, lịch và phân công
+
+Trong **Khóa học & đợt**, dùng ba nút riêng **Thêm học liệu**, **Tạo bài nộp tệp** và **Tạo kỳ kiểm tra / tự luận**. Hạn đóng kỳ kiểm tra khác với thời lượng làm bài: đồng hồ thời lượng chỉ chạy sau khi học viên bắt đầu. Admin/mentor mở tab **Kỳ kiểm tra** để xem thử và chọn đáp án mà không tính lượt thi; có thể đổi hạn đóng tại danh sách đề. Khi kỳ kiểm tra đã đóng, học viên thấy ngày giờ đóng và cần người phụ trách gia hạn.
+
+Admin mở tab **Lộ trình → Chỉnh lộ trình khóa** để đổi tuần, tên, yêu cầu bài nộp và thêm giai đoạn trực tiếp trong khóa. Giai đoạn đã có bài nộp được giữ để đối chiếu. Học viên mở từng giai đoạn, viết nội dung hoặc nộp tệp bất kỳ định dạng (tối đa 15 MB/tệp, 10 tệp/bài). Admin/mentor nhận xét, duyệt hoặc yêu cầu sửa tại cùng giai đoạn. Đây là bài thực hành lộ trình, không tự tạo trọng số trong bảng điểm. Checklist 20 bước được gom theo nhóm có thể mở/đóng; từng bước và cơ chế duyệt được giữ riêng.
+
+Trong **Nhân sự & ghi danh**, phân công người phụ trách từ tài khoản **Admin hoặc Mentor**. Admin có thể chọn **Đổi vai trò** trên tài khoản học viên khi người đó kết thúc thực tập và trở thành mentor; hồ sơ cũ được giữ, phiên đăng nhập cũ được thu hồi. Sau đó phân công mentor vào đợt cần phụ trách.
+
+Admin/mentor dùng **Lịch học & hoạt động → Thêm lịch / hoạt động** để công bố sự kiện cho học viên trong khóa. Học viên dùng **Lịch học → Thêm ghi chú cá nhân** để lưu kế hoạch riêng. Ghi chú cá nhân chỉ hiển thị cho chủ tài khoản. Bấm vào sự kiện để xem nội dung, địa điểm và xóa khi có quyền.
+
+## 7. Khi gặp lỗi
 
 Thông báo phiên bản cũ: tải lại bản ghi rồi đối chiếu trước khi lưu. Không thấy khóa: kiểm tra ghi danh, trạng thái hồ sơ và quyền mentor. Không mở được tệp: kiểm tra đã tải hoàn tất và còn quyền với bài/khóa. Google chưa bật: dùng username/mật khẩu được cấp; chỉ bật Gmail sau khi admin liên kết và cấu hình OAuth thật.

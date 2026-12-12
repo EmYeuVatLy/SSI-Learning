@@ -22,6 +22,7 @@ export async function qaUser(role:'admin'|'learner'|'mentor'|'manager'):Promise<
 export async function createFixture(){
  const users:QaUser[]=[];const programId=randomUUID();const versionId=randomUUID();let intakeId='';let courseId='';const storagePaths:string[]=[];
  async function cleanup(){
+   if(users.length)await rootDb.from('calendar_entries').delete().in('owner_id',users.map(u=>u.id));
    if(users.length)await rootDb.from('lifecycle_history').delete().in('user_id',users.map(u=>u.id));
    // A UI test may create extra intakes before failing. All belong to this unique QA version.
    const extra=await row(rootDb.from('intakes').select('id').eq('program_version_id',versionId));
