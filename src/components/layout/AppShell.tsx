@@ -213,134 +213,19 @@ export const AppShell: React.FC<AppShellProps> = ({
     .toUpperCase();
 
   return (
-    <div className="min-h-screen flex bg-[#F5F6FA] text-[#24334B]">
-      {/* Fixed desktop sidebar */}
-      <aside className={`${sidebarCollapsed?'w-[76px]':'w-[264px]'} transition-[width] duration-200 shrink-0 bg-white border-r border-[#E4E8F0] flex flex-col sticky top-0 h-screen`}>
-        <div className={`${sidebarCollapsed?'px-4':'px-5'} h-16 flex items-center gap-3 border-b border-[#E4E8F0]`}>
-          <SsiLogoMark className="w-10 h-10 shrink-0" />
-          <div className={`min-w-0 ${sidebarCollapsed?'hidden':''}`}>
-            <div className="text-[15px] font-bold tracking-tight text-[#24334B] whitespace-nowrap">
-              SSI Training
-            </div>
-            <div className="text-[11px] text-[#5B6B84] whitespace-nowrap truncate">
-              {space === 'learner' ? 'Cổng Người học' : 'Cổng Quản trị & Mentor'}
-            </div>
+    <div className="lms-shell min-h-screen bg-[#F4F5F7] text-[#24334B]">
+        <header className="h-[68px] bg-white border-b border-[#DEE3EA] px-6 flex items-center justify-between gap-6 sticky top-0 z-40 lms-topbar">
+          <div className="flex items-center gap-8 min-w-0">
+            <a className="lms-brand flex items-center gap-3 shrink-0" href={space==='learner'?buildLearnerPath('overview'):buildAdminPath('dashboard')} onClick={e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();onSelectBreadcrumb(0);}}>
+              <SsiLogoMark className="w-10 h-10"/>
+              <div><div className="text-[18px] font-bold tracking-tight text-[#24334B]">SSI Training</div><div className="text-[11px] text-[#6B7280]">Cổng đào tạo & thực tập</div></div>
+            </a>
+            <nav aria-label="Điều hướng nhanh" className="hidden xl:flex h-[68px] items-stretch gap-6 text-sm">
+              <button type="button" onClick={()=>space==='learner'?onSelectLearnerNav('overview'):onSelectAdminNav('dashboard')} className="border-b-2 border-transparent hover:border-[#D7193F] hover:text-[#D7193F]">Trang chính</button>
+              <button type="button" onClick={()=>space==='learner'?onSelectLearnerNav('courses'):onSelectAdminNav('courses')} className="border-b-2 border-transparent hover:border-[#D7193F] hover:text-[#D7193F]">{space==='learner'?'Khóa học của tôi':'Quản lý khóa học'}</button>
+            </nav>
           </div>
-        </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Điều hướng chính">
-          {space === 'learner'
-            ? LEARNER_MENU.map((item) => {
-                const Icon = item.icon;
-                const active = learnerNav === item.key;
-                return (
-                  <a
-                    key={item.key}
-                    href={buildLearnerPath(item.key)}
-                    role="button"
-                    aria-label={item.label}
-                    title={sidebarCollapsed?item.label:undefined}
-                    onClick={(event) => {
-                      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-                      event.preventDefault();
-                      onSelectLearnerNav(item.key);
-                    }}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14px] font-medium transition-colors whitespace-nowrap ${
-                      active
-                        ? 'bg-[#FDF2F4] text-[#D7193F] font-semibold'
-                        : 'text-[#5B6B84] hover:text-[#24334B] hover:bg-[#F5F6FA]'
-                    }`}
-                  >
-                    <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#D7193F]' : ''}`} />
-                    <span className={`truncate ${sidebarCollapsed?'hidden':''}`}>{item.label}</span>
-                  </a>
-                );
-              })
-            : visibleAdminMenu.map((item) => {
-                const Icon = item.icon;
-                const active = adminNav === item.key;
-                let badgeCount = 0;
-                if (item.key === 'attendance') {
-                  badgeCount = state.attendance.filter(
-                    (a) =>
-                      !a.archived &&
-                      (a.checkInStatus === 'Chờ duyệt' || a.checkOutStatus === 'Chờ duyệt')
-                  ).length;
-                } else if (item.key === 'approvals') {
-                  badgeCount = state.approvals.filter(
-                    (a) => a.status === 'Chờ duyệt' || a.status === 'Đã gửi'
-                  ).length;
-                }
-
-                return (
-                  <a
-                    key={item.key}
-                    href={buildAdminPath(item.key)}
-                    role="button"
-                    aria-label={item.label}
-                    title={sidebarCollapsed?item.label:undefined}
-                    onClick={(event) => {
-                      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-                      event.preventDefault();
-                      onSelectAdminNav(item.key);
-                    }}
-                    className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[14px] font-medium transition-colors whitespace-nowrap ${
-                      active
-                        ? 'bg-[#FDF2F4] text-[#D7193F] font-semibold'
-                        : 'text-[#5B6B84] hover:text-[#24334B] hover:bg-[#F5F6FA]'
-                    }`}
-                  >
-                    <span className="flex items-center gap-3 min-w-0">
-                      <Icon
-                        className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#D7193F]' : ''}`}
-                      />
-                      <span className={`truncate ${sidebarCollapsed?'hidden':''}`}>{item.label}</span>
-                    </span>
-                    {badgeCount > 0 && !sidebarCollapsed && (
-                      <span className="font-mono-num text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#24334B]/10 text-[#24334B]">
-                        {badgeCount}
-                      </span>
-                    )}
-                  </a>
-                );
-              })}
-        </nav>
-
-        <div className="p-3 border-t border-[#E4E8F0]">
-          <button type="button" aria-label={sidebarCollapsed?'Mở rộng thanh bên':'Thu gọn thanh bên'} aria-expanded={!sidebarCollapsed} onClick={()=>setSidebarCollapsed(value=>{localStorage.setItem('ssi-sidebar-collapsed',String(!value));return !value;})} className="w-full flex items-center justify-center gap-2 rounded-xl border p-2 text-xs text-[#5B6B84] hover:text-[#D7193F]">
-            {sidebarCollapsed?<PanelLeftOpen className="w-5 h-5"/>:<><PanelLeftClose className="w-5 h-5"/>Thu gọn thanh bên</>}
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-16 bg-white border-b border-[#E4E8F0] px-7 flex items-center justify-between gap-6 sticky top-0 z-30">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
-            {breadcrumbs.map((crumb, idx) => {
-              const isLast = idx === breadcrumbs.length - 1;
-              const canNavigate = !isLast && !actor.mustChangePassword;
-              return (
-                <React.Fragment key={`${crumb}-${idx}`}>
-                  {idx > 0 && <ChevronRight className="w-4 h-4 text-[#9AA6B8] shrink-0" />}
-                  {canNavigate ? (
-                    <button
-                      type="button"
-                      onClick={() => onSelectBreadcrumb(idx)}
-                      className="truncate text-left text-[#5B6B84] hover:text-[#D7193F] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D7193F] rounded-sm"
-                      title={`Quay về ${crumb}`}
-                    >
-                      {crumb}
-                    </button>
-                  ) : (
-                    <span className={`truncate ${isLast ? 'font-semibold text-[#24334B]' : 'text-[#5B6B84]'}`} aria-current={isLast ? 'page' : undefined}>
-                      {crumb}
-                    </span>
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </nav>
 
           <div className="flex items-center gap-3 shrink-0">
             <div ref={searchRef} className="relative w-72">
@@ -522,8 +407,124 @@ export const AppShell: React.FC<AppShellProps> = ({
             </div>
           </div>
         </header>
+      <div className="flex items-start">
+      <aside className={`${sidebarCollapsed?'w-[76px]':'w-[248px]'} transition-[width] duration-200 shrink-0 bg-[#F8F9FB] border-r border-[#E4E8F0] flex flex-col sticky top-[68px] h-[calc(100vh-68px)]`}>
+        {!sidebarCollapsed&&<div className="px-5 pt-6 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#7A8495]">Không gian làm việc</div>}
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Điều hướng chính">
+          {space === 'learner'
+            ? LEARNER_MENU.map((item) => {
+                const Icon = item.icon;
+                const active = learnerNav === item.key;
+                return (
+                  <a
+                    key={item.key}
+                    href={buildLearnerPath(item.key)}
+                    role="button"
+                    aria-label={item.label}
+                    title={sidebarCollapsed?item.label:undefined}
+                    onClick={(event) => {
+                      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      onSelectLearnerNav(item.key);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14px] font-medium transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[#FDF2F4] text-[#D7193F] font-semibold'
+                        : 'text-[#5B6B84] hover:text-[#24334B] hover:bg-[#F5F6FA]'
+                    }`}
+                  >
+                    <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#D7193F]' : ''}`} />
+                    <span className={`truncate ${sidebarCollapsed?'hidden':''}`}>{item.label}</span>
+                  </a>
+                );
+              })
+            : visibleAdminMenu.map((item) => {
+                const Icon = item.icon;
+                const active = adminNav === item.key;
+                let badgeCount = 0;
+                if (item.key === 'attendance') {
+                  badgeCount = state.attendance.filter(
+                    (a) =>
+                      !a.archived &&
+                      (a.checkInStatus === 'Chờ duyệt' || a.checkOutStatus === 'Chờ duyệt')
+                  ).length;
+                } else if (item.key === 'approvals') {
+                  badgeCount = state.approvals.filter(
+                    (a) => a.status === 'Chờ duyệt' || a.status === 'Đã gửi'
+                  ).length;
+                }
 
-        <main className="flex-1 px-7 py-6 max-w-[1320px] w-full mx-auto">{children}</main>
+                return (
+                  <a
+                    key={item.key}
+                    href={buildAdminPath(item.key)}
+                    role="button"
+                    aria-label={item.label}
+                    title={sidebarCollapsed?item.label:undefined}
+                    onClick={(event) => {
+                      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      onSelectAdminNav(item.key);
+                    }}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[14px] font-medium transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[#FDF2F4] text-[#D7193F] font-semibold'
+                        : 'text-[#5B6B84] hover:text-[#24334B] hover:bg-[#F5F6FA]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3 min-w-0">
+                      <Icon
+                        className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#D7193F]' : ''}`}
+                      />
+                      <span className={`truncate ${sidebarCollapsed?'hidden':''}`}>{item.label}</span>
+                    </span>
+                    {badgeCount > 0 && !sidebarCollapsed && (
+                      <span className="font-mono-num text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#24334B]/10 text-[#24334B]">
+                        {badgeCount}
+                      </span>
+                    )}
+                  </a>
+                );
+              })}
+        </nav>
+
+        <div className="p-3 border-t border-[#E4E8F0]">
+          <button type="button" aria-label={sidebarCollapsed?'Mở rộng thanh bên':'Thu gọn thanh bên'} aria-expanded={!sidebarCollapsed} onClick={()=>setSidebarCollapsed(value=>{localStorage.setItem('ssi-sidebar-collapsed',String(!value));return !value;})} className="w-full flex items-center justify-center gap-2 rounded-xl border p-2 text-xs text-[#5B6B84] hover:text-[#D7193F]">
+            {sidebarCollapsed?<PanelLeftOpen className="w-5 h-5"/>:<><PanelLeftClose className="w-5 h-5"/>Thu gọn thanh bên</>}
+          </button>
+        </div>
+      </aside>
+        <div className="flex-1 min-w-0 flex flex-col min-h-[calc(100vh-68px)]">
+          <main className="flex-1 px-5 lg:px-8 py-5 max-w-[1500px] w-full mx-auto">
+            <div className="mb-5">          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
+            {breadcrumbs.map((crumb, idx) => {
+              const isLast = idx === breadcrumbs.length - 1;
+              const canNavigate = !isLast && !actor.mustChangePassword;
+              return (
+                <React.Fragment key={`${crumb}-${idx}`}>
+                  {idx > 0 && <ChevronRight className="w-4 h-4 text-[#9AA6B8] shrink-0" />}
+                  {canNavigate ? (
+                    <button
+                      type="button"
+                      onClick={() => onSelectBreadcrumb(idx)}
+                      className="truncate text-left text-[#5B6B84] hover:text-[#D7193F] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D7193F] rounded-sm"
+                      title={`Quay về ${crumb}`}
+                    >
+                      {crumb}
+                    </button>
+                  ) : (
+                    <span className={`truncate ${isLast ? 'font-semibold text-[#24334B]' : 'text-[#5B6B84]'}`} aria-current={isLast ? 'page' : undefined}>
+                      {crumb}
+                    </span>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </nav></div>
+            {children}
+          </main>
+          <footer className="border-t border-[#E3E6EB] bg-white px-8 py-4 text-xs text-[#737C8C] flex flex-wrap justify-between gap-2"><span>SSI Training · Học tập và phát triển</span><span>{space==='learner'?'Không gian người học':'Không gian quản trị & mentor'}</span></footer>
+        </div>
       </div>
     </div>
   );

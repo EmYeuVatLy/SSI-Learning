@@ -51,6 +51,25 @@
 @keyframes toast-in {from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
 .toast-enter {animation:toast-in 180ms ease-out}
 
+.lms-topbar {box-shadow:0 1px 5px #18263508;border-top:3px solid #D7193F}
+.lms-shell h1 {letter-spacing:-.025em;line-height:1.25}
+.lms-shell h2 {letter-spacing:-.012em}
+.lms-shell aside nav a {border-radius:6px;border-left:3px solid transparent;padding-left:12px;min-height:44px}
+.lms-shell aside nav a.bg-\[\#FDF2F4\] {border-left-color:#D7193F;background:#FBECEF}
+.lms-shell .rounded-2xl {border-radius:10px}
+.lms-shell .rounded-xl {border-radius:8px}
+.lms-shell [role="tablist"] {gap:22px;padding-top:0}
+.lms-shell [role="tablist"] [role="tab"] {border-radius:0;border-bottom:3px solid transparent;padding:15px 0 12px;font-size:14px}
+.lms-shell [role="tablist"] [aria-selected="true"] {color:#BE1433;background:transparent;border-bottom-color:#D7193F}
+.lms-shell [role="tablist"] [aria-selected="false"]:hover {background:transparent;color:#BE1433}
+.course-section summary {list-style:none;display:flex;gap:14px;align-items:center;cursor:pointer}
+.course-section summary::-webkit-details-marker {display:none}
+.course-section summary::before {content:'›';display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#F0F2F5;color:#475467;font-size:24px;flex-shrink:0;transition:transform 150ms}
+.course-section[open] summary::before {transform:rotate(90deg);color:#D7193F;background:#FBECEF}
+.course-section[open] summary {border-bottom:1px solid #E8EBEF}
+.lms-shell details:not(.course-section) summary {color:#26364E}
+.lms-shell input:not([type="checkbox"]):not([type="radio"]),.lms-shell textarea {border-color:#D8DFE8}
+
 @supports (appearance: base-select) {
   select, select::picker(select) {appearance:base-select;}
   select::picker(select) {

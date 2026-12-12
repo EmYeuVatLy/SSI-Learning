@@ -37,6 +37,7 @@ function readCookie(name: string): string | null {
 }
 
 let refreshInFlight: Promise<boolean> | null = null;
+let workspaceInFlight:Promise<Record<string,unknown>>|null=null;
 
 async function tryRefreshSession(): Promise<boolean> {
   if (!refreshInFlight) {
@@ -81,6 +82,7 @@ export async function apiFetch<T>(
 
   if (
     res.status === 401 &&
+    Boolean(readCookie('ssi_csrf')) &&
     allowRetry &&
     !path.startsWith('/api/auth/login') &&
     !path.startsWith('/api/auth/refresh') &&
@@ -140,7 +142,13 @@ export const apiClient = {
       body: JSON.stringify({ currentPassword, newPassword }),
     }),
 
-  getWorkspace: () => apiFetch<Record<string, unknown>>('/api/workspace'),
+  getWorkspace: (fresh=false) => {
+    if(workspaceInFlight&&!fresh)return workspaceInFlight;
+    const pending=apiFetch<Record<string,unknown>>('/api/workspace');
+    workspaceInFlight=pending;
+    void pending.finally(()=>{if(workspaceInFlight===pending)workspaceInFlight=null;}).catch(()=>{});
+    return pending;
+  },
 
   // Files via private Supabase signed URLs
   uploadPrivateFile: async (

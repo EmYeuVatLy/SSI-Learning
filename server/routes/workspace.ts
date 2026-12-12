@@ -4,6 +4,7 @@ import {getVnNow} from '../../shared/time.ts';
 import {requireAuth,requireConfiguredBackend,verifyOriginAndCsrf,type AppHonoEnv} from '../middleware/auth.ts';
 import {createUserClient} from '../supabase.ts';
 import type {Database} from '../database.types.ts';
+import {getBackendStatus} from '../env.ts';
 type Row<K extends keyof Database['public']['Tables']> = Database['public']['Tables'][K]['Row'];
 export const workspaceRoutes=new Hono<AppHonoEnv>();
 workspaceRoutes.use('*',requireConfiguredBackend,verifyOriginAndCsrf,requireAuth);
@@ -84,7 +85,8 @@ workspaceRoutes.get('/',async c=>{
     }
   }
 
- return c.json({...bundle,serverVnNow:getVnNow(),gradeSummariesByCourse,currentUser:{
+ const backend=getBackendStatus(c.get('env'));
+ return c.json({...bundle,backendStatus:{ok:true,configured:backend.configured,missingVars:backend.missingVars,googleOAuthConfigured:backend.googleOAuthConfigured,supabaseHost:backend.supabaseUrlHost,storageBucket:'ssi-private-files',serverVnNow:getVnNow()},serverVnNow:getVnNow(),gradeSummariesByCourse,currentUser:{
  id:user.id,code:user.code,username:user.username,fullName:user.fullName,displayEmail:user.displayEmail,role:user.role,
  mustChangePassword:user.mustChangePassword,department:user.department,assignedIntakeIds:user.assignedIntakeIds,
  }});

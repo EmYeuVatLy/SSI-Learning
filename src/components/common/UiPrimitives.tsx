@@ -15,7 +15,7 @@ export const Panel: React.FC<{
   className?: string;
 }> = ({ children, className = '' }) => (
   <div
-    className={`bg-white border border-[#E4E8F0] rounded-2xl shadow-[0_1px_2px_rgba(36,51,75,0.04)] ${className}`}
+    className={`ssi-panel bg-white border border-[#DEE3EA] rounded-xl ${className}`}
   >
     {children}
   </div>

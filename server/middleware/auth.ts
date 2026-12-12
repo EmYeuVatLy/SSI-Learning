@@ -2,7 +2,7 @@ import type { Context, Next } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import type { UserRole } from '../../shared/rbac.ts';
 import { getBackendStatus, resolveEnv, type AppEnvBindings } from '../env.ts';
-import { createAnonClient, createAdminClient,createUserClient } from '../supabase.ts';
+import { createAnonClient,createUserClient } from '../supabase.ts';
 
 export const COOKIE_ACCESS = 'ssi_access';
 export const COOKIE_REFRESH = 'ssi_refresh';
@@ -128,41 +128,11 @@ export async function verifyOriginAndCsrf(c: Context<AppHonoEnv>, next: Next) {
   await next();
 }
 
-async function resolvePrincipal(env: AppEnvBindings, userId: string, accessToken: string): Promise<SessionContextUser | null> {
-  const admin = createAdminClient(env);
-  const { data: profile } = await admin
-    .from('profiles')
-    .select('id, code, full_name, display_email, role, account_status, must_change_password, department')
-    .eq('id', userId)
-    .maybeSingle();
-
-  if (!profile) return null;
-
-  const { data: alias } = await admin
-    .from('auth_login_aliases')
-    .select('username')
-    .eq('user_id', userId)
-    .maybeSingle();
-
-  const scopeResult = profile.role==='manager'
-    ? await admin.from('manager_scopes').select('intake_id').eq('manager_id',userId).eq('is_active',true)
-    : await admin.from('intake_mentors').select('intake_id').eq('mentor_id',userId).eq('is_active',true);
-  if(scopeResult.error)throw new Error(scopeResult.error.message);
-  const mentorRows=scopeResult.data;
-
-  return {
-    id: profile.id,
-    code: profile.code,
-    username: alias?.username ?? profile.code,
-    fullName: profile.full_name,
-    displayEmail: profile.display_email,
-    role: profile.role as UserRole,
-    accountStatus: profile.account_status as 'active' | 'locked',
-    mustChangePassword: Boolean(profile.must_change_password),
-    department: profile.department,
-    assignedIntakeIds: (mentorRows ?? []).map((r: { intake_id: string }) => r.intake_id),
-    accessToken,
-  };
+async function resolvePrincipal(env: AppEnvBindings, accessToken: string): Promise<(SessionContextUser & {sessionLive:boolean}) | null> {
+  const result=await createUserClient(env,accessToken).rpc('rpc_request_principal');
+  if(result.error)throw new Error(result.error.message);
+  if(!result.data)return null;
+  return {...result.data as unknown as Omit<SessionContextUser,'accessToken'> & {sessionLive:boolean},accessToken};
 }
 
 export async function requireAuth(c: Context<AppHonoEnv>, next: Next) {
@@ -178,10 +148,10 @@ export async function requireAuth(c: Context<AppHonoEnv>, next: Next) {
   let authUserId: string | null = null;
 
   if (accessToken) {
-    const { data, error } = await anon.auth.getUser(accessToken);
-    if (!error && data.user) {
-      authUserId = data.user.id;
-    }
+    try {
+      const {data,error}=await anon.auth.getClaims(accessToken);
+      if(!error&&typeof data?.claims.sub==='string')authUserId=data.claims.sub;
+    } catch { /* Invalid or expired tokens follow the normal refresh path. */ }
   }
 
   if (!authUserId && refreshToken) {
@@ -205,18 +175,17 @@ export async function requireAuth(c: Context<AppHonoEnv>, next: Next) {
     return c.json({ error: 'SESSION_EXPIRED', message: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' }, 401);
   }
 
-  const principal = await resolvePrincipal(env, authUserId, accessToken);
+  const principal = await resolvePrincipal(env, accessToken);
   if (!principal) {
     clearAuthCookies(c);
     return c.json({ error: 'PROFILE_NOT_FOUND', message: 'Không tìm thấy hồ sơ người dùng hợp lệ.' }, 403);
   }
 
-  if (principal.accountStatus !== 'active') {
+  if (principal.accountStatus === 'locked') {
     clearAuthCookies(c);
     return c.json({ error: 'ACCOUNT_LOCKED', message: 'Tài khoản của bạn đang bị khóa. Vui lòng liên hệ quản trị đào tạo.' }, 403);
   }
-  const liveSession=await createUserClient(env,accessToken).rpc('app_has_live_session');
-  if(liveSession.error || liveSession.data!==true){clearAuthCookies(c);return c.json({error:'SESSION_REVOKED',message:'Phiên đã được thu hồi; vui lòng đăng nhập lại.'},401);}
+  if(!principal.sessionLive){clearAuthCookies(c);return c.json({error:'SESSION_REVOKED',message:'Phiên đã được thu hồi; vui lòng đăng nhập lại.'},401);}
   if(principal.mustChangePassword && !['/api/auth/me','/api/auth/change-password','/api/auth/logout','/api/auth/refresh','/api/workspace','/api/workspace/'].includes(c.req.path)) {
     return c.json({error:'PASSWORD_CHANGE_REQUIRED',message:'Vui lòng đổi mật khẩu khởi tạo trước khi sử dụng hệ thống.'},403);
   }

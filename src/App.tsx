@@ -24,13 +24,16 @@ import { ProfileSettingsView } from './components/common/ProfileSettingsView';
 import { AppShell } from './components/layout/AppShell';
 import { LearnerOverview } from './components/learner/LearnerOverview';
 import { LearnerCourses } from './components/learner/LearnerCourses';
-const CourseDetail = lazy(() => import('./components/learner/CourseDetail').then(m => ({default:m.CourseDetail})));
+const loadCourseDetail=()=>import('./components/learner/CourseDetail').then(m=>({default:m.CourseDetail}));
+const CourseDetail = lazy(loadCourseDetail);
 import { LearnerAttendance } from './components/learner/LearnerAttendance';
 import { LearnerCalendar } from './components/learner/LearnerCalendar';
 const LearnerResults = lazy(() => import('./components/learner/LearnerResults').then(m => ({default:m.LearnerResults})));
 import { LearnerSupport } from './components/learner/LearnerSupport';
-const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard').then(m => ({default:m.AdminDashboard})));
-const AdminCourses = lazy(() => import('./components/admin/AdminCourses').then(m => ({default:m.AdminCourses})));
+const loadAdminDashboard=()=>import('./components/admin/AdminDashboard').then(m=>({default:m.AdminDashboard}));
+const loadAdminCourses=()=>import('./components/admin/AdminCourses').then(m=>({default:m.AdminCourses}));
+const AdminDashboard = lazy(loadAdminDashboard);
+const AdminCourses = lazy(loadAdminCourses);
 const AdminPeople = lazy(() => import('./components/admin/AdminPeople').then(m => ({default:m.AdminPeople})));
 const AdminAttendance = lazy(() => import('./components/admin/AdminAttendance').then(m => ({default:m.AdminAttendance})));
 const AdminApprovals = lazy(() => import('./components/admin/AdminApprovals').then(m => ({default:m.AdminApprovals})));
@@ -75,6 +78,9 @@ function sanitizeAdminNavForRole(nav: AdminNavKey, role: UserProfile['role']): A
 
 export default function App() {
   const endingSession=useRef(false);
+  const workspaceRefreshedAt=useRef(0);
+  const workspaceRevision=useRef(0);
+  const refreshActor=useRef<string|null>(null);
   const toastTimer=useRef<number|undefined>(undefined);
   const [sessionNotice,setSessionNotice]=useState(false);
   const [health, setHealth] = useState<BackendHealthStatus | null>(null);
@@ -178,26 +184,23 @@ export default function App() {
   const loadWorkspace = useCallback(async () => {
     setBootError(null);
     try {
-      const h = await apiClient.getHealth();
-      setHealth(h);
-
-      if (!h.configured) {
-        setActor(null);
-        setState(null);
-        return;
+      if((window.location.pathname==='/'||window.location.pathname==='/login')&&!document.cookie.split(';').some(c=>c.trim().startsWith('ssi_csrf='))){
+        setHealth(await apiClient.getHealth());setActor(null);setState(null);return;
       }
-
       const raw = await apiClient.getWorkspace();
+      setHealth((raw.backendStatus as BackendHealthStatus) || await apiClient.getHealth());
+      workspaceRefreshedAt.current=Date.now();
       const mapped = mapWorkspacePayload(raw);
       setActor(mapped.actor);
       setState(mapped.state);
       syncRouteFromLocation(mapped.actor);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
+        setHealth(await apiClient.getHealth().catch(()=>null));
         setActor(null);
         setState(null);
         if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-          navigateToUrl('/login', true);
+          window.history.replaceState(null,'','/login');
         }
         return;
       }
@@ -212,25 +215,32 @@ export default function App() {
   }, [syncRouteFromLocation]);
 
   useEffect(() => {
+    const path=window.location.pathname;
+    if(/\/khoa-hoc\/[^/]+/.test(path))void loadCourseDetail();
+    else if(path.startsWith('/quan-tri/khoa-hoc'))void loadAdminCourses();
+    else if(path==='/quan-tri')void loadAdminDashboard();
     void loadWorkspace();
   }, [loadWorkspace]);
 
   // Refresh notifications and cross-account changes on navigation and every 15s.
   // Preserve open forms; the server still checks revisions before every write.
   useEffect(() => {
-    if (!actor?.id) return;
+    if (!actor?.id){refreshActor.current=null;return;}
+    const justLoadedSession=refreshActor.current!==actor.id;
+    refreshActor.current=actor.id;
     let stopped=false, busy=false;
-    const refresh = async () => {
+    const refresh = async (navigation=false) => {
       if (busy || endingSession.current || document.visibilityState !== 'visible' || document.querySelector('[role="dialog"]')) return;
-      busy=true;
+      busy=true;const revision=workspaceRevision.current;
       try {
+        if(!navigation&&Date.now()-workspaceRefreshedAt.current<10000){await apiClient.getMe();return;}
         const mapped=mapWorkspacePayload(await apiClient.getWorkspace());
-        if(!stopped&&!endingSession.current){setState(mapped.state);setActor(mapped.actor);}
+        if(!stopped&&!endingSession.current&&revision===workspaceRevision.current){workspaceRefreshedAt.current=Date.now();setState(mapped.state);setActor(mapped.actor);}
       } catch(error) {
         if(!stopped && error instanceof ApiError && error.status===401)void endSession();
       } finally {busy=false;}
     };
-    void refresh();
+    if(!justLoadedSession)void refresh(true);
     const interval=setInterval(()=>void refresh(),15000);
     const focus=()=>void refresh();window.addEventListener('focus',focus);
     return ()=>{stopped=true;clearInterval(interval);window.removeEventListener('focus',focus);};
@@ -249,7 +259,9 @@ export default function App() {
       if(endingSession.current)return false;
       try {
         await fn();
-        const raw = await apiClient.getWorkspace();
+        workspaceRevision.current+=1;
+        const raw = await apiClient.getWorkspace(true);
+        workspaceRefreshedAt.current=Date.now();
         const mapped = mapWorkspacePayload(raw);
         setActor(mapped.actor);
         setState(mapped.state);

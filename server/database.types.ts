@@ -2239,6 +2239,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rpc_request_principal":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "rpc_review_makeup":
 { Args: { "p_id": string | null,"p_reason": string | null,"p_status": string | null }; Returns: {
               "created_at": string,
