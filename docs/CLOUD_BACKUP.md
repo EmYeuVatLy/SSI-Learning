@@ -41,6 +41,8 @@ Một backup thường không chứa QA probe; muốn kiểm chứng đăng nh�
 
 Đây là kiểm chứng **cloud → local cô lập**, chưa kiểm chứng cloud → một dự án hosted mới. Không khẳng định một bước tự động phục hồi mọi thiết lập nền tảng.
 
+Đã diễn tập lại sau migration 0058 và deploy: snapshot `cloud-2026-12-12T21-02-17-614Z` có **62 bảng, 4 tệp** (3 tệp nguồn và 1 tệp QA riêng); tất cả kiểm tra trên tiếp tục qua. Backup mất **48 giây**, tổng lượt backup + phục hồi + kiểm tra mất **91 giây**. Tài khoản/tệp QA nguồn đã dọn, lab đã stop và gỡ volume; không thay đổi hồ sơ, bài học hay công thật.
+
 ## Khi khôi phục thực tế
 
 1. Giữ bản cloud đang chạy; kiểm tra archive, khóa giải mã và timestamp trước khi chọn điểm khôi phục. Bố trí khoảng ít ghi dữ liệu: snapshot SQL và Storage được lấy riêng nên không có transaction chung giữa hai dịch vụ.

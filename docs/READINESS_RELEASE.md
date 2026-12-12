@@ -47,6 +47,10 @@ Body idle giảm 99,5%. Load fixture cô lập xác nhận không rò dữ liệ
 
 Smoke online có phạm vi riêng: `npx tsx scripts/smoke-production.ts`. Script cố định domain/dự án, tạo identity QA mới cho từng role, chỉ đăng nhập/đọc workspace/updates/logout, kiểm tra header/font/bố cục và so số lượng nghiệp vụ trước/sau. Registry riêng tư cho cleanup nếu bị ngắt. Không nhập/chỉnh khóa, đợt, ngày nghỉ hay chấm công thật. Không dùng nó để suy ra sức tải cloud.
 
+Đã xác nhận Vercel Git deployment `ssi-training-790aitobc-ssi-learning1.vercel.app` Ready, build log ghi commit **7eac742**, API `sin1`, alias Production `ssi-training.vercel.app`. HTML có đủ headers, font self-hosted 200/immutable, live/ready 200 và workspace anonymous 401. QA learner/mentor/manager/admin đăng nhập, workspace, bố cục và đăng xuất đều qua; không có pageerror. Learner QA chưa ghi danh đo nhẹ 5 request/route: full workspace 10264 byte, p50/p95 **407/1021 ms**; idle probe 217 byte, **239/356 ms**, 0 lỗi. Đây là ít mẫu trên tài khoản rỗng, không tương đương benchmark dữ liệu thật hay load hosted.
+
+Cleanup online đã xác minh: 8 hồ sơ thật tổng cộng, 0 bản ghi công, 1 metadata tệp uploaded và 3 Storage object giữ nguyên trước/sau; không sót identity QA của lượt này. Backup/restore sau deploy qua với 62 bảng, 4 tệp tính cả QA proof, 91 giây gồm backup 48 giây. Cloud → local cô lập; chưa phục hồi sang hosted mới.
+
 Rollback nhanh: promote deployment ứng dụng của checkpoint, hoặc tạo commit mới phục hồi **file ứng dụng** từ tag checkpoint rồi push. **Giữ nguyên** thư mục `supabase/migrations` với 0056–0058 và lịch sử migration cloud; không chạy down/reset, không nhập backup đè dữ liệu đã phát sinh. Schema thêm bảng/RPC/field tương thích client cũ, nhưng các guard an toàn ngày/ngày nghỉ vẫn có hiệu lực. Rollback ứng dụng có thể làm nút mentor cũ hiển thị sai và ẩn màn hình ngoại lệ; nếu cần sửa nghiệp vụ database, tạo migration tiến mới có review. Archive chỉ dùng cho sự cố mất/hỏng dữ liệu qua quy trình phục hồi riêng.
 
 ## Vận hành miễn phí và phần còn lại
