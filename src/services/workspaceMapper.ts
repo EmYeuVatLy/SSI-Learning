@@ -764,6 +764,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     cohorts,
     courses,
     attendance,
+    workSchedules: ((raw.workSchedules || []) as DbRow<'work_schedule_requests'>[]).map(r=>({id:r.id,membershipId:r.membership_id,learnerId:r.learner_id,intakeId:r.intake_id,weekdays:r.weekdays,effectiveFrom:r.effective_from,note:r.note,status:r.status as 'pending'|'approved'|'rejected'|'withdrawn',approvedFrom:r.approved_from,reviewedBy:r.reviewed_by,reviewedAt:r.reviewed_at,reviewNote:r.review_note,revision:r.revision,createdAt:r.created_at})),
     approvals,
     lifecycleHistory,
     programVersions,

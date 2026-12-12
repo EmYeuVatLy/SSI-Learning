@@ -13,6 +13,7 @@ import {
 } from "../../types/lms";
 import { apiClient } from "../../services/apiClient";
 import { getVnNow } from "../../../shared/time";
+import {isScheduledWorkday} from '../../../shared/work-schedule';
 import { deriveCalendarEvents, formatVnDate } from "../../utils/lmsHelpers";
 import { EmptyState, Modal, Panel } from "../common/UiPrimitives";
 
@@ -348,6 +349,7 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
                   >
                     {cell.dayNum}
                   </span>
+                  {actor.role==='learner'&&cell.dateStr>=actor.joinDate&&(!actor.endDate||cell.dateStr<=actor.endDate)&&<span className="text-[10px] text-[#5B6B84]">{isScheduledWorkday(state.workSchedules||[],actor.id,actor.cohortId,cell.dateStr)?'Đi làm':'Nghỉ theo lịch'}</span>}
                   {dayHolidays.length > 0 && (
                     <span
                       className="text-[10px] text-[#D7193F] truncate w-full"

@@ -110,6 +110,9 @@ export async function apiFetch<T>(
 }
 
 export const apiClient = {
+  requestWorkSchedule: (payload:{membershipId:string;weekdays:number[];effectiveFrom:string;note:string})=>apiFetch('/api/attendance/work-schedules',{method:'POST',body:JSON.stringify(payload)}),
+  reviewWorkSchedule: (id:string,payload:{expectedRevision:number;decision:'approved'|'rejected';reviewNote:string})=>apiFetch(`/api/attendance/work-schedules/${id}/review`,{method:'POST',body:JSON.stringify(payload)}),
+  withdrawWorkSchedule: (id:string,expectedRevision:number)=>apiFetch(`/api/attendance/work-schedules/${id}/withdraw`,{method:'POST',body:JSON.stringify({expectedRevision})}),
   getHealth: () => apiFetch<BackendHealthStatus>('/api/health'),
 
   getMe: () =>

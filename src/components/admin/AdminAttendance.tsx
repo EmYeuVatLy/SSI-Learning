@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Archive, CheckSquare, History, Plus, RotateCcw, ShieldAlert } from 'lucide-react';
 import { DEFAULT_SHIFT_CONFIG } from '../../../shared/time';
+import {WorkSchedulePanel} from '../common/WorkSchedulePanel';
 import type {
   AttendanceRecord,
   AttendanceVerifyStatus,
@@ -227,6 +228,7 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
       </div>
 
       {/* Filters */}
+      <WorkSchedulePanel state={state} actor={actor} onRunMutation={onRunMutation}/>
       <Panel className="p-4 flex flex-wrap items-end gap-4">
         <div>
           <label htmlFor="att-from-date" className="block text-[11px] font-semibold text-[#5B6B84] mb-1">

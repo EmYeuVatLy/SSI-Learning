@@ -19,9 +19,14 @@ export async function qaUser(role:'admin'|'learner'|'mentor'|'manager'):Promise<
  const db=createClient(process.env.SUPABASE_URL!,process.env.SUPABASE_ANON_KEY!,{global:{headers:{Authorization:'Bearer '+token}},auth:{persistSession:false}});
  return {id,username,password,token,csrf,cookie:`ssi_access=${token}; ssi_csrf=${csrf}`,db};
 }
-export async function createFixture(){
+export async function createFixture(options:{withWorkSchedule?:boolean}={}){
  const users:QaUser[]=[];const programId=randomUUID();const versionId=randomUUID();let intakeId='';let courseId='';const storagePaths:string[]=[];
  async function cleanup(){
+   if(users.length){
+     const requests=await rootDb.from('work_schedule_requests').select('id').in('learner_id',users.map(u=>u.id));
+     const scheduleKeys=(requests.data??[]).flatMap(r=>['pending','approved','rejected'].map(status=>'work-schedule:'+r.id+':'+status));
+     if(scheduleKeys.length)await rootDb.from('notifications').delete().in('event_key',scheduleKeys);
+   }
    if(users.length)await rootDb.from('calendar_holidays').delete().in('created_by',users.map(u=>u.id));
    if(users.length)await rootDb.from('calendar_entries').delete().in('owner_id',users.map(u=>u.id));
    if(users.length)await rootDb.from('lifecycle_history').delete().in('user_id',users.map(u=>u.id));
@@ -62,6 +67,9 @@ export async function createFixture(){
   const intakeBody=await intakeRes.json();assert.equal(intakeRes.status,201,JSON.stringify(intakeBody));intakeId=intakeBody.intake.id;
   const courseRes=await api(admin,'/courses','POST',{code:'QA-'+randomUUID().slice(0,8),name:'Khóa kiểm thử tự động',intakeId,startDate:today,endDate:'2027-12-31'});const courseBody=await courseRes.json();assert.equal(courseRes.status,201,JSON.stringify(courseBody));courseId=courseBody.course.id;
   const memberships=await row(rootDb.from('intake_memberships').insert([learner,peer].map(u=>({user_id:u.id,intake_id:intakeId,program_version_id:versionId,internship_start_date:today,training_start_date:today,roadmap_start_date:today}))).select());
+  // Workflow fixtures explicitly approve all weekdays, so real-clock tests can
+  // run on weekends. Production users retain the Monday-Friday default.
+  if(options.withWorkSchedule!==false)await row(rootDb.from('work_schedule_requests').insert(memberships.map(m=>({membership_id:m.id,learner_id:m.user_id,intake_id:intakeId,weekdays:[1,2,3,4,5,6,7],effective_from:today,approved_from:today,status:'approved',reviewed_by:admin.id,reviewed_at:new Date().toISOString(),review_note:'QA: lịch đã được admin chấp thuận'}))).select('id'));
   await row(rootDb.from('intake_mentors').insert({intake_id:intakeId,mentor_id:mentor.id,assigned_by:admin.id}).select('id').single());
   const enroll=await api(admin,`/courses/${courseId}/enroll-bulk`,'POST',{userIds:[learner.id,peer.id]});assert.equal(enroll.status,200,JSON.stringify(await enroll.json()));
   const addLearner=async()=>{const u=await qaUser('learner');users.push(u);return u;};

@@ -1576,6 +1576,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"work_schedule_requests": {
+                  Row: {
+                    "approved_from": string | null,"created_at": string,"effective_from": string,"id": string,"intake_id": string,"learner_id": string,"membership_id": string,"note": string,"review_note": string,"reviewed_at": string | null,"reviewed_by": string | null,"revision": number,"status": string,"weekdays": (number)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_from"?: string | null,"created_at"?: string,"effective_from": string,"id"?: string,"intake_id": string,"learner_id": string,"membership_id": string,"note"?: string,"review_note"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"revision"?: number,"status"?: string,"weekdays": (number)[]
+                  }
+                  Update: {
+                    "approved_from"?: string | null,"created_at"?: string,"effective_from"?: string,"id"?: string,"intake_id"?: string,"learner_id"?: string,"membership_id"?: string,"note"?: string,"review_note"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"revision"?: number,"status"?: string,"weekdays"?: (number)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_schedule_requests_intake_id_fkey"
+      columns: ["intake_id"]
+isOneToOne: false
+      referencedRelation: "intakes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_schedule_requests_learner_id_fkey"
+      columns: ["learner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_schedule_requests_membership_id_fkey"
+      columns: ["membership_id"]
+isOneToOne: false
+      referencedRelation: "intake_memberships"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_schedule_requests_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -1628,6 +1666,9 @@ isOneToOne: false
                            },
 "app_is_assigned_mentor":
 { Args: { "target_intake_id": string | null }; Returns: boolean
+                           },
+"app_is_scheduled_workday":
+{ Args: { "p_date": string | null,"p_intake_id": string | null,"p_user_id": string | null }; Returns: boolean
                            },
 "app_lock_own_quiz_attempt":
 { Args: { "p_id": string | null }; Returns: {
@@ -2242,6 +2283,29 @@ isOneToOne: false
 "rpc_request_principal":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"rpc_request_work_schedule":
+{ Args: { "p_effective_from": string | null,"p_membership_id": string | null,"p_note"?: string | null,"p_weekdays": (number)[] }; Returns: {
+              "approved_from": string | null,
+"created_at": string,
+"effective_from": string,
+"id": string,
+"intake_id": string,
+"learner_id": string,
+"membership_id": string,
+"note": string,
+"review_note": string,
+"reviewed_at": string | null,
+"reviewed_by": string | null,
+"revision": number,
+"status": string,
+"weekdays": (number)[]
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "work_schedule_requests"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "rpc_review_makeup":
 { Args: { "p_id": string | null,"p_reason": string | null,"p_status": string | null }; Returns: {
               "created_at": string,
@@ -2258,6 +2322,29 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "makeup_links"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"rpc_review_work_schedule":
+{ Args: { "p_decision": string | null,"p_expected_revision": number | null,"p_id": string | null,"p_review_note"?: string | null }; Returns: {
+              "approved_from": string | null,
+"created_at": string,
+"effective_from": string,
+"id": string,
+"intake_id": string,
+"learner_id": string,
+"membership_id": string,
+"note": string,
+"review_note": string,
+"reviewed_at": string | null,
+"reviewed_by": string | null,
+"revision": number,
+"status": string,
+"weekdays": (number)[]
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "work_schedule_requests"
         isOneToOne: true
         isSetofReturn: false
       } },
@@ -2445,6 +2532,29 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "attendance_records"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"rpc_withdraw_work_schedule":
+{ Args: { "p_expected_revision": number | null,"p_id": string | null }; Returns: {
+              "approved_from": string | null,
+"created_at": string,
+"effective_from": string,
+"id": string,
+"intake_id": string,
+"learner_id": string,
+"membership_id": string,
+"note": string,
+"review_note": string,
+"reviewed_at": string | null,
+"reviewed_by": string | null,
+"revision": number,
+"status": string,
+"weekdays": (number)[]
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "work_schedule_requests"
         isOneToOne: true
         isSetofReturn: false
       } },

@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Clock, FileEdit, LogIn, LogOut } from 'lucide-react';
 import { DEFAULT_SHIFT_CONFIG } from '../../../shared/time';
+import {isScheduledWorkday} from '../../../shared/work-schedule';
+import {WorkSchedulePanel} from '../common/WorkSchedulePanel';
 import { AttendanceRecord, LmsStoreState, UserProfile } from '../../types/lms';
 import {
   formatVnDate,
@@ -18,6 +20,7 @@ import {
 interface LearnerAttendanceProps {
   state: LmsStoreState;
   actor: UserProfile;
+  onRunMutation:(fn:()=>Promise<unknown>,message?:string)=>Promise<boolean>;
   onClockIn: () => Promise<void>;
   onClockOut: () => Promise<void>;
   onRequestAdjustment: (
@@ -29,6 +32,7 @@ interface LearnerAttendanceProps {
 export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
   state,
   actor,
+  onRunMutation,
   onClockIn,
   onClockOut,
   onRequestAdjustment,
@@ -55,6 +59,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
   }, []);
 
   const serverToday = state.serverVnNow.date || vnClock.date;
+  const scheduledToday=isScheduledWorkday(state.workSchedules||[],actor.id,actor.cohortId,serverToday);
 
   const myRecords = useMemo(
     () =>
@@ -158,7 +163,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
             </h2>
             {!todayRecord ? (
               <p className="text-sm text-[#5B6B84]">
-                Bạn chưa bấm <strong>Bắt đầu ca</strong> hôm nay. Mỗi ngày chỉ tồn tại tối đa 01 bản ghi đang hoạt động.
+                {scheduledToday?<>Bạn chưa bấm <strong>Bắt đầu ca</strong> hôm nay. Mỗi ngày chỉ tồn tại tối đa 01 bản ghi đang hoạt động.</>:<>Hôm nay không thuộc lịch đi làm. Lịch mặc định là thứ 2 đến thứ 6; lịch riêng cần admin/mentor duyệt trước.</>}
               </p>
             ) : (
               <div className="flex flex-wrap items-center gap-4 pt-1 text-sm">
@@ -195,7 +200,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
           <div className="col-span-5 flex items-center justify-end gap-3">
             <button
               type="button"
-              disabled={submitting || Boolean(todayRecord)}
+              disabled={submitting || Boolean(todayRecord) || !scheduledToday || actor.lifecycleStatus!=='Đang tham gia'}
               onClick={() => void handleClockAction(onClockIn)}
               className="px-5 py-3 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:bg-[#E4E8F0] disabled:text-[#7A889E] transition-colors inline-flex items-center gap-2 whitespace-nowrap"
             >
@@ -216,6 +221,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
       </Panel>
 
       {/* Attendance History Table */}
+      <WorkSchedulePanel state={state} actor={actor} onRunMutation={onRunMutation}/>
       <Panel className="overflow-hidden">
         <div className="px-6 py-4 border-b border-[#E4E8F0] flex items-center justify-between">
           <div>

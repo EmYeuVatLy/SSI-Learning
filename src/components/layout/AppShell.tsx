@@ -265,7 +265,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     (a) =>
                       !a.archived &&
                       (a.checkInStatus === 'Chờ duyệt' || a.checkOutStatus === 'Chờ duyệt')
-                  ).length;
+                  ).length + (state.workSchedules||[]).filter(r=>r.status==='pending').length;
                 } else if (item.key === 'approvals') {
                   badgeCount = state.approvals.filter(
                     (a) => a.status === 'Chờ duyệt' || a.status === 'Đã gửi'

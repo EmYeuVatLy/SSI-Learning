@@ -517,6 +517,7 @@ export default function App() {
               <LearnerAttendance
                 state={state}
                 actor={actor}
+                onRunMutation={runMutation}
                 onClockIn={async () => {
                   await runMutation(
                     () => apiClient.clockIn(),

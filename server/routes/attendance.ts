@@ -8,6 +8,29 @@ export const attendanceRoutes = new Hono<AppHonoEnv>();
 
 attendanceRoutes.use('*', requireConfiguredBackend, verifyOriginAndCsrf, requireAuth);
 
+const scheduleErrorStatus=(message:string)=>message.includes('FORBIDDEN:')?403:message.includes('CONFLICT:')?409:400;
+attendanceRoutes.post('/work-schedules',requireRoles('learner'),async c=>{
+ const parsed=z.object({membershipId:z.string().uuid(),weekdays:z.array(z.number().int().min(1).max(7)).min(1).max(7).refine(a=>new Set(a).size===a.length),effectiveFrom:z.iso.date(),note:z.string().trim().max(1000).default('')}).safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Chọn các thứ đi làm, ngày bắt đầu và ghi chú tối đa 1000 ký tự.'},400);
+ const x=parsed.data,result=await createUserClient(c.get('env'),c.get('user').accessToken).rpc('rpc_request_work_schedule',{p_membership_id:x.membershipId,p_weekdays:x.weekdays,p_effective_from:x.effectiveFrom,p_note:x.note});
+ if(result.error)return c.json({error:'SCHEDULE_REQUEST_FAILED',message:result.error.message},scheduleErrorStatus(result.error.message));
+ return c.json({schedule:result.data},201);
+});
+attendanceRoutes.post('/work-schedules/:id/review',requireRoles('admin','mentor'),async c=>{
+ const parsed=z.object({expectedRevision:z.number().int().positive(),decision:z.enum(['approved','rejected']),reviewNote:z.string().trim().max(1000).default('')}).refine(x=>x.decision!=='rejected'||x.reviewNote.length>=3).safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success||!z.uuid().safeParse(c.req.param('id')).success)return c.json({error:'VALIDATION_ERROR',message:'Chọn quyết định hợp lệ; từ chối cần lý do ít nhất 3 ký tự.'},400);
+ const x=parsed.data,result=await createUserClient(c.get('env'),c.get('user').accessToken).rpc('rpc_review_work_schedule',{p_id:c.req.param('id')!,p_expected_revision:x.expectedRevision,p_decision:x.decision,p_review_note:x.reviewNote});
+ if(result.error)return c.json({error:'SCHEDULE_REVIEW_FAILED',message:result.error.message},scheduleErrorStatus(result.error.message));
+ return c.json({schedule:result.data});
+});
+attendanceRoutes.post('/work-schedules/:id/withdraw',requireRoles('learner'),async c=>{
+ const parsed=z.object({expectedRevision:z.number().int().positive()}).safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success||!z.uuid().safeParse(c.req.param('id')).success)return c.json({error:'VALIDATION_ERROR',message:'Thiếu phiên bản đề xuất hợp lệ.'},400);
+ const result=await createUserClient(c.get('env'),c.get('user').accessToken).rpc('rpc_withdraw_work_schedule',{p_id:c.req.param('id')!,p_expected_revision:parsed.data.expectedRevision});
+ if(result.error)return c.json({error:'SCHEDULE_WITHDRAW_FAILED',message:result.error.message},scheduleErrorStatus(result.error.message));
+ return c.json({schedule:result.data});
+});
+
 attendanceRoutes.post('/manual',requireRoles('admin'),async c=>{
  const parsed=z.object({userId:z.string().uuid(),workDate:z.iso.date(),clockIn:z.string(),clockOut:z.string().nullable().optional(),evidence:z.string().trim().min(3),reason:z.string().trim().min(3)}).safeParse(await c.req.json().catch(()=>null));
  if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Cần người, ngày, giờ, căn cứ và lý do hợp lệ.'},400);

@@ -1,0 +1,25 @@
+# Lịch đi làm và đăng ký lịch
+
+- Mặc định: thứ 2 đến thứ 6, dùng ngày Việt Nam UTC+7.
+- Học viên đang tham gia đợt thực tập vào **Chấm công → Đăng ký lịch đi làm**, chọn các thứ cố định, ngày bắt đầu và ghi chú. Một học viên chỉ có một đề xuất chờ duyệt trong đợt; có thể rút để gửi lại.
+- **Bảng công & xác nhận → Duyệt lịch đi làm** hiển thị lượt chọn theo thứ và các đề xuất. Admin hoặc mentor được phân công cho đợt có thể duyệt/từ chối. Từ chối cần lý do; học viên nhận thông báo và thấy phản hồi. Mentor bị thu hồi phân công mất quyền ngay. Không được tự duyệt.
+- Khi chưa duyệt, tiếp tục dùng lịch hiện có hoặc mặc định. Thứ 7/Chủ nhật chỉ trở thành ngày đi làm khi lịch có các ngày này được duyệt.
+- Lịch mới áp dụng từ ngày đề xuất hoặc ngày duyệt, lấy ngày đến sau. Lịch tương lai không đổi lịch hiện tại. Trong nhiều lịch được duyệt, dùng ngày hiệu lực gần nhất không vượt ngày cần xem; nếu cùng ngày, dùng lần duyệt mới nhất. Không thay đổi các ngày đã qua.
+- Ngày ngoài lịch không được tạo bản ghi chấm công, kể cả gọi trực tiếp database. Ca đã mở vẫn được kết thúc nếu lịch đổi trong ngày. Duyệt lịch không thay cho xác nhận giờ vào/ra.
+- Lịch cá nhân được hiển thị trên lịch tháng bằng nhãn **Đi làm / Nghỉ theo lịch**. Điểm danh buổi đào tạo là nghiệp vụ riêng.
+
+## Bảo trì dữ liệu chấm công
+
+Người dùng đã xác nhận ngày 13/12/2026: xóa toàn bộ dữ liệu chấm công hiện có của tất cả học viên. Thao tác này không nằm trong migration hay quy trình build và không tự chạy khi triển khai lại.
+
+`scripts/reset-attendance.ts --execute` nhắm đúng dự án `ssi-training-pilot` (`faednefckmaiitumokki`). Script lưu bản sao cục bộ trong `.cache/attendance-resets/<timestamp>/attendance-backup.json` trước khi xóa. Thư mục này bị Git bỏ qua. Sau đó script khóa bảng, kiểm tra tập ID vẫn khớp bản sao, rồi xóa trong một giao dịch: bản ghi công, yêu cầu điều chỉnh và audit chấm công phụ thuộc; thông báo và audit hệ thống liên quan. Nếu có bản ghi mới xuất hiện sau khi sao lưu, giao dịch dừng mà không xóa.
+
+Giữ một sự kiện hệ thống tổng hợp số bản ghi đã xóa. Không xóa tài khoản, khóa học, nhật ký/KPI, bài nộp hoặc điểm danh buổi đào tạo.
+
+Kết quả thực hiện ngày 13/12/2026: đã sao lưu và xóa 2 bản ghi công, 1 yêu cầu điều chỉnh, 7 dòng audit chấm công cùng thông báo/audit hệ thống liên quan. Kiểm tra sau thao tác: cả 3 bảng nghiệp vụ còn 0 dòng. Bản sao riêng tư: `.cache/attendance-resets/2026-12-12T19-05-39-028Z/attendance-backup.json` (tên thư mục dùng UTC).
+
+## Kiểm tra
+
+Migration `0055_work_schedule_approval.sql` có RLS cho học viên/admin/mentor, không cho client ghi trực tiếp bảng đề xuất. Các RPC xác thực người gửi, đợt đang hoạt động, ngày hiệu lực, quyền duyệt và revision. Kiểm thử integration bao gồm mặc định thứ 2–thứ 6, đề xuất chưa duyệt, sửa trái phép, phạm vi mentor, thu hồi phân công, lịch tương lai, tự duyệt và duyệt đồng thời. Fixture kiểm thử có lịch riêng đã duyệt để bài chấm công chạy được cuối tuần; người dùng production vẫn nhận mặc định thứ 2–thứ 6.
+
+Typecheck/build, 18 unit test, 41 integration test, 3 kiểm thử Vercel và 19 kịch bản giao diện đã qua. Cài mới áp dụng đủ 55 migration và kiểm tra Auth/RLS/storage thành công.
