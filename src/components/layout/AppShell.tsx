@@ -37,6 +37,7 @@ interface AppShellProps {
   breadcrumbs: string[];
   onSelectLearnerNav: (nav: LearnerNavKey) => void;
   onSelectAdminNav: (nav: AdminNavKey) => void;
+  onSelectBreadcrumb: (index: number) => void;
   onOpenCourse: (courseId: string) => void;
   onMarkNotificationRead: (notiId: string) => void;
   onMarkAllRead: () => void;
@@ -56,7 +57,6 @@ const LEARNER_MENU: Array<{
   { key: 'calendar', label: 'Lịch học', icon: CalendarDays },
   { key: 'results', label: 'Kết quả học tập', icon: Award },
   { key: 'support', label: 'Hỗ trợ', icon: LifeBuoy },
-  { key: 'profile', label: 'Hồ sơ & Mật khẩu', icon: UserIcon },
 ];
 
 const ADMIN_MENU: Array<{
@@ -72,7 +72,6 @@ const ADMIN_MENU: Array<{
   { key: 'program', label: 'Chương trình', icon: SlidersHorizontal },
   { key: 'reports', label: 'Báo cáo', icon: FileSpreadsheet },
   { key: 'settings', label: 'Cấu hình & Audit', icon: Settings },
-  { key: 'profile', label: 'Hồ sơ & Mật khẩu', icon: UserIcon },
 ];
 
 export const AppShell: React.FC<AppShellProps> = ({
@@ -84,6 +83,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   breadcrumbs,
   onSelectLearnerNav,
   onSelectAdminNav,
+  onSelectBreadcrumb,
   onOpenCourse,
   onMarkNotificationRead,
   onMarkAllRead,
@@ -113,7 +113,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   const visibleAdminMenu = useMemo(() => {
     if (actor.role === 'manager') {
-      return ADMIN_MENU.filter((m) => m.key === 'dashboard' || m.key === 'reports' || m.key === 'profile');
+      return ADMIN_MENU.filter((m) => m.key === 'dashboard' || m.key === 'reports');
     }
     if (actor.role === 'mentor') {
       return ADMIN_MENU.filter((m) => m.key !== 'program' && m.key !== 'settings');
@@ -310,16 +310,24 @@ export const AppShell: React.FC<AppShellProps> = ({
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
             {breadcrumbs.map((crumb, idx) => {
               const isLast = idx === breadcrumbs.length - 1;
+              const canNavigate = !isLast && !actor.mustChangePassword;
               return (
                 <React.Fragment key={`${crumb}-${idx}`}>
                   {idx > 0 && <ChevronRight className="w-4 h-4 text-[#9AA6B8] shrink-0" />}
-                  <span
-                    className={`truncate ${
-                      isLast ? 'font-semibold text-[#24334B]' : 'text-[#5B6B84]'
-                    }`}
-                  >
-                    {crumb}
-                  </span>
+                  {canNavigate ? (
+                    <button
+                      type="button"
+                      onClick={() => onSelectBreadcrumb(idx)}
+                      className="truncate text-left text-[#5B6B84] hover:text-[#D7193F] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D7193F] rounded-sm"
+                      title={`Quay về ${crumb}`}
+                    >
+                      {crumb}
+                    </button>
+                  ) : (
+                    <span className={`truncate ${isLast ? 'font-semibold text-[#24334B]' : 'text-[#5B6B84]'}`} aria-current={isLast ? 'page' : undefined}>
+                      {crumb}
+                    </span>
+                  )}
                 </React.Fragment>
               );
             })}

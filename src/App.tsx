@@ -435,6 +435,17 @@ export default function App() {
         breadcrumbs={breadcrumbs}
         onSelectLearnerNav={handleSelectLearnerNav}
         onSelectAdminNav={handleSelectAdminNav}
+        onSelectBreadcrumb={(index) => {
+          if (index === 0) {
+            if (space === 'learner') handleSelectLearnerNav('overview');
+            else handleSelectAdminNav('dashboard');
+          } else if (index === 1 && activeCourse) {
+            setActiveCourseId(null);
+            setActiveCourseItemId(undefined);
+            if (space === 'learner') handleSelectLearnerNav('courses');
+            else handleSelectAdminNav('courses');
+          }
+        }}
         onOpenCourse={(courseId) => handleOpenCourse(courseId)}
         onMarkNotificationRead={handleMarkNotificationRead}
         onMarkAllRead={handleMarkAllRead}
