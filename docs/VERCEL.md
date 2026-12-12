@@ -39,7 +39,7 @@ Dự án Supabase Free `ssi-training-pilot` đã có đủ 42 migration và job 
 
 ## 5. Kết nối và kiểm tra bản online
 
-Vercel CLI đã xuất bản Production tại [ssi-training.vercel.app](https://ssi-training.vercel.app). Trang chủ, `/api/health`, đăng nhập API hai vai trò và yêu cầu đổi mật khẩu lần đầu đã được xác nhận. GitHub repo `EmYeuVatLy/SSI-Learning` đã kết nối; Production Branch là `fullstack/ssi-training`. Cần kiểm tra một push mới tạo deployment tự động.
+Vercel đã xuất bản Production tại [ssi-training.vercel.app](https://ssi-training.vercel.app). Trang chủ, `/api/health`, đăng nhập API hai vai trò và yêu cầu đổi mật khẩu lần đầu đã được xác nhận. GitHub repo `EmYeuVatLy/SSI-Learning` đã kết nối; Production Branch là `fullstack/ssi-training`. Push `41871c0` đã tự tạo deployment Production ở trạng thái Ready, sau đó `/api/health` và đăng nhập admin tiếp tục hoạt động.
 
 Trước nghiệm thu cần đổi mật khẩu hai tài khoản bootstrap, rồi kiểm tra ghi danh/mở khóa, tải tệp private, nộp/chấm điểm, lịch đào tạo, chấm công và duyệt, quiz hết giờ qua cron, báo cáo, thu hồi quyền và sao lưu/phục hồi. Chỉ gọi đây là bản online sử dụng được sau các bước đó.
 
