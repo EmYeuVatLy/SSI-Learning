@@ -9,11 +9,13 @@ import { PasswordInput } from './PasswordInput';
 interface ProfileSettingsViewProps {
   actor: UserProfile;
   onPasswordChanged: () => Promise<void>;
+  onNotify:(type:'success'|'error'|'info',message:string)=>void;
 }
 
 export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   actor,
   onPasswordChanged,
+  onNotify,
 }) => {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -29,10 +31,12 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
 
     if (newPassword.length < 8) {
       setErrorMsg('Mật khẩu mới phải có ít nhất 8 ký tự.');
+      onNotify('error','Mật khẩu mới phải có ít nhất 8 ký tự.');
       return;
     }
     if (newPassword !== confirmPassword) {
-      setErrorMsg('Mật khẩu xác nhận không khớp.');
+      setErrorMsg('Mật khẩu nhập lại phải giống nhau!');
+      onNotify('error','Mật khẩu nhập lại phải giống nhau!');
       return;
     }
 
@@ -42,7 +46,6 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setSuccessMsg('Đã cập nhật mật khẩu thành công.');
       await onPasswordChanged();
     } catch (err) {
       if (err instanceof ApiError) {
@@ -50,6 +53,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
       } else {
         setErrorMsg('Không thể đổi mật khẩu. Vui lòng thử lại.');
       }
+      onNotify('error',err instanceof ApiError?err.message:'Không thể đổi mật khẩu. Vui lòng thử lại.');
     } finally {
       setSubmitting(false);
     }

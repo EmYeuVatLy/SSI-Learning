@@ -43,6 +43,30 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
   const [year, setYear] = useState<number>(initYear);
   const [month, setMonth] = useState<number>(initMonth);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [holidayForm, setHolidayForm] = useState(false),
+    [holidayTitle, setHolidayTitle] = useState(""),
+    [holidayStart, setHolidayStart] = useState(serverToday),
+    [holidayEnd, setHolidayEnd] = useState(serverToday),
+    [holidayNote, setHolidayNote] = useState("");
+  const [selectedHoliday, setSelectedHoliday] = useState<
+    LmsStoreState["calendarHolidays"][number] | null
+  >(null);
+  const holidays = useMemo(
+    () => [
+      ...(state.calendarHolidays || []),
+      ...Array.from({ length: 3 }, (_, i) => {
+        const y = year + i - 1;
+        return {
+          id: `newyear-${y}`,
+          title: "Tết dương lịch",
+          startsOn: `${y}-01-01`,
+          endsOn: `${y}-01-01`,
+          note: "Ngày 1 tháng 1 hằng năm.",
+        };
+      }),
+    ],
+    [state.calendarHolidays, year],
+  );
   const staff = actor.role === "admin" || actor.role === "mentor";
   const [formOpen, setFormOpen] = useState(false),
     [entryTitle, setEntryTitle] = useState(""),
@@ -71,6 +95,25 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
   const allEvents = useMemo(
     () =>
       [
+        ...holidays.flatMap((h) => {
+          const result = [];
+          for (
+            let d = Date.parse(h.startsOn);
+            d <= Date.parse(h.endsOn);
+            d += 86400000
+          )
+            result.push({
+              id: `holiday:${h.id}:${new Date(d).toISOString().slice(0, 10)}`,
+              courseId: "",
+              courseName: "Ngày nghỉ",
+              title: h.title,
+              date: new Date(d).toISOString().slice(0, 10),
+              timeLabel: "Cả ngày",
+              type: "Ngày nghỉ",
+              targetTab: "overview" as const,
+            });
+          return result;
+        }),
         ...deriveCalendarEvents(
           staff
             ? {
@@ -102,14 +145,18 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
       ].sort((a, b) =>
         (a.date + a.timeLabel).localeCompare(b.date + b.timeLabel),
       ),
-    [state, actor.id, staff, enrolledCourses],
+    [state, actor.id, staff, enrolledCourses, holidays],
   );
 
   const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
 
   const filteredEvents = useMemo(() => {
     return allEvents.filter((ev) => {
-      if (selectedCourseId !== "all" && ev.courseId !== selectedCourseId)
+      if (
+        selectedCourseId !== "all" &&
+        ev.courseId !== selectedCourseId &&
+        ev.type !== "Ngày nghỉ"
+      )
         return false;
       if (selectedDay) return ev.date === selectedDay;
       return ev.date.startsWith(monthKey);
@@ -154,6 +201,21 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
         </div>
 
         <div className="flex items-center gap-3">
+          {actor.role === "admin" && (
+            <button
+              type="button"
+              onClick={() => {
+                setHolidayStart(selectedDay || serverToday);
+                setHolidayEnd(selectedDay || serverToday);
+                setHolidayTitle("");
+                setHolidayNote("");
+                setHolidayForm(true);
+              }}
+              className="px-4 py-2 rounded-xl border border-[#D7193F] text-[#D7193F] text-sm"
+            >
+              Thêm ngày nghỉ
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -251,24 +313,32 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
                 (ev) =>
                   ev.date === cell.dateStr &&
                   (selectedCourseId === "all" ||
-                    ev.courseId === selectedCourseId),
+                    ev.courseId === selectedCourseId ||
+                    ev.type === "Ngày nghỉ"),
               );
               const isSelected = selectedDay === cell.dateStr;
               const isToday = cell.dateStr === serverToday;
+              const dayHolidays = holidays.filter(
+                (h) => cell.dateStr! >= h.startsOn && cell.dateStr! <= h.endsOn,
+              );
 
               return (
                 <button
                   key={cell.dateStr}
                   type="button"
+                  aria-label={`${formatVnDate(cell.dateStr)}${dayHolidays.length ? " · " + dayHolidays.map((h) => h.title).join(", ") : ""}`}
+                  data-holiday={dayHolidays.length ? "true" : undefined}
                   onClick={() =>
                     setSelectedDay(isSelected ? null : cell.dateStr)
                   }
                   className={`h-20 p-2 rounded-xl border text-left flex flex-col justify-between transition-colors ${
                     isSelected
                       ? "border-[#D7193F] bg-[#FDF2F4]/60"
-                      : isToday
-                        ? "border-[#24334B] bg-[#F5F6FA]"
-                        : "border-[#E4E8F0] bg-white hover:bg-[#FAFBFD]"
+                      : dayHolidays.length
+                        ? "border-rose-200 bg-rose-50 text-rose-800"
+                        : isToday
+                          ? "border-[#24334B] bg-[#F5F6FA]"
+                          : "border-[#E4E8F0] bg-white hover:bg-[#FAFBFD]"
                   }`}
                 >
                   <span
@@ -278,6 +348,14 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
                   >
                     {cell.dayNum}
                   </span>
+                  {dayHolidays.length > 0 && (
+                    <span
+                      className="text-[10px] text-[#D7193F] truncate w-full"
+                      title={dayHolidays.map((h) => h.title).join(", ")}
+                    >
+                      {dayHolidays[0].title}
+                    </span>
+                  )}
                   {dayEvents.length > 0 && (
                     <div className="space-y-0.5 w-full">
                       <div className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#24334B] text-white truncate">
@@ -324,6 +402,13 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
                   key={ev.id}
                   type="button"
                   onClick={() => {
+                    if (ev.type === "Ngày nghỉ") {
+                      const holiday = holidays.find(
+                        (h) => ev.id === `holiday:${h.id}:${ev.date}`,
+                      );
+                      if (holiday) setSelectedHoliday(holiday);
+                      return;
+                    }
                     const entry = state.calendarEntries.find(
                       (e) => e.id === ev.id,
                     );
@@ -357,6 +442,122 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
           )}
         </Panel>
       </div>
+      <Modal
+        open={holidayForm}
+        onClose={() => setHolidayForm(false)}
+        title="Thêm ngày nghỉ"
+        maxWidth="max-w-lg"
+      >
+        <div className="space-y-3">
+          <p className="text-xs text-[#5B6B84]">
+            Khoảng nghỉ do quản trị cấu hình sẽ hiện cho mọi tài khoản. Nhập
+            lịch nghỉ đã được đơn vị chốt.
+          </p>
+          <label className="block text-xs">
+            Tên ngày nghỉ
+            <input
+              aria-label="Tên ngày nghỉ"
+              value={holidayTitle}
+              onChange={(e) => setHolidayTitle(e.target.value)}
+              className="w-full border rounded-lg p-2 mt-1"
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-xs">
+              Từ ngày
+              <input
+                aria-label="Ngày bắt đầu nghỉ"
+                type="date"
+                value={holidayStart}
+                onChange={(e) => setHolidayStart(e.target.value)}
+                className="w-full border rounded-lg p-2 mt-1"
+              />
+            </label>
+            <label className="text-xs">
+              Đến ngày
+              <input
+                aria-label="Ngày kết thúc nghỉ"
+                type="date"
+                min={holidayStart}
+                value={holidayEnd}
+                onChange={(e) => setHolidayEnd(e.target.value)}
+                className="w-full border rounded-lg p-2 mt-1"
+              />
+            </label>
+          </div>
+          <label className="block text-xs">
+            Ghi chú
+            <textarea
+              aria-label="Ghi chú ngày nghỉ"
+              value={holidayNote}
+              onChange={(e) => setHolidayNote(e.target.value)}
+              rows={3}
+              className="w-full border rounded-lg p-2 mt-1"
+            />
+          </label>
+          <button
+            type="button"
+            disabled={
+              saving ||
+              holidayTitle.trim().length < 2 ||
+              !holidayStart ||
+              !holidayEnd ||
+              holidayEnd < holidayStart
+            }
+            onClick={async () => {
+              setSaving(true);
+              const ok = await onRunMutation(
+                () =>
+                  apiClient.createHoliday({
+                    title: holidayTitle.trim(),
+                    startsOn: holidayStart,
+                    endsOn: holidayEnd,
+                    note: holidayNote.trim(),
+                  }),
+                "Đã lưu lịch ngày nghỉ.",
+              );
+              setSaving(false);
+              if (ok) setHolidayForm(false);
+            }}
+            className="px-4 py-2 rounded-lg bg-[#D7193F] text-white text-sm disabled:opacity-50"
+          >
+            Lưu ngày nghỉ
+          </button>
+        </div>
+      </Modal>
+      <Modal
+        open={Boolean(selectedHoliday)}
+        onClose={() => setSelectedHoliday(null)}
+        title={selectedHoliday?.title || "Ngày nghỉ"}
+        maxWidth="max-w-lg"
+      >
+        {selectedHoliday && (
+          <div className="space-y-3 text-sm">
+            <p>
+              {formatVnDate(selectedHoliday.startsOn)} –{" "}
+              {formatVnDate(selectedHoliday.endsOn)} · Cả ngày
+            </p>
+            <p className="whitespace-pre-wrap">{selectedHoliday.note}</p>
+            {actor.role === "admin" &&
+              !selectedHoliday.id.startsWith("newyear-") && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void onRunMutation(
+                      () => apiClient.deleteHoliday(selectedHoliday.id),
+                      "Đã xóa lịch nghỉ.",
+                    ).then((ok) => {
+                      if (ok) setSelectedHoliday(null);
+                    })
+                  }
+                  className="border rounded-lg p-2 text-xs text-[#D7193F]"
+                >
+                  Xóa ngày nghỉ
+                </button>
+              )}
+          </div>
+        )}
+      </Modal>
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}

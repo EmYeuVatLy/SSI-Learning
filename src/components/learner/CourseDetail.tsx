@@ -1,3 +1,4 @@
+import { DiscussionEditor, DiscussionContent } from '../common/DiscussionEditor';
 import { CourseRoadmap } from './CourseRoadmap';
 import {stableShuffle} from '../../../shared/shuffle';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -136,6 +137,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const [quizSeconds, setQuizSeconds] = useState(0);
   const [quizAutoSubmitted, setQuizAutoSubmitted] = useState(false);
   const [quizSchedules,setQuizSchedules]=useState<Record<string,string>>({});
+  const [quizOpenSchedules,setQuizOpenSchedules]=useState<Record<string,string>>({});
 
   // Create journal period modal
   const [newJournalOpen, setNewJournalOpen] = useState(false);
@@ -191,6 +193,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
 
   // Discussion state
   const [threadTitle, setThreadTitle] = useState('');
+  const [forumOpen,setForumOpen]=useState(false);
   const [threadBody, setThreadBody] = useState('');
   const [replyBodies, setReplyBodies] = useState<Record<string, string>>({});
 
@@ -361,7 +364,9 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   }, [refreshedQuiz, activeAttempt, quizAutoSubmitted, onRunMutation]);
 
   const handleStartQuizAttempt = async (qz: CourseQuiz) => {
-    await onRunMutation(async () => {
+    // Fullscreen must be requested directly from the click's user gesture.
+    if(!document.fullscreenElement&&document.documentElement.requestFullscreen)void document.documentElement.requestFullscreen().catch(()=>{});
+    const ok=await onRunMutation(async () => {
       const res = await apiClient.startQuizAttempt(qz.id);
       const started = res.attempt as { id: string; expires_at?: string; expiresAt?: string };
       const rows = (res.answers || []) as Array<{
@@ -389,7 +394,12 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       );
       setQuizAutoSubmitted(false);
     });
+    if(!ok&&document.fullscreenElement)void document.exitFullscreen().catch(()=>{});
   };
+
+  useEffect(()=>{
+    if(activeAttempt&&activeAttempt.status!=='Đang làm'&&document.fullscreenElement)void document.exitFullscreen().catch(()=>{});
+  },[activeAttempt?.status]);
 
   const handleSaveQuizAnswer = async (
     attemptId: string,
@@ -629,8 +639,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                         >
                           <span className="font-medium text-[#24334B] truncate">{a.title}</span>
                           <StatusTag
-                            label={sub ? sub.status : 'Chưa nộp'}
-                            tone={mapWorkflowTone(sub ? sub.status : 'Chưa nộp')}
+                            label={sub ? sub.status==='Đã nộp'?'Chờ chấm bài':sub.status==='Nháp'?'Đang lưu nháp':sub.status : 'Chưa nộp'}
+                            tone={sub?.status==='Đã nộp'?'warning':mapWorkflowTone(sub ? sub.status : 'Chưa nộp')}
                           />
                         </button>
                       );
@@ -782,8 +792,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                         <div className="flex items-start justify-between gap-2">
                           <div className="text-sm font-semibold text-[#24334B]">{asg.title}</div>
                           <StatusTag
-                            label={sub ? sub.status : 'Chưa nộp'}
-                            tone={mapWorkflowTone(sub ? sub.status : 'Chưa nộp')}
+                            label={sub ? sub.status==='Đã nộp'?'Chờ chấm bài':sub.status==='Nháp'?'Đang lưu nháp':sub.status : 'Chưa nộp'}
+                            tone={sub?.status==='Đã nộp'?'warning':mapWorkflowTone(sub ? sub.status : 'Chưa nộp')}
                           />
                         </div>
                         <div className="text-xs text-[#5B6B84] flex items-center gap-3 font-mono-num">
@@ -887,6 +897,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
               </h2>
             </div>
 
+            <button type="button" onClick={()=>setForumOpen(true)} className="inline-flex items-center gap-2 rounded-xl bg-[#D7193F] px-4 py-2 text-white text-sm font-semibold"><span aria-hidden="true">+</span> Tạo diễn đàn</button>
+            <Modal open={forumOpen} onClose={()=>setForumOpen(false)} title="Tạo diễn đàn" maxWidth="max-w-3xl">
             <div className="p-4 rounded-xl bg-[#FAFBFD] border border-[#E4E8F0] space-y-2.5">
               <input
                 type="text"
@@ -895,13 +907,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                 placeholder="Tiêu đề câu hỏi hoặc chủ đề thảo luận..."
                 className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] bg-white text-sm"
               />
-              <textarea
-                rows={2}
-                value={threadBody}
-                onChange={(e) => setThreadBody(e.target.value)}
-                placeholder="Nội dung chi tiết..."
-                className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] bg-white text-sm"
-              />
+              <DiscussionEditor value={threadBody} onChange={setThreadBody}/>
               <div className="flex justify-end">
                 <button
                   type="button"
@@ -914,16 +920,17 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                         body: threadBody.trim(),
                       });
                       setThreadTitle('');
-                      setThreadBody('');
+                      setThreadBody('');setForumOpen(false);
                     }, 'Đã đăng chủ đề thảo luận mới.')
                   }
-                  className="px-4 py-2 rounded-xl bg-[#24334B] text-white text-xs font-semibold hover:bg-[#192436] disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-xs font-semibold hover:bg-[#192436] disabled:opacity-50"
                 >
-                  Đăng thảo luận
+                  Gửi bài viết lên diễn đàn
                 </button>
               </div>
             </div>
 
+            </Modal>
             <div className="space-y-3">
               {courseThreads.map((th) => {
                 const posts = state.discussionPosts.filter((p) => p.threadId === th.id);
@@ -938,7 +945,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                     <div className="space-y-2 pl-3 border-l-2 border-[#E4E8F0]">
                       {posts.map((p) => (
                         <div key={p.id} className="text-xs text-[#24334B] space-y-0.5">
-                          <p>{p.body}</p>
+                          <DiscussionContent text={p.body}/>
                           <div className="text-[10px] font-mono-num text-[#7A889E]">
                             {formatVnDateTime(p.createdAt)}
                           </div>
@@ -1035,7 +1042,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                           </button>
                         </div>
                         <p className="text-xs text-[#5B6B84]">Hạn đóng kỳ kiểm tra: {qz.dueAt?formatVnDateTime(qz.dueAt):'Không giới hạn'} {qz.dueAt&&Date.parse(qz.dueAt)<=Date.now()?'· Đã đóng theo lịch':''}</p>
-                        {(actor.role==='admin'||actor.role==='mentor')&&<div className="flex gap-2 items-center"><input aria-label={`Hạn đóng ${qz.title}`} type="datetime-local" value={quizSchedules[qz.id]??(qz.dueAt?formatVnDateTime(qz.dueAt).replace(/(\d{2})\/(\d{2})\/(\d{4})/, '$3-$2-$1').replace(' ','T'):'')} onChange={e=>setQuizSchedules(s=>({...s,[qz.id]:e.target.value}))} className="border rounded-lg p-2 text-xs"/><button type="button" disabled={!quizSchedules[qz.id]} onClick={()=>void onRunMutation(()=>apiClient.updateQuizSchedule(qz.id,new Date(`${quizSchedules[qz.id]}:00+07:00`).toISOString()),'Đã cập nhật hạn đóng kỳ kiểm tra.')} className="border rounded-lg p-2 text-xs disabled:opacity-50">Lưu hạn đóng</button></div>}
+                        <p className="text-xs text-[#5B6B84]">Thời gian tham gia: {qz.opensAt?formatVnDateTime(qz.opensAt):'Mở ngay'} đến {qz.dueAt?formatVnDateTime(qz.dueAt):'Không giới hạn'} (giờ Việt Nam)</p>
+                        {(actor.role==='admin'||actor.role==='mentor')&&<div className="flex flex-wrap gap-2 items-end"><label className="text-xs">Mở bài<input aria-label={`Thời gian mở ${qz.title}`} type="datetime-local" value={quizOpenSchedules[qz.id]??(qz.opensAt?formatVnDateTime(qz.opensAt).replace(/(\d{2})\/(\d{2})\/(\d{4})/, '$3-$2-$1').replace(' ','T'):'')} onChange={e=>setQuizOpenSchedules(s=>({...s,[qz.id]:e.target.value}))} className="block mt-1 border rounded-lg p-2 text-xs"/></label><label className="text-xs">Đóng bài<input aria-label={`Hạn đóng ${qz.title}`} type="datetime-local" value={quizSchedules[qz.id]??(qz.dueAt?formatVnDateTime(qz.dueAt).replace(/(\d{2})\/(\d{2})\/(\d{4})/, '$3-$2-$1').replace(' ','T'):'')} onChange={e=>setQuizSchedules(s=>({...s,[qz.id]:e.target.value}))} className="block mt-1 border rounded-lg p-2 text-xs"/></label><button type="button" disabled={quizSchedules[qz.id]===undefined&&quizOpenSchedules[qz.id]===undefined} onClick={()=>void onRunMutation(()=>apiClient.updateQuizSchedule(qz.id,quizSchedules[qz.id]?new Date(`${quizSchedules[qz.id]}:00+07:00`).toISOString():qz.dueAt!,quizOpenSchedules[qz.id]===undefined?qz.opensAt:quizOpenSchedules[qz.id]?new Date(`${quizOpenSchedules[qz.id]}:00+07:00`).toISOString():null),'Đã cập nhật thời gian kỳ kiểm tra.')} className="border rounded-lg p-2 text-xs disabled:opacity-50">Lưu thời gian</button></div>}
                       </div>
                     );
                   })}
@@ -1450,7 +1458,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                     <span className="text-xs font-semibold text-[#24334B]">
                       Cập nhật: {formatVnDateTime(mySub.submittedAt)}
                     </span>
-                    <StatusTag label={mySub.status} tone={mapWorkflowTone(mySub.status)} />
+                    <StatusTag label={mySub.status==='Đã nộp'?'Chờ chấm bài':mySub.status==='Nháp'?'Đang lưu nháp':mySub.status} tone={mySub.status==='Đã nộp'?'warning':mapWorkflowTone(mySub.status)} />
                   </div>
                   <div className="text-xs text-[#5B6B84]">
                     Điểm:{' '}
@@ -1474,10 +1482,12 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                 <>
                   <div className="space-y-3">
                     <label htmlFor="asg-submission-text" className="block text-xs font-semibold text-[#24334B]">
-                      Nội dung bài làm / Ghi chú nộp bài
+                      Nội dung bài làm / Ghi chú nộp bài <span className="text-red-600">*</span>
                     </label>
                     <textarea
                       id="asg-submission-text"
+                      aria-required="true"
+                      readOnly={Boolean(mySub&&!['Nháp','Yêu cầu nộp lại'].includes(mySub.status))}
                       rows={4}
                       value={asgText}
                       onChange={(e) => setAsgText(e.target.value)}
@@ -1488,7 +1498,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
                         <span className="text-xs font-semibold text-[#24334B]">
-                          Tệp đính kèm riêng tư (lưu trên kho bảo mật)
+                          Tệp đính kèm <span className="text-red-600">*</span>
                         </span>
                         <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E4E8F0] text-xs font-medium hover:bg-[#F5F6FA] cursor-pointer">
                           <Upload className="w-3.5 h-3.5 text-[#D7193F]" />
@@ -1496,7 +1506,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                           <input
                             type="file"
                             className="hidden"
-                            disabled={uploadingAsgFile}
+                            disabled={uploadingAsgFile||Boolean(mySub&&!['Nháp','Yêu cầu nộp lại'].includes(mySub.status))}
                             onChange={(e) => {
                               const file = e.target.files?.[0];
                               if (file) void handleUploadAsgFile(file);
@@ -1530,6 +1540,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                                 }
                                 className="text-[#D7193F] font-bold ml-1"
                                 aria-label={`Bỏ tệp ${f.name}`}
+                                disabled={Boolean(mySub&&!['Nháp','Yêu cầu nộp lại'].includes(mySub.status))}
                               >
                                 ×
                               </button>
@@ -1550,7 +1561,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                     </button>
                     <button
                       type="button"
-                      disabled={!asgText.trim() && asgFiles.length === 0}
+                      disabled={uploadingAsgFile||(!asgText.trim()&&asgFiles.length===0)||Boolean(mySub&&!['Nháp','Yêu cầu nộp lại'].includes(mySub.status))}
                       onClick={() =>
                         void onRunMutation(async () => {
                           await apiClient.submitAssignment(refreshedAsg.id, {
@@ -1567,21 +1578,23 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                     </button>
                     <button
                       type="button"
-                      disabled={!asgText.trim() && asgFiles.length === 0}
+                      disabled={uploadingAsgFile||Boolean(mySub&&!['Nháp','Yêu cầu nộp lại'].includes(mySub.status))}
                       onClick={() =>
                         void onRunMutation(async () => {
+                          if(!asgText.trim())throw new Error('Hãy bổ sung Nội dung bài làm/Ghi chú nộp bài.');
+                          if(!asgFiles.length)throw new Error('Hãy bổ sung Tệp đính kèm.');
                           await apiClient.submitAssignment(refreshedAsg.id, {
                             mode: 'submit',
                             text: asgText.trim(),
                             attachments: asgFiles,
                           });
                           setActiveAssignment(null);
-                        }, 'Đã nộp bài tập thành công.')
+                        }, 'Bạn đã nộp bài thành công!')
                       }
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:opacity-50"
                     >
                       <Send className="w-4 h-4" />
-                      {mySub && mySub.status !== 'Nháp' ? 'Nộp cập nhật' : 'Nộp bài'}
+                      Nộp bài
                     </button>
                   </div>
                 </>
@@ -1624,13 +1637,15 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
           const myAttempts = refreshedQuiz.attempts.filter((a) => a.learnerId === actor.id);
           const isStaffPreview=actor.role==='admin'||actor.role==='mentor';
           const deadlinePassed=Boolean(refreshedQuiz.dueAt&&Date.parse(refreshedQuiz.dueAt)<=Date.now());
+          const beforeOpening=Boolean(refreshedQuiz.opensAt&&Date.parse(refreshedQuiz.opensAt)>Date.now());
           const canStartNew =
             actor.role === 'learner' &&
             !isAttemptRunning &&
-            myAttempts.length < refreshedQuiz.maxAttempts && !deadlinePassed;
+            myAttempts.length < refreshedQuiz.maxAttempts && !deadlinePassed && !beforeOpening;
 
           return (
             <div className="space-y-5">
+              <p className="text-sm text-[#5B6B84]">Thời gian tham gia: {refreshedQuiz.opensAt?formatVnDateTime(refreshedQuiz.opensAt):'Mở ngay'} đến {refreshedQuiz.dueAt?formatVnDateTime(refreshedQuiz.dueAt):'Không giới hạn'} (giờ Việt Nam)</p>
               <div className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#F5F6FA] border border-[#E4E8F0]">
                 <div className="flex items-center gap-2 text-xs font-medium text-[#24334B]">
                   <Timer className="w-4 h-4 text-[#D7193F]" />
@@ -1677,6 +1692,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                     Bắt đầu làm bài (Lượt {myAttempts.length + 1}/{refreshedQuiz.maxAttempts})
                   </button>
                   {deadlinePassed&&<p className="text-sm text-[#D7193F]">Kỳ kiểm tra đã đóng lúc {formatVnDateTime(refreshedQuiz.dueAt!)}. Bạn chưa sử dụng lượt làm; liên hệ người phụ trách để gia hạn.</p>}
+                  {beforeOpening&&<p className="text-sm text-[#5B6B84]">Kỳ kiểm tra mở lúc {formatVnDateTime(refreshedQuiz.opensAt!)}. Bạn chưa sử dụng lượt làm.</p>}
                 </div>
               ) : (
                 <div className="space-y-4">

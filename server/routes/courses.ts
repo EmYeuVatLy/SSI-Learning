@@ -322,9 +322,8 @@ courseRoutes.post('/assignments/:assignmentId/submit', async (c) => {
   }).safeParse(body);
 
   if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Nội dung nộp bài không hợp lệ.' }, 400);
-  if (parsed.data.mode === 'submit' && !parsed.data.text.trim() && parsed.data.attachments.length === 0) {
-    return c.json({ error: 'EMPTY_SUBMISSION', message: 'Vui lòng nhập nội dung hoặc đính kèm tệp trước khi nộp.' }, 400);
-  }
+  if (parsed.data.mode === 'submit' && !parsed.data.text.trim())return c.json({error:'TEXT_REQUIRED',message:'Hãy bổ sung Nội dung bài làm/Ghi chú nộp bài.'},400);
+  if (parsed.data.mode === 'submit' && (parsed.data.attachments.length===0||parsed.data.attachments.some(f=>!f.fileId)))return c.json({error:'FILE_REQUIRED',message:'Hãy bổ sung Tệp đính kèm.'},400);
 
   const db = createUserClient(env, actor.accessToken);
   const { data: assignment } = await db.from('assignments').select('*').eq('id', assignmentId).single();
@@ -535,6 +534,7 @@ courseRoutes.post('/courses/:courseId/quizzes', requireRoles('admin', 'mentor'),
     description: z.string().default(''),
     dueAt: z.string(),
     durationMinutes: z.number().int().min(1).max(240).default(15),
+    opensAt:z.iso.datetime({offset:true}).nullable().optional(),
     maxAttempts: z.number().int().min(1).max(10).default(2),
     maxScore: z.number().positive().max(1000).default(100),
     passThreshold: z.number().min(0).max(1000).default(70),
@@ -556,6 +556,7 @@ courseRoutes.post('/courses/:courseId/quizzes', requireRoles('admin', 'mentor'),
 
   if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Dữ liệu bài kiểm tra chưa hợp lệ.' }, 400);
   if(!Number.isFinite(Date.parse(parsed.data.dueAt))||Date.parse(parsed.data.dueAt)<=Date.now())return c.json({error:'PAST_DEADLINE',message:'Hạn đóng bài kiểm tra cần ở tương lai. Thời lượng làm bài chỉ bắt đầu khi học viên bấm Bắt đầu.'},400);
+  if(parsed.data.opensAt&&Date.parse(parsed.data.opensAt)>=Date.parse(parsed.data.dueAt))return c.json({error:'INVALID_WINDOW',message:'Thời gian mở bài cần trước hạn đóng kỳ kiểm tra.'},400);
 
   const db=createUserClient(env,actor.accessToken);
   const result=await db.rpc('rpc_create_quiz',{p_course_id:courseId,p_input:parsed.data});
@@ -564,10 +565,11 @@ courseRoutes.post('/courses/:courseId/quizzes', requireRoles('admin', 'mentor'),
 });
 
 courseRoutes.patch('/quizzes/:id/schedule',requireRoles('admin','mentor'),async c=>{
- const parsed=z.object({dueAt:z.iso.datetime({offset:true})}).safeParse(await c.req.json().catch(()=>null));
+ const parsed=z.object({dueAt:z.iso.datetime({offset:true}),opensAt:z.iso.datetime({offset:true}).nullable().optional()}).safeParse(await c.req.json().catch(()=>null));
  if(!parsed.success||Date.parse(parsed.data.dueAt)<=Date.now())return c.json({error:'VALIDATION_ERROR',message:'Chọn hạn đóng bài ở tương lai.'},400);
  const db=createUserClient(c.get('env'),c.get('user').accessToken);
- const result=await db.from('quizzes').update({due_at:parsed.data.dueAt}).eq('id',c.req.param('id')!).select('id').single();
+ if(parsed.data.opensAt&&Date.parse(parsed.data.opensAt)>=Date.parse(parsed.data.dueAt))return c.json({error:'INVALID_WINDOW',message:'Thời gian mở cần trước thời gian đóng.'},400);
+ const result=await db.from('quizzes').update({due_at:parsed.data.dueAt,...(parsed.data.opensAt!==undefined?{opens_at:parsed.data.opensAt}:{})}).eq('id',c.req.param('id')!).select('id').single();
  if(result.error)return c.json({error:'SCHEDULE_FAILED',message:result.error.message},400);
  return c.json({ok:true});
 });

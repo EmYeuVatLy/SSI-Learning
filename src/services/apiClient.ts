@@ -204,7 +204,9 @@ export const apiClient = {
   createCalendarEntry:(payload:Omit<import('../types/lms').CalendarEntryRow,'id'|'ownerId'>)=>apiFetch<{entry:unknown}>('/api/calendar-entries',{method:'POST',body:JSON.stringify(payload)}),
   deleteCalendarEntry:(id:string)=>apiFetch<{ok:boolean}>(`/api/calendar-entries/${id}`,{method:'DELETE'}),
   changeUserRole:(id:string,role:string,reason:string)=>apiFetch<{ok:boolean}>(`/api/admin/users/${id}/role`,{method:'POST',body:JSON.stringify({role,reason})}),
-  updateQuizSchedule:(id:string,dueAt:string)=>apiFetch<{ok:boolean}>(`/api/quizzes/${id}/schedule`,{method:'PATCH',body:JSON.stringify({dueAt})}),
+  updateQuizSchedule:(id:string,dueAt:string,opensAt?:string|null)=>apiFetch<{ok:boolean}>(`/api/quizzes/${id}/schedule`,{method:'PATCH',body:JSON.stringify({dueAt,opensAt})}),
+  createHoliday:(payload:{title:string;startsOn:string;endsOn:string;note:string})=>apiFetch<{holiday:unknown}>('/api/calendar-holidays',{method:'POST',body:JSON.stringify(payload)}),
+  deleteHoliday:(id:string)=>apiFetch<{ok:boolean}>(`/api/calendar-holidays/${id}`,{method:'DELETE'}),
 
   // Attendance
   clockIn: () => apiFetch<{ record: unknown }>('/api/attendance/clock-in', { method: 'POST' }),
@@ -477,6 +479,7 @@ export const apiClient = {
       description: string;
       dueAt: string;
       durationMinutes: number;
+      opensAt?:string|null;
       maxAttempts: number;
       maxScore: number;
       passThreshold: number;

@@ -109,6 +109,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
   const [matFile, setMatFile] = useState<File | null>(null);
   const [itemDesc, setItemDesc] = useState('');
   const [itemDueAt, setItemDueAt] = useState(`${new Date(Date.parse(state.serverVnNow.date)+7*86400000).toISOString().slice(0,10)}T17:30`);
+  const [quizOpensAt,setQuizOpensAt]=useState(`${state.serverVnNow.date}T00:00`);
   const [itemWeight, setItemWeight] = useState(20);
   const [itemMaxScore, setItemMaxScore] = useState(100);
   const [itemPassThreshold, setItemPassThreshold] = useState(70);
@@ -382,6 +383,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
     const dueDate = new Date(`${itemDueAt}:00+07:00`);
     if(contentKind!=='material'&&!Number.isFinite(dueDate.getTime())){setContentError('Chọn ngày giờ hạn nộp hợp lệ.');return;}
     if(contentKind==='quiz'&&dueDate.getTime()<=Date.now()){setContentError('Hạn đóng kỳ kiểm tra cần ở tương lai. Thời lượng làm bài tính từ lúc học viên bấm bắt đầu.');return;}
+    if(contentKind==='quiz'&&(!quizOpensAt||!Number.isFinite(Date.parse(`${quizOpensAt}:00+07:00`))||Date.parse(`${quizOpensAt}:00+07:00`)>=dueDate.getTime())){setContentError('Thời gian mở bài cần trước hạn đóng kỳ kiểm tra.');return;}
     setContentError(null);
     setSaving(true);
     const dueIso = Number.isFinite(dueDate.getTime())?dueDate.toISOString():new Date().toISOString();
@@ -423,6 +425,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
           description: itemDesc.trim(),
           dueAt: dueIso,
           durationMinutes: quizDuration,
+          opensAt:new Date(`${quizOpensAt}:00+07:00`).toISOString(),
           maxAttempts: quizMaxAttempts,
           maxScore: itemMaxScore,
           passThreshold: itemPassThreshold,
@@ -1202,6 +1205,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
 
           {contentKind === 'quiz' && (
             <div className="p-4 rounded-xl bg-[#FAFBFD] border border-[#E4E8F0] space-y-3">
+              <label className="block text-xs">Thời gian bắt đầu kỳ kiểm tra (Giờ VN) <span className="text-red-600">*</span><input aria-label="Thời gian mở kỳ kiểm tra" type="datetime-local" value={quizOpensAt} onChange={e=>setQuizOpensAt(e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#E4E8F0] bg-white"/></label>
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] text-[#5B6B84] mb-1">Thời lượng (phút)</label>

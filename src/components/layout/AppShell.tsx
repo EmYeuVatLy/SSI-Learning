@@ -12,6 +12,8 @@ import {
   LayoutDashboard,
   LifeBuoy,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Settings,
   SlidersHorizontal,
@@ -93,6 +95,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   onLogout,
   children,
 }) => {
+  const [sidebarCollapsed,setSidebarCollapsed]=useState(()=>localStorage.getItem('ssi-sidebar-collapsed')==='true');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
@@ -212,10 +215,10 @@ export const AppShell: React.FC<AppShellProps> = ({
   return (
     <div className="min-h-screen flex bg-[#F5F6FA] text-[#24334B]">
       {/* Fixed desktop sidebar */}
-      <aside className="w-[264px] shrink-0 bg-white border-r border-[#E4E8F0] flex flex-col sticky top-0 h-screen">
-        <div className="h-16 px-5 flex items-center gap-3 border-b border-[#E4E8F0]">
+      <aside className={`${sidebarCollapsed?'w-[76px]':'w-[264px]'} transition-[width] duration-200 shrink-0 bg-white border-r border-[#E4E8F0] flex flex-col sticky top-0 h-screen`}>
+        <div className={`${sidebarCollapsed?'px-4':'px-5'} h-16 flex items-center gap-3 border-b border-[#E4E8F0]`}>
           <SsiLogoMark className="w-10 h-10 shrink-0" />
-          <div className="min-w-0">
+          <div className={`min-w-0 ${sidebarCollapsed?'hidden':''}`}>
             <div className="text-[15px] font-bold tracking-tight text-[#24334B] whitespace-nowrap">
               SSI Training
             </div>
@@ -235,6 +238,8 @@ export const AppShell: React.FC<AppShellProps> = ({
                     key={item.key}
                     href={buildLearnerPath(item.key)}
                     role="button"
+                    aria-label={item.label}
+                    title={sidebarCollapsed?item.label:undefined}
                     onClick={(event) => {
                       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                       event.preventDefault();
@@ -247,7 +252,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     }`}
                   >
                     <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#D7193F]' : ''}`} />
-                    <span className="truncate">{item.label}</span>
+                    <span className={`truncate ${sidebarCollapsed?'hidden':''}`}>{item.label}</span>
                   </a>
                 );
               })
@@ -272,6 +277,8 @@ export const AppShell: React.FC<AppShellProps> = ({
                     key={item.key}
                     href={buildAdminPath(item.key)}
                     role="button"
+                    aria-label={item.label}
+                    title={sidebarCollapsed?item.label:undefined}
                     onClick={(event) => {
                       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                       event.preventDefault();
@@ -287,9 +294,9 @@ export const AppShell: React.FC<AppShellProps> = ({
                       <Icon
                         className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#D7193F]' : ''}`}
                       />
-                      <span className="truncate">{item.label}</span>
+                      <span className={`truncate ${sidebarCollapsed?'hidden':''}`}>{item.label}</span>
                     </span>
-                    {badgeCount > 0 && (
+                    {badgeCount > 0 && !sidebarCollapsed && (
                       <span className="font-mono-num text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#24334B]/10 text-[#24334B]">
                         {badgeCount}
                       </span>
@@ -299,19 +306,9 @@ export const AppShell: React.FC<AppShellProps> = ({
               })}
         </nav>
 
-        <div className="p-3.5 border-t border-[#E4E8F0] bg-[#FAFBFD] flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="text-xs font-semibold text-[#24334B] truncate">{actor.name}</div>
-            <div className="text-[11px] text-[#5B6B84] truncate">{actor.roleLabel}</div>
-          </div>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="p-2 rounded-lg border border-[#E4E8F0] bg-white text-[#5B6B84] hover:text-[#D7193F] hover:border-[#F8CBD4] shrink-0"
-            title="Đăng xuất"
-            aria-label="Đăng xuất"
-          >
-            <LogOut className="w-4 h-4" />
+        <div className="p-3 border-t border-[#E4E8F0]">
+          <button type="button" aria-label={sidebarCollapsed?'Mở rộng thanh bên':'Thu gọn thanh bên'} aria-expanded={!sidebarCollapsed} onClick={()=>setSidebarCollapsed(value=>{localStorage.setItem('ssi-sidebar-collapsed',String(!value));return !value;})} className="w-full flex items-center justify-center gap-2 rounded-xl border p-2 text-xs text-[#5B6B84] hover:text-[#D7193F]">
+            {sidebarCollapsed?<PanelLeftOpen className="w-5 h-5"/>:<><PanelLeftClose className="w-5 h-5"/>Thu gọn thanh bên</>}
           </button>
         </div>
       </aside>

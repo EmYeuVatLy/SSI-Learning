@@ -304,6 +304,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"calendar_holidays": {
+                  Row: {
+                    "created_at": string,"created_by": string,"ends_on": string,"id": string,"note": string,"starts_on": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"ends_on": string,"id"?: string,"note"?: string,"starts_on": string,"title": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"ends_on"?: string,"id"?: string,"note"?: string,"starts_on"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_holidays_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"checklist_history": {
                   Row: {
                     "actor_id": string,"checklist_item_id": string,"created_at": string,"evidence_text": string,"id": string,"reason": string,"status": string
@@ -1312,14 +1332,14 @@ isOneToOne: false
                   ]
                 },"quizzes": {
                   Row: {
-                    "allow_review_answers": boolean,"course_id": string,"created_at": string,"description": string,"due_at": string,"duration_minutes": number,"group_key": string,"id": string,"is_hidden_score": boolean,"max_attempts": number,"max_score": number,"pass_threshold": number,"shuffle_questions": boolean,"title": string,"weight": number
+                    "allow_review_answers": boolean,"course_id": string,"created_at": string,"description": string,"due_at": string,"duration_minutes": number,"group_key": string,"id": string,"is_hidden_score": boolean,"max_attempts": number,"max_score": number,"opens_at": string | null,"pass_threshold": number,"shuffle_questions": boolean,"title": string,"weight": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "allow_review_answers"?: boolean,"course_id": string,"created_at"?: string,"description"?: string,"due_at": string,"duration_minutes"?: number,"group_key"?: string,"id"?: string,"is_hidden_score"?: boolean,"max_attempts"?: number,"max_score"?: number,"pass_threshold"?: number,"shuffle_questions"?: boolean,"title": string,"weight"?: number
+                    "allow_review_answers"?: boolean,"course_id": string,"created_at"?: string,"description"?: string,"due_at": string,"duration_minutes"?: number,"group_key"?: string,"id"?: string,"is_hidden_score"?: boolean,"max_attempts"?: number,"max_score"?: number,"opens_at"?: string | null,"pass_threshold"?: number,"shuffle_questions"?: boolean,"title": string,"weight"?: number
                   }
                   Update: {
-                    "allow_review_answers"?: boolean,"course_id"?: string,"created_at"?: string,"description"?: string,"due_at"?: string,"duration_minutes"?: number,"group_key"?: string,"id"?: string,"is_hidden_score"?: boolean,"max_attempts"?: number,"max_score"?: number,"pass_threshold"?: number,"shuffle_questions"?: boolean,"title"?: string,"weight"?: number
+                    "allow_review_answers"?: boolean,"course_id"?: string,"created_at"?: string,"description"?: string,"due_at"?: string,"duration_minutes"?: number,"group_key"?: string,"id"?: string,"is_hidden_score"?: boolean,"max_attempts"?: number,"max_score"?: number,"opens_at"?: string | null,"pass_threshold"?: number,"shuffle_questions"?: boolean,"title"?: string,"weight"?: number
                   }
                   Relationships: [
                     {
@@ -2018,6 +2038,7 @@ isOneToOne: false
 "is_hidden_score": boolean,
 "max_attempts": number,
 "max_score": number,
+"opens_at": string | null,
 "pass_threshold": number,
 "shuffle_questions": boolean,
 "title": string,

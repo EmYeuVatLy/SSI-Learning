@@ -28,12 +28,12 @@ export function buildLearnerPath(nav: LearnerNavKey, courseId?: string | null): 
   }
 }
 
-export function buildAdminPath(nav: AdminNavKey): string {
+export function buildAdminPath(nav: AdminNavKey,courseId?:string|null): string {
   switch (nav) {
     case 'dashboard':
       return '/quan-tri';
     case 'courses':
-      return '/quan-tri/khoa-hoc';
+      return courseId?`/quan-tri/khoa-hoc/${courseId}`:'/quan-tri/khoa-hoc';
     case 'people':
       return '/quan-tri/nhan-su';
     case 'calendar':
@@ -88,6 +88,7 @@ export function parsePathname(pathname: string, role?: UserRole | null): ParsedR
 
   if (clean.startsWith('/quan-tri')) {
     const sub = clean.slice('/quan-tri'.length);
+    if(sub.startsWith('/khoa-hoc/'))return {space:'admin',learnerNav:'overview',adminNav:'courses',courseId:sub.slice('/khoa-hoc/'.length).split('/')[0]||null,isChangePassword:false};
     let adminNav: AdminNavKey = 'dashboard';
     if (sub === '/khoa-hoc') adminNav = 'courses';
     else if (sub === '/nhan-su') adminNav = 'people';

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import type {
   AdminNavKey,
@@ -74,6 +74,9 @@ function sanitizeAdminNavForRole(nav: AdminNavKey, role: UserProfile['role']): A
 }
 
 export default function App() {
+  const endingSession=useRef(false);
+  const toastTimer=useRef<number|undefined>(undefined);
+  const [sessionNotice,setSessionNotice]=useState(false);
   const [health, setHealth] = useState<BackendHealthStatus | null>(null);
   const [actor, setActor] = useState<UserProfile | null>(null);
   const [state, setState] = useState<LmsStoreState | null>(null);
@@ -89,17 +92,35 @@ export default function App() {
   const [toast, setToast] = useState<{
     type: 'success' | 'error' | 'info';
     message: string;
+    position?:'left'|'right';
   } | null>(null);
 
   const showToast = useCallback(
-    (type: 'success' | 'error' | 'info', message: string) => {
-      setToast({ type, message });
-      window.setTimeout(() => {
-        setToast((prev) => (prev?.message === message ? null : prev));
-      }, 4500);
+    (type: 'success' | 'error' | 'info', message: string,position:'left'|'right'='right') => {
+      setToast({ type, message,position });
+      window.clearTimeout(toastTimer.current);
+      toastTimer.current=window.setTimeout(() => {
+        setToast(null);
+      }, 5000);
     },
     []
   );
+
+  const endSession=useCallback(async()=>{
+    if(endingSession.current)return;
+    endingSession.current=true;setSessionNotice(true);
+    showToast('error','Phiên đăng nhập kết thúc, hãy đăng nhập lại!','left');
+    await new Promise(resolve=>window.setTimeout(resolve,5000));
+    setActor(null);setState(null);setActiveCourseId(null);setSessionNotice(false);window.history.replaceState(null,'','/login');
+    endingSession.current=false;
+  },[showToast]);
+  const onPasswordChanged=useCallback(async()=>{
+    endingSession.current=true;setSessionNotice(true);
+    showToast('success','Mật khẩu đã được thay đổi thành công!','left');
+    await new Promise(resolve=>window.setTimeout(resolve,5000));
+    endingSession.current=false;
+    await endSession();
+  },[showToast,endSession]);
 
   const syncRouteFromLocation = useCallback((currentActor: UserProfile | null) => {
     if (typeof window === 'undefined' || !currentActor) return;
@@ -148,9 +169,7 @@ export default function App() {
 
     const safeNav = sanitizeAdminNavForRole(parsed.adminNav, currentActor.role);
     setAdminNav(safeNav);
-    if (safeNav !== 'courses') {
-      setActiveCourseId(null);
-    }
+    setActiveCourseId(safeNav==='courses'?parsed.courseId:null);
     if (safeNav !== parsed.adminNav || window.location.pathname === '/' || window.location.pathname === '/login') {
       navigateToUrl(buildAdminPath(safeNav), true);
     }
@@ -202,20 +221,20 @@ export default function App() {
     if (!actor?.id) return;
     let stopped=false, busy=false;
     const refresh = async () => {
-      if (busy || document.visibilityState !== 'visible' || document.querySelector('[role="dialog"]')) return;
+      if (busy || endingSession.current || document.visibilityState !== 'visible' || document.querySelector('[role="dialog"]')) return;
       busy=true;
       try {
         const mapped=mapWorkspacePayload(await apiClient.getWorkspace());
-        if(!stopped){setState(mapped.state);setActor(mapped.actor);}
+        if(!stopped&&!endingSession.current){setState(mapped.state);setActor(mapped.actor);}
       } catch(error) {
-        if(!stopped && error instanceof ApiError && error.status===401){setActor(null);setState(null);navigateToUrl('/login',true);}
+        if(!stopped && error instanceof ApiError && error.status===401)void endSession();
       } finally {busy=false;}
     };
     void refresh();
     const interval=setInterval(()=>void refresh(),15000);
     const focus=()=>void refresh();window.addEventListener('focus',focus);
     return ()=>{stopped=true;clearInterval(interval);window.removeEventListener('focus',focus);};
-  }, [actor?.id, learnerNav, adminNav]);
+  }, [actor?.id, learnerNav, adminNav,endSession]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -227,6 +246,7 @@ export default function App() {
 
   const runMutation = useCallback(
     async (fn: () => Promise<unknown>, successMessage?: string): Promise<boolean> => {
+      if(endingSession.current)return false;
       try {
         await fn();
         const raw = await apiClient.getWorkspace();
@@ -239,21 +259,18 @@ export default function App() {
         return true;
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
-          setActor(null);
-          setState(null);
-          navigateToUrl('/login', true);
-          showToast('error', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+          void endSession();
           return false;
         }
         const msg =
-          err instanceof ApiError
+          err instanceof Error
             ? err.message
             : 'Thao tác thất bại. Vui lòng kiểm tra kết nối và thử lại.';
         showToast('error', msg);
         return false;
       }
     },
-    [showToast]
+    [showToast,endSession]
   );
 
   const space: WorkspaceSpace = actor?.role === 'learner' ? 'learner' : 'admin';
@@ -312,7 +329,7 @@ export default function App() {
         navigateToUrl(buildLearnerPath('courses', courseId));
       } else if (actor.role !== 'manager') {
         setAdminNav('courses');
-        navigateToUrl(buildAdminPath('courses'));
+        navigateToUrl(buildAdminPath('courses',courseId));
       }
     },
     [actor, showToast]
@@ -333,12 +350,8 @@ export default function App() {
     } catch {
       // Clear client state even if session already expired
     }
-    setActor(null);
-    setState(null);
-    setActiveCourseId(null);
-    navigateToUrl('/login', true);
-    showToast('info', 'Đã đăng xuất khỏi hệ thống SSI Training.');
-  }, [showToast]);
+    await endSession();
+  }, [endSession]);
 
   const handleMarkNotificationRead = useCallback(
     (id: string) => {
@@ -455,7 +468,7 @@ export default function App() {
       >
         <Suspense fallback={<SkeletonRows rows={4} />} >
         {actor.mustChangePassword ? (
-          <ProfileSettingsView actor={actor} onPasswordChanged={loadWorkspace} />
+          <ProfileSettingsView actor={actor} onPasswordChanged={onPasswordChanged} onNotify={(type,message)=>showToast(type,message,'left')} />
         ) : space === 'learner' ? (
           <>
             {learnerNav === 'overview' && (
@@ -540,7 +553,7 @@ export default function App() {
               />
             )}
             {learnerNav === 'profile' && (
-              <ProfileSettingsView actor={actor} onPasswordChanged={loadWorkspace} />
+              <ProfileSettingsView actor={actor} onPasswordChanged={onPasswordChanged} onNotify={(type,message)=>showToast(type,message,'left')} />
             )}
           </>
         ) : (
@@ -562,6 +575,7 @@ export default function App() {
                 onBack={() => {
                   setActiveCourseId(null);
                   setActiveCourseItemId(undefined);
+                  handleSelectAdminNav('courses');
                 }}
                 onRunMutation={runMutation}
               />
@@ -634,13 +648,14 @@ export default function App() {
               />
             )}
             {adminNav === 'profile' && (
-              <ProfileSettingsView actor={actor} onPasswordChanged={loadWorkspace} />
+              <ProfileSettingsView actor={actor} onPasswordChanged={onPasswordChanged} onNotify={(type,message)=>showToast(type,message,'left')} />
             )}
           </>
         )}
         </Suspense>
       </AppShell>
 
+      {sessionNotice&&<div className="fixed inset-0 z-[90] bg-white/20" role="presentation"/>}
       <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
     </>
   );

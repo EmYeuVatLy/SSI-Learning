@@ -331,7 +331,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="req-clock-in" className="block text-xs font-semibold text-[#24334B] mb-1">
-                Giờ vào đề nghị
+                <span className="block min-h-10">Giờ vào đề nghị</span>
               </label>
               <input
                 id="req-clock-in"
@@ -343,7 +343,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
             </div>
             <div>
               <label htmlFor="req-clock-out" className="block text-xs font-semibold text-[#24334B] mb-1">
-                Giờ ra đề nghị (để trống nếu chưa ra)
+                <span className="block min-h-10">Giờ ra đề nghị (để trống nếu chưa ra)</span>
               </label>
               <input
                 id="req-clock-out"

@@ -6,7 +6,7 @@ test.beforeAll(async()=>{f=await createFixture();});
 test.afterAll(async()=>{if(f)await f.cleanup();});
 async function login(page:Page,u:QaUser){
  await page.goto('/login');await page.locator('#login-username').fill(u.username);await page.locator('#login-password').fill(u.password);
- await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page.getByRole('button',{name:'Đăng xuất'})).toBeVisible();
+ await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page.locator('aside')).toBeVisible();
 }
 test('Admin creates an intake and course, learner opens assigned course in another session',async({browser})=>{
  const a=await browser.newContext(),b=await browser.newContext();const admin=await a.newPage(),learner=await b.newPage();const errors:string[]=[];

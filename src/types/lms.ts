@@ -218,6 +218,7 @@ export interface CourseQuiz {
   description?: string;
   dueDate: string;
   dueAt: string | null;
+  opensAt?: string | null;
   durationMinutes: number;
   maxAttempts: number;
   maxScore: number;
@@ -646,6 +647,7 @@ export interface LmsStoreState {
   mentorReviewCounts: Record<string, number>;
   roadmapSubmissions:RoadmapSubmissionRow[];
   calendarEntries:CalendarEntryRow[];
+  calendarHolidays:Array<{id:string;title:string;startsOn:string;endsOn:string;note:string}>;
   mentoringPrivateNotes: MentoringPrivateNoteRow[];
   fileObjects: FileObjectRow[];
   auditLogs: AuditLogRow[];

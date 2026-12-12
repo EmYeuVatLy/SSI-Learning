@@ -72,6 +72,18 @@ Trong **Nhân sự & ghi danh**, phân công người phụ trách từ tài kho
 
 Admin/mentor dùng **Lịch học & hoạt động → Thêm lịch / hoạt động** để công bố sự kiện cho học viên trong khóa. Học viên dùng **Lịch học → Thêm ghi chú cá nhân** để lưu kế hoạch riêng. Ghi chú cá nhân chỉ hiển thị cho chủ tài khoản. Bấm vào sự kiện để xem nội dung, địa điểm và xóa khi có quyền.
 
-## 7. Khi gặp lỗi
+## 7. Thông báo và thao tác giao diện
+
+Thông báo nộp bài ở góc trên bên phải; thông báo mật khẩu và kết thúc phiên ở góc trên bên trái. Mỗi thông báo tồn tại 5 giây, có biểu tượng xanh khi thành công và đỏ khi lỗi. Khi đổi mật khẩu thành công, hệ thống báo thành công trong 5 giây, tiếp đó báo phiên kết thúc trong 5 giây rồi mới chuyển về đăng nhập. Phiên hết hạn hoặc bị thu hồi cũng hiển thị thông báo trước khi chuyển trang. Nút thu gọn/mở rộng nằm cuối thanh bên; thông tin tài khoản và đăng xuất nằm trong menu ảnh đại diện ở góc trên.
+
+Nộp bài tập cần cả **Nội dung bài làm / Ghi chú nộp bài** và **Tệp đính kèm**. Lưu nháp vẫn cho phép bổ sung từng phần; trạng thái hiển thị **Đang lưu nháp**. Nộp xong hiển thị **Chờ chấm bài** màu vàng nhạt. Bài đã nộp cần người phụ trách yêu cầu nộp lại trước khi sửa.
+
+Trong tab Đào tạo, chọn **+ Tạo diễn đàn** để mở hộp soạn tiêu đề và nội dung. Thanh định dạng hỗ trợ đậm, nghiêng, gạch chân, danh sách và liên kết; phần xem trước cho biết nội dung sẽ hiển thị sau khi đăng.
+
+Mỗi kỳ kiểm tra có thời điểm mở và đóng. Học viên thấy khoảng thời gian tham gia trước khi bắt đầu; chưa đến giờ mở thì không mất lượt. Bấm bắt đầu sẽ yêu cầu trình duyệt chuyển sang toàn màn hình. Nếu trình duyệt từ chối, bài vẫn chạy bình thường; thời gian luôn do máy chủ kiểm soát.
+
+Lịch có ngày 1/1 hằng năm. Admin chọn **Thêm ngày nghỉ** để công bố lịch nghỉ của đơn vị theo khoảng ngày; các ô ngày nghỉ có nền đỏ nhạt. Khoảng Tết âm lịch cần nhập theo lịch nghỉ đã chốt, không tự suy ra từ ngày âm lịch. Thông tin nghỉ chỉ đánh dấu lịch, không tự thay đổi kết quả chấm công.
+
+## 8. Khi gặp lỗi
 
 Thông báo phiên bản cũ: tải lại bản ghi rồi đối chiếu trước khi lưu. Không thấy khóa: kiểm tra ghi danh, trạng thái hồ sơ và quyền mentor. Không mở được tệp: kiểm tra đã tải hoàn tất và còn quyền với bài/khóa. Google chưa bật: dùng username/mật khẩu được cấp; chỉ bật Gmail sau khi admin liên kết và cấu hình OAuth thật.

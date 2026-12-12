@@ -229,7 +229,7 @@ export const SkeletonRows: React.FC<{ rows?: number }> = ({ rows = 4 }) => (
 );
 
 export const ToastBanner: React.FC<{
-  toast: { type: 'success' | 'error' | 'info'; message: string } | null;
+  toast: { type: 'success' | 'error' | 'info'; message: string;position?:'left'|'right' } | null;
   onDismiss: () => void;
 }> = ({ toast, onDismiss }) => {
   if (!toast) return null;
@@ -242,9 +242,11 @@ export const ToastBanner: React.FC<{
 
   return (
     <div
-      className={`fixed bottom-5 right-5 z-50 max-w-md flex items-start gap-3 px-4 py-3 rounded-xl border shadow-lg text-sm ${tone}`}
-      role="status"
+      className={`fixed top-5 ${toast.position==='left'?'left-5':'right-5'} z-[100] max-w-md flex items-start gap-3 px-4 py-3 rounded-xl border shadow-lg text-sm toast-enter ${tone}`}
+      role={toast.type==='error'?'alert':'status'}
+      aria-live={toast.type==='error'?'assertive':'polite'}
     >
+      {toast.type==='success'?<CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true"/>:toast.type==='error'?<XCircle className="w-5 h-5 shrink-0" aria-hidden="true"/>:<AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true"/>}
       <span className="flex-1 leading-snug">{toast.message}</span>
       <button
         type="button"

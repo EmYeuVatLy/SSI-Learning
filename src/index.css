@@ -13,7 +13,7 @@
   }
 
   html {
-    font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: Arial, "Helvetica Neue", sans-serif;
     background-color: var(--ssi-bg);
     color: var(--ssi-navy);
     -webkit-font-smoothing: antialiased;
@@ -44,8 +44,37 @@
 }
 
 .font-mono-num {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: inherit;
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes toast-in {from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+.toast-enter {animation:toast-in 180ms ease-out}
+
+@supports (appearance: base-select) {
+  select, select::picker(select) {appearance:base-select;}
+  select::picker(select) {
+    width:anchor-size(width);
+    min-width:anchor-size(width);
+    max-height:320px;
+    overflow-y:auto;
+    border:1px solid #E4E8F0;
+    border-radius:12px;
+    margin-top:4px;
+    background:white;
+    color:#24334B;
+    box-shadow:0 8px 24px #24334B1A;
+    opacity:0;
+    transform:translateY(-6px);
+    transition:opacity 160ms,transform 160ms,display 160ms allow-discrete,overlay 160ms allow-discrete;
+  }
+  select:open::picker(select) {opacity:1;transform:translateY(0)}
+  @starting-style {select:open::picker(select){opacity:0;transform:translateY(-6px)}}
+  select::picker-icon {color:#5B6B84;transition:rotate 160ms}
+  select:open::picker-icon {rotate:90deg}
+  select option {padding:9px 12px;min-height:36px;cursor:pointer}
+  select option:hover,select option:focus {background:#FDF2F4;color:#D7193F}
+  select option:checked {background:#F5F6FA;font-weight:600}
 }
 
 .tabular-nums {

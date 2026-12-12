@@ -1,0 +1,282 @@
+import { test, expect, type Page } from "@playwright/test";
+import { randomBytes } from "node:crypto";
+import { createFixture, api, rootDb, type QaUser } from "../helpers/qa.ts";
+let f: Awaited<ReturnType<typeof createFixture>>;
+test.beforeAll(async () => {
+  f = await createFixture();
+});
+test.afterAll(async () => {
+  if (f) await f.cleanup();
+});
+async function login(page: Page, user: QaUser) {
+  await page.goto("/login");
+  await page.locator("#login-username").fill(user.username);
+  await page.locator("#login-password").fill(user.password);
+  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await expect(page.locator("aside")).toBeVisible();
+}
+async function course(page: Page) {
+  await page
+    .getByRole("button", { name: "Khóa học & thực tập", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Vào học", exact: true })
+    .first()
+    .click();
+  await page.getByRole("tab", { name: "Đào tạo", exact: true }).click();
+}
+test("sidebar collapses, submission validates both fields and pending status is yellow", async ({
+  page,
+}) => {
+  const created = await api(f.admin, "/assignments", "POST", {
+    courseId: f.courseId,
+    title: "Bài bắt buộc cả hai QA",
+    dueAt: new Date(Date.now() + 86400000).toISOString(),
+  });
+  expect(created.status).toBe(201);
+  await login(page, f.learner);
+  expect(
+    await page.locator("html").evaluate((e) => getComputedStyle(e).fontFamily),
+  ).toContain("Arial");
+  await page
+    .getByRole("button", { name: "Thu gọn thanh bên", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Mở rộng thanh bên", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Mở rộng thanh bên", exact: true })
+    .click();
+  await course(page);
+  await page
+    .getByRole("button", { name: "Mở & nộp bài", exact: true })
+    .first()
+    .click();
+  const form = page.getByRole("dialog");
+  await expect(
+    form.getByText("Tệp đính kèm riêng tư (lưu trên kho bảo mật)"),
+  ).toHaveCount(0);
+  await form.getByRole("button", { name: "Nộp bài", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Hãy bổ sung Nội dung bài làm/Ghi chú nộp bài.",
+  );
+  await form.locator("#asg-submission-text").fill("Nội dung bài làm QA");
+  await form.getByRole("button", { name: "Nộp bài", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Hãy bổ sung Tệp đính kèm.",
+  );
+  await form.getByRole("button", { name: "Lưu nháp", exact: true }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.getByText("Đang lưu nháp", { exact: true })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Xem bài nộp & phản hồi", exact: true })
+    .first()
+    .click();
+  await page
+    .getByRole("dialog")
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "bai-qa.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Bai nop QA"),
+    });
+  await expect(
+    page.getByRole("dialog").getByText("bai-qa.txt", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Nộp bài", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText(
+    "Bạn đã nộp bài thành công!",
+  );
+  const status = page.getByText("Chờ chấm bài", { exact: true });
+  await expect(status).toBeVisible();
+  await expect(status.locator("..")).toHaveClass(/amber/);
+  await page.screenshot({ path: ".review/feedback13-submission.png" });
+});
+test("forum creation uses a modal editor and safely renders formatting", async ({
+  page,
+}) => {
+  await login(page, f.learner);
+  await course(page);
+  await expect(
+    page.getByPlaceholder("Tiêu đề câu hỏi hoặc chủ đề thảo luận..."),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Tạo diễn đàn", exact: true }).click();
+  const form = page.getByRole("dialog", { name: "Tạo diễn đàn", exact: true });
+  await form
+    .getByPlaceholder("Tiêu đề câu hỏi hoặc chủ đề thảo luận...")
+    .fill("Diễn đàn định dạng QA");
+  await form
+    .getByLabel("Nội dung diễn đàn")
+    .fill("Một nội dung cần thảo luận QA");
+  await form.getByRole("button", { name: "In đậm", exact: true }).click();
+  await form
+    .getByRole("button", { name: "Gửi bài viết lên diễn đàn", exact: true })
+    .click();
+  await expect(form).toHaveCount(0);
+  await expect(
+    page.getByText("Diễn đàn định dạng QA", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator("strong").filter({ hasText: "Nội dung" }),
+  ).toBeVisible();
+});
+test("password mismatch and successful change show timed messages before leaving the profile", async ({
+  page,
+}) => {
+  await login(page, f.peer);
+  await page.goto("/hoc-vien/ho-so");
+  await expect(page.locator("#pwd-current")).toBeVisible();
+  const next = randomBytes(18).toString("base64url");
+  await page.locator("#pwd-current").fill(f.peer.password);
+  await page.locator("#pwd-new").fill(next);
+  await page.locator("#pwd-confirm").fill(next + "x");
+  await page
+    .getByRole("button", { name: "Cập nhật mật khẩu", exact: true })
+    .click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Mật khẩu nhập lại phải giống nhau!",
+  );
+  await expect(page).toHaveURL(/ho-so/);
+  await page.locator("#pwd-confirm").fill(next);
+  const start = Date.now();
+  await page
+    .getByRole("button", { name: "Cập nhật mật khẩu", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText(
+    "Mật khẩu đã được thay đổi thành công!",
+  );
+  await expect(page).toHaveURL(/ho-so/);
+  await expect(page.getByRole("alert")).toContainText(
+    "Phiên đăng nhập kết thúc, hãy đăng nhập lại!",
+    { timeout: 7500 },
+  );
+  await expect(page).toHaveURL(/ho-so/);
+  await expect(page).toHaveURL(/login/, { timeout: 7500 });
+  expect(Date.now() - start).toBeGreaterThanOrEqual(9800);
+});
+test("admin publishes a holiday range and learners see every date in pale red", async ({
+  browser,
+}) => {
+  const ac = await browser.newContext(),
+    lc = await browser.newContext();
+  const admin = await ac.newPage(),
+    learner = await lc.newPage();
+  try {
+    await login(admin, f.admin);
+    await admin
+      .getByRole("button", { name: "Lịch học & hoạt động", exact: true })
+      .click();
+    await admin
+      .getByRole("button", { name: "Thêm ngày nghỉ", exact: true })
+      .click();
+    const form = admin.getByRole("dialog", {
+      name: "Thêm ngày nghỉ",
+      exact: true,
+    });
+    await form.getByLabel("Tên ngày nghỉ").fill("Tết thử nghiệm QA");
+    await form.getByLabel("Ngày bắt đầu nghỉ").fill("2027-02-04");
+    await form.getByLabel("Ngày kết thúc nghỉ").fill("2027-02-10");
+    await form
+      .getByRole("button", { name: "Lưu ngày nghỉ", exact: true })
+      .click();
+    await expect(form).toHaveCount(0);
+    await login(learner, f.learner);
+    await learner
+      .getByRole("navigation", { name: "Điều hướng chính" })
+      .getByRole("button", { name: "Lịch học", exact: true })
+      .click();
+    while (
+      !(await learner
+        .getByRole("heading", { name: "Tháng 2/2027", exact: true })
+        .isVisible())
+    )
+      await learner
+        .getByRole("button", { name: "Tháng sau", exact: true })
+        .click();
+    await expect(learner.locator("[data-holiday=true]")).toHaveCount(7);
+    await expect(
+      learner.getByRole("button", {
+        name: "04/02/2027 · Tết thử nghiệm QA",
+        exact: true,
+      }),
+    ).toHaveClass(/bg-rose-50/);
+    await learner.screenshot({ path: ".review/feedback13-holidays.png" });
+  } finally {
+    await ac.close();
+    await lc.close();
+  }
+});
+test("revoked sessions display the ending notice before redirecting", async ({
+  page,
+}) => {
+  await login(page, f.learner);
+  await rootDb.rpc("rpc_revoke_user_sessions", { p_user_id: f.learner.id });
+  await page
+    .getByRole("button", { name: "Khóa học & thực tập", exact: true })
+    .click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Phiên đăng nhập kết thúc, hãy đăng nhập lại!",
+  );
+  await expect(page).not.toHaveURL(/login/);
+  await expect(page).toHaveURL(/login/, { timeout: 7500 });
+});
+test("quiz displays its opening window and starts fullscreen after opening", async ({
+  page,
+}) => {
+  const dueAt = new Date(Date.now() + 86400000).toISOString();
+  const created = await api(f.admin, `/courses/${f.courseId}/quizzes`, "POST", {
+    title: "Kiểm tra theo lịch QA",
+    opensAt: new Date(Date.now() + 3600000).toISOString(),
+    dueAt,
+    durationMinutes: 15,
+    maxAttempts: 2,
+    maxScore: 100,
+    passThreshold: 70,
+    weight: 20,
+    questions: [
+      {
+        questionType: "single_choice",
+        prompt: "1+1 bằng mấy?",
+        options: ["2", "3"],
+        correctIndices: [0],
+        points: 1,
+      },
+    ],
+  });
+  const q = await created.json();
+  expect(created.status).toBe(201);
+  await login(page, f.learner);
+  await course(page);
+  await page.getByRole("tab", { name: "Kỳ kiểm tra", exact: true }).click();
+  await expect(page.getByText(/Thời gian tham gia:/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Mở bài kiểm tra", exact: true })
+    .click();
+  let modal = page.getByRole("dialog");
+  await expect(modal.getByText(/Kỳ kiểm tra mở lúc/)).toBeVisible();
+  await expect(
+    modal.getByRole("button", { name: /Bắt đầu làm bài/ }),
+  ).toBeDisabled();
+  const opened = await api(f.admin, `/quizzes/${q.quiz.id}/schedule`, "PATCH", {
+    opensAt: new Date(Date.now() - 60000).toISOString(),
+    dueAt,
+  });
+  expect(opened.status).toBe(200);
+  await page.reload();
+  await page.getByRole("tab", { name: "Kỳ kiểm tra", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Mở bài kiểm tra", exact: true })
+    .click();
+  modal = page.getByRole("dialog");
+  await modal.getByRole("button", { name: /Bắt đầu làm bài/ }).click();
+  await expect(
+    modal.getByText("Thời gian còn lại (theo máy chủ):"),
+  ).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => Boolean(document.fullscreenElement)))
+    .toBe(true);
+});

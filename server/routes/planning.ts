@@ -231,3 +231,17 @@ planningRoutes.delete("/calendar-entries/:id", async (c) => {
     );
   return c.json({ ok: true });
 });
+
+planningRoutes.post('/calendar-holidays',requireRoles('admin'),async c=>{
+ const parsed=z.object({title:z.string().trim().min(2).max(160),startsOn:z.iso.date(),endsOn:z.iso.date(),note:z.string().max(5000).default('')}).safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success||parsed.data.endsOn<parsed.data.startsOn)return c.json({error:'VALIDATION_ERROR',message:'Cần tên ngày nghỉ và khoảng ngày hợp lệ.'},400);
+ const p=parsed.data,db=createUserClient(c.get('env'),c.get('user').accessToken);
+ const result=await db.from('calendar_holidays').insert({title:p.title,starts_on:p.startsOn,ends_on:p.endsOn,note:p.note,created_by:c.get('user').id}).select().single();
+ if(result.error)return c.json({error:'HOLIDAY_FAILED',message:result.error.message},400);
+ return c.json({holiday:result.data},201);
+});
+planningRoutes.delete('/calendar-holidays/:id',requireRoles('admin'),async c=>{
+ const db=createUserClient(c.get('env'),c.get('user').accessToken),result=await db.from('calendar_holidays').delete().eq('id',c.req.param('id')!).select('id').single();
+ if(result.error)return c.json({error:'DELETE_FAILED',message:result.error.message},400);
+ return c.json({ok:true});
+});
