@@ -132,6 +132,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
 
   // Create journal period modal
   const [newJournalOpen, setNewJournalOpen] = useState(false);
+  const [newJournalLearnerId, setNewJournalLearnerId] = useState('');
   const [newPeriodCode, setNewPeriodCode] = useState(computeRoadmapWeekInfo(actor.roadmapStartDate||actor.joinDate,state.serverVnNow.date).calendarWeekCode);
   const [newPeriodLabel, setNewPeriodLabel] = useState('Tuần 1');
   const [newRoadmapPhase, setNewRoadmapPhase] = useState('GĐ 1 · Tuần 1');
@@ -145,6 +146,9 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const [jLinksText, setJLinksText] = useState('');
   const [jReason, setJReason] = useState('');
   const [jKpiMetrics, setJKpiMetrics] = useState<KpiMetricsInput>({});
+  const [reviewingJournal, setReviewingJournal] = useState<WeeklyJournalRow | null>(null);
+  const [journalReviewStatus, setJournalReviewStatus] = useState<'Đã duyệt' | 'Yêu cầu sửa' | 'Mở lại'>('Đã duyệt');
+  const [journalReviewReason, setJournalReviewReason] = useState('');
 
   // Checklist edit modal
   const [editingChecklist, setEditingChecklist] = useState<ChecklistItemRow | null>(null);
@@ -187,6 +191,11 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
         (j) => j.courseId === course.id && (actor.role !== 'learner' || j.learnerId === actor.id)
       ),
     [state.weeklyJournals, course.id, actor.id, actor.role]
+  );
+
+  const courseLearners = useMemo(
+    () => state.users.filter(u => u.role === 'learner' && u.accountStatus === 'active' && u.lifecycleStatus === 'Đang tham gia' && u.cohortId === course.cohortId && course.enrolledUserIds.includes(u.id)),
+    [state.users, course.cohortId, course.enrolledUserIds]
   );
 
   const courseChecklist = useMemo(
@@ -383,7 +392,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
 
   const liveKpiPreview = useMemo(() => {
     try {
-    const relevantChecks=courseChecklist.filter(c=>c.itemOrder<=6);
+    const relevantChecks=courseChecklist.filter(c=>c.learnerId===editingJournal?.learnerId&&c.itemOrder<=6);
     const approvedChk = relevantChecks.filter((c) => c.status === 'Đã duyệt').length;
     const learner=state.users.find(u=>u.id===editingJournal?.learnerId)||actor;
     const start=learner.roadmapStartDate||learner.joinDate;
@@ -1041,7 +1050,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                 Hạn chuẩn: Chủ nhật 20:00 (giờ VN). KPI chỉ công bố chính thức sau khi Mentor phê duyệt; phân biệt giá trị 0, chưa nhập và không áp dụng.
               </p>
             </div>
-            {actor.role === 'learner' && (
+            {(actor.role === 'learner' || actor.role === 'admin') && course.status === 'Đang mở' && (
               <button
                 type="button"
                 onClick={() => setNewJournalOpen(true)}
@@ -1055,9 +1064,9 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
           {courseJournals.length === 0 ? (
             <EmptyState
               title="Chưa có nhật ký KPI trong khóa này"
-              description="Tạo nhật ký tuần để ghi nhận đầu việc thực hành và 11 chỉ số KPI gửi Mentor duyệt."
-              actionLabel={actor.role === 'learner' ? 'Tạo nhật ký đầu tiên' : undefined}
-              onAction={actor.role === 'learner' ? () => setNewJournalOpen(true) : undefined}
+              description="Tạo nhật ký tuần để ghi nhận đầu việc thực hành và 11 chỉ số KPI gửi duyệt."
+              actionLabel={(actor.role === 'learner' || actor.role === 'admin') && course.status === 'Đang mở' ? 'Tạo nhật ký đầu tiên' : undefined}
+              onAction={(actor.role === 'learner' || actor.role === 'admin') && course.status === 'Đang mở' ? () => setNewJournalOpen(true) : undefined}
             />
           ) : (
             <div className="space-y-4">
@@ -1068,6 +1077,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                       <div className="text-xs font-mono-num text-[#5B6B84]">
                         {item.periodCode} · {item.periodLabel} · {item.roadmapPhase} · Hạn {formatVnDateTime(item.dueAt)}
                       </div>
+                      {actor.role !== 'learner' && <div className="text-xs text-[#5B6B84] mt-0.5">Học viên: {state.users.find(u => u.id === item.learnerId)?.name || item.learnerId}</div>}
                       <div className="text-[15px] font-semibold text-[#24334B] mt-0.5">
                         {item.workSummary || 'Nhật ký thực tập tuần (chưa điền nội dung)'}
                       </div>
@@ -1078,13 +1088,26 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                         label={item.classification}
                         tone={mapWorkflowTone(item.classification)}
                       />
-                      {item.status !== 'Đã duyệt' && actor.role === 'learner' && (
+                      {course.status === 'Đang mở' && ((actor.role === 'learner' && ['Nháp','Yêu cầu sửa','Mở lại'].includes(item.status)) || (actor.role === 'admin' && ['Nháp','Yêu cầu sửa','Mở lại','Đã gửi'].includes(item.status))) && (
                         <button
                           type="button"
                           onClick={() => openJournalEditor(item)}
                           className="px-3 py-1 rounded-lg border border-[#E4E8F0] text-xs font-medium text-[#24334B] hover:border-[#D7193F]"
                         >
-                          Nhập liệu / Gửi duyệt
+                          {actor.role === 'admin' ? 'Nhập/chỉnh cho học viên' : 'Nhập liệu / Gửi duyệt'}
+                        </button>
+                      )}
+                      {(actor.role === 'admin' || actor.role === 'mentor') && ['Đã gửi','Chờ duyệt','Đã duyệt'].includes(item.status) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReviewingJournal(item);
+                            setJournalReviewStatus(item.status === 'Đã duyệt' ? 'Mở lại' : 'Đã duyệt');
+                            setJournalReviewReason('');
+                          }}
+                          className="px-3 py-1 rounded-lg border border-[#D7193F] text-xs font-medium text-[#D7193F] hover:bg-[#FDF2F4]"
+                        >
+                          Nhận xét / Duyệt
                         </button>
                       )}
                     </div>
@@ -1737,6 +1760,30 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
         maxWidth="max-w-md"
       >
         <div className="space-y-3.5">
+          {actor.role === 'admin' && (
+            <div>
+              <label htmlFor="nj-learner" className="block text-xs font-semibold text-[#24334B] mb-1">Học viên được nhập thay *</label>
+              <select
+                id="nj-learner"
+                value={newJournalLearnerId}
+                onChange={(e) => {
+                  const id=e.target.value;
+                  setNewJournalLearnerId(id);
+                  const learner=courseLearners.find(u=>u.id===id);
+                  if(learner){
+                    const week=computeRoadmapWeekInfo(learner.roadmapStartDate||learner.joinDate,state.serverVnNow.date);
+                    setNewPeriodCode(week.calendarWeekCode);
+                    setNewPeriodLabel(`Tuần ${week.roadmapWeekIndex}`);
+                  }
+                }}
+                className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-sm"
+              >
+                <option value="">Chọn học viên trong khóa</option>
+                {courseLearners.map(u=><option key={u.id} value={u.id}>{u.name} · {u.code}</option>)}
+              </select>
+              {courseLearners.length===0 && <p className="text-xs text-[#D7193F] mt-1">Chưa có học viên đang tham gia khóa này.</p>}
+            </div>
+          )}
           <div>
             <label htmlFor="nj-code" className="block text-xs font-semibold text-[#24334B] mb-1">
               Mã tuần ISO (vd: 2026-W50)
@@ -1783,11 +1830,12 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
             </button>
             <button
               type="button"
-              disabled={!newPeriodCode.trim() || !newPeriodLabel.trim()}
+              disabled={!newPeriodCode.trim() || !newPeriodLabel.trim() || (actor.role === 'admin' && !newJournalLearnerId)}
               onClick={() =>
                 void onRunMutation(async () => {
                   await apiClient.createOrGetJournal({
                     courseId: course.id,
+                    learnerId: actor.role === 'admin' ? newJournalLearnerId : undefined,
                     periodCode: newPeriodCode.trim(),
                     periodLabel: newPeriodLabel.trim(),
                     roadmapPhase: newRoadmapPhase.trim() || 'GĐ 1',
@@ -1808,7 +1856,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
         open={Boolean(editingJournal)}
         onClose={() => setEditingJournal(null)}
         title={`Nhật ký & 11 Chỉ số KPI · ${editingJournal?.periodLabel || ''}`}
-        subtitle={`Revision #${editingJournal?.revision ?? 1} · Để trống là "Chưa nhập", nhập 0 là giá trị thực 0, hoặc đánh dấu "Không áp dụng".`}
+        subtitle={`Revision #${editingJournal?.revision ?? 1}${actor.role === 'admin' ? ' · Quản trị nhập thay học viên; phải ghi lý do và vẫn cần duyệt riêng.' : ''} · Để trống là "Chưa nhập", nhập 0 là giá trị thực 0, hoặc đánh dấu "Không áp dụng".`}
         maxWidth="max-w-3xl"
       >
         {editingJournal && (
@@ -1911,7 +1959,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                       <div className="col-span-4 flex items-center gap-1.5">
                         {isChecklist ? (
                           <span className="font-mono-num text-[#5B6B84]">
-                            Tự tính từ checklist đã duyệt ({courseChecklist.filter((c) => c.status === 'Đã duyệt').length}/{courseChecklist.length})
+                            Tự tính từ checklist đã duyệt ({courseChecklist.filter((c) => c.learnerId === editingJournal.learnerId && c.status === 'Đã duyệt').length}/{courseChecklist.filter((c) => c.learnerId === editingJournal.learnerId).length})
                           </span>
                         ) : isRatio ? (
                           <>
@@ -2033,7 +2081,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
 
             <div>
               <label htmlFor="j-reason" className="block text-xs font-semibold text-[#24334B] mb-1">
-                Lý do cập nhật / Ghi chú phiên bản
+                Lý do cập nhật / Ghi chú phiên bản {actor.role === 'admin' ? '*' : ''}
               </label>
               <input
                 id="j-reason"
@@ -2055,12 +2103,13 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
               </button>
               <button
                 type="button"
+                disabled={actor.role === 'admin' && jReason.trim().length < 3}
                 onClick={() =>
                   void onRunMutation(async () => {
                     await apiClient.transitionJournal(editingJournal.id, {
                       expectedRevision: editingJournal.revision,
-                      nextStatus: 'Nháp',
-                      reason: jReason.trim() || 'Lưu bản nháp nhật ký',
+                      nextStatus: actor.role === 'admin' && editingJournal.status === 'Đã gửi' ? 'Đã gửi' : 'Nháp',
+                      reason: actor.role === 'admin' ? jReason.trim() : jReason.trim() || 'Lưu bản nháp nhật ký',
                       workSummary: jWork.trim(),
                       resultsSummary: jResults.trim(),
                       blockersSummary: jBlockers.trim(),
@@ -2072,21 +2121,21 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                       kpiMetrics: jKpiMetrics,
                     });
                     setEditingJournal(null);
-                  }, 'Đã lưu nháp nhật ký KPI.')
+                  }, actor.role === 'admin' && editingJournal.status === 'Đã gửi' ? 'Đã cập nhật nhật ký đang chờ duyệt.' : 'Đã lưu nháp nhật ký KPI.')
                 }
-                className="px-4 py-2 rounded-xl border border-[#E4E8F0] text-sm font-medium text-[#24334B] hover:bg-[#F5F6FA]"
+                className="px-4 py-2 rounded-xl border border-[#E4E8F0] text-sm font-medium text-[#24334B] hover:bg-[#F5F6FA] disabled:opacity-50"
               >
-                Lưu nháp
+                {actor.role === 'admin' && editingJournal.status === 'Đã gửi' ? 'Lưu cập nhật' : 'Lưu nháp'}
               </button>
-              <button
+              {editingJournal.status !== 'Đã gửi' && <button
                 type="button"
-                disabled={!jWork.trim()}
+                disabled={!jWork.trim() || (actor.role === 'admin' && jReason.trim().length < 3)}
                 onClick={() =>
                   void onRunMutation(async () => {
                     await apiClient.transitionJournal(editingJournal.id, {
                       expectedRevision: editingJournal.revision,
                       nextStatus: 'Đã gửi',
-                      reason: jReason.trim() || 'Gửi Mentor phê duyệt nhật ký & KPI',
+                      reason: actor.role === 'admin' ? jReason.trim() : jReason.trim() || 'Gửi Mentor phê duyệt nhật ký & KPI',
                       workSummary: jWork.trim(),
                       resultsSummary: jResults.trim(),
                       blockersSummary: jBlockers.trim(),
@@ -2102,11 +2151,52 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                 }
                 className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:opacity-50"
               >
-                Gửi Mentor duyệt
-              </button>
+                {actor.role === 'admin' ? 'Lưu và gửi duyệt' : 'Gửi Mentor duyệt'}
+              </button>}
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* REVIEW JOURNAL WITHOUT CHANGING LEARNER CONTENT */}
+      <Modal
+        open={Boolean(reviewingJournal)}
+        onClose={() => setReviewingJournal(null)}
+        title={`Nhận xét / Duyệt nhật ký · ${reviewingJournal?.periodLabel || ''}`}
+        subtitle={reviewingJournal ? `${state.users.find(u=>u.id===reviewingJournal.learnerId)?.name || 'Học viên'} · Revision #${reviewingJournal.revision}` : undefined}
+      >
+        {reviewingJournal && <div className="space-y-4">
+          <div className="p-3 rounded-xl border border-[#E4E8F0] bg-[#FAFBFD] text-xs text-[#24334B]">
+            <div className="font-semibold">{reviewingJournal.workSummary || 'Chưa nhập công việc'}</div>
+            {reviewingJournal.resultsSummary && <div className="mt-1">Kết quả: {reviewingJournal.resultsSummary}</div>}
+          </div>
+          <div>
+            <div className="text-xs font-semibold text-[#24334B] mb-1.5">Kết luận</div>
+            <div className="flex flex-wrap gap-2">
+              {(reviewingJournal.status === 'Đã duyệt' ? (['Mở lại'] as const) : (['Đã duyệt','Yêu cầu sửa'] as const)).map(status => (
+                <button key={status} type="button" onClick={() => setJournalReviewStatus(status)}
+                  className={`px-3 py-2 rounded-xl border text-xs font-semibold ${journalReviewStatus === status ? 'border-[#D7193F] bg-[#FDF2F4] text-[#D7193F]' : 'border-[#E4E8F0] text-[#5B6B84]'}`}>
+                  {status}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label htmlFor="journal-review-reason" className="block text-xs font-semibold text-[#24334B] mb-1">Nhận xét / Lý do lưu lịch sử *</label>
+            <textarea id="journal-review-reason" rows={3} value={journalReviewReason} onChange={e=>setJournalReviewReason(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-sm" />
+          </div>
+          <div className="flex justify-end gap-2 border-t border-[#E4E8F0] pt-3">
+            <button type="button" onClick={() => setReviewingJournal(null)} className="px-4 py-2 rounded-xl border border-[#E4E8F0] text-sm">Hủy</button>
+            <button type="button" disabled={journalReviewReason.trim().length < 3}
+              onClick={() => void onRunMutation(() => apiClient.transitionJournal(reviewingJournal.id, {
+                expectedRevision: reviewingJournal.revision,
+                nextStatus: journalReviewStatus,
+                reason: journalReviewReason.trim(),
+              }), `Đã cập nhật nhật ký: ${journalReviewStatus}.`).then(ok => { if(ok) setReviewingJournal(null); })}
+              className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold disabled:opacity-50">Lưu nhận xét</button>
+          </div>
+        </div>}
       </Modal>
 
       {/* CHECKLIST EVIDENCE MODAL */}

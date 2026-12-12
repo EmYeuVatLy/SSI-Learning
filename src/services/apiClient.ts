@@ -517,6 +517,7 @@ export const apiClient = {
   // Practice, KPI, Checklist, Mentoring, Sessions
   createOrGetJournal: (payload: {
     courseId: string;
+    learnerId?: string;
     periodCode: string;
     periodLabel: string;
     roadmapPhase: string;

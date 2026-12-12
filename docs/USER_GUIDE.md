@@ -2,7 +2,7 @@
 
 ## 1. Bắt đầu
 
-Mở `http://localhost:3000`, đăng nhập bằng username được cấp. Hai tài khoản ban đầu là `nhanvh.admin@ssi` và `kiennt.intern@ssi`. Hệ thống yêu cầu đổi mật khẩu khởi tạo trước khi dùng nghiệp vụ. Mật khẩu không được ghi trong tài liệu/Git.
+Mở `https://ssi-training.vercel.app` hoặc bản chạy trên máy tại `http://localhost:3000`, đăng nhập bằng username được cấp. Hai tài khoản ban đầu là `nhanvh.admin@ssi` và `kiennt.intern@ssi`. Hệ thống yêu cầu đổi mật khẩu khởi tạo một lần trước khi dùng nghiệp vụ. Sau đó, đổi mật khẩu khi cần tại **Hồ sơ & Mật khẩu** trong menu ảnh đại diện. Mật khẩu không được ghi trong tài liệu/Git.
 
 Admin có trang `/quan-tri`; học viên có `/hoc-vien`. Vai trò lấy từ tài khoản thật. Nếu điền URL quản trị bằng tài khoản học viên, quyền vẫn bị kiểm tra ở API và database.
 
@@ -26,13 +26,15 @@ Vào **Khóa học & thực tập → Vào học**. Tab **Đào tạo** có tài
 
 Bài tập có lưu nháp, nộp bài, phản hồi và yêu cầu nộp lại. Đã nộp cần người phụ trách mở lại để sửa. Điểm trống khác 0; điểm ẩn không được đưa vào tổng để suy ngược. Quiz lưu câu trả lời trên máy chủ, giữ lượt đang làm khi tải lại; thời hạn và số lượt do máy chủ quyết định. Đóng trình duyệt không kéo dài giờ làm bài.
 
-Nhật ký dùng tuần ISO dạng `YYYY-Www`. Hệ thống tính giai đoạn/hạn nộp theo hồ sơ và phiên bản, không dùng giai đoạn do học viên tự chọn làm kết quả chính thức. Nhập 0 khi thực tế bằng 0; để trống khi chưa có số liệu. KPI chỉ được công bố sau duyệt và đủ dữ liệu; trạng thái thiếu dữ liệu vẫn được giữ nguyên.
+Nhật ký dùng tuần ISO dạng `YYYY-Www`. Hệ thống tính giai đoạn/hạn nộp theo hồ sơ và phiên bản, không dùng giai đoạn do học viên tự chọn làm kết quả chính thức. Nhập 0 khi thực tế bằng 0; để trống khi chưa có số liệu. Học viên có thể sửa bản nháp hoặc nhật ký được yêu cầu sửa/mở lại; bản đã gửi cần người duyệt trả về trước khi học viên sửa. KPI chỉ được công bố sau duyệt và đủ dữ liệu; trạng thái thiếu dữ liệu vẫn được giữ nguyên.
 
 Checklist và việc mentor giao cần nội dung/minh chứng rồi gửi duyệt. Nếu được yêu cầu sửa, bổ sung và gửi lại. Tab **Lịch sử** đọc các sự kiện đã lưu từ database.
 
 ## 4. Mentor và quản lý
 
 Mentor chỉ thấy đợt được phân công. Dùng **Chấm bài & Điểm danh** để chấm bài/quiz và xác nhận buổi học; dùng hàng đợi duyệt cho nhật ký/KPI, checklist, công việc và học bù. Ghi chú riêng của biên bản kèm cặp chỉ dành cho người có quyền; phần tóm tắt chia sẻ được học viên đọc.
+
+Admin vào **Khóa học & đợt → Mở khóa học → Nhật ký & KPI** để tạo nhật ký cho học viên đã ghi danh, nhập hoặc chỉnh nội dung/KPI thay học viên, và nhận xét/duyệt. Khi nhập thay phải ghi lý do; hành động và nội dung được lưu theo phiên bản. Bước nhập thay không tự duyệt nhật ký. Admin và mentor cũng có thể nhận xét/duyệt trong tab này hoặc tại **Nhật ký/KPI chờ duyệt**.
 
 Học bù liên kết bản ghi vắng gốc với buổi/minh chứng thay thế. Khi duyệt, trạng thái gốc và lịch sử vắng được giữ, không tạo thêm một lượt chuyên cần cho cùng buổi gốc. Có thể yêu cầu bổ sung rồi học viên gửi lại.
 

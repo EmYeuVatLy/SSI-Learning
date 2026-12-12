@@ -302,7 +302,7 @@ export const AdminApprovals: React.FC<AdminApprovalsProps> = ({ state, actor, on
               </button>
               <button
                 type="button"
-                disabled={rReason.trim().length < 2}
+                disabled={rReason.trim().length < (reviewTarget.sourceKind === 'journal' ? 3 : 2)}
                 onClick={handleSubmitReview}
                 className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:opacity-50"
               >

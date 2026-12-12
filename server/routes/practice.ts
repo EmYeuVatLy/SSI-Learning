@@ -31,12 +31,13 @@ practiceRoutes.patch('/sessions/:id',requireRoles('admin','mentor'),async c=>{
 });
 
 // Create or get weekly journal
-practiceRoutes.post('/journals', async (c) => {
+practiceRoutes.post('/journals', requireRoles('admin','learner'), async (c) => {
   const env = c.get('env');
   const actor = c.get('user');
   const body = await c.req.json().catch(() => null);
   const parsed = z.object({
     courseId: z.string().uuid(),
+    learnerId: z.string().uuid().optional(),
     periodCode: z.string().trim().min(3).max(32),
     periodLabel: z.string().trim().min(3).max(120),
     roadmapPhase: z.string().default(''),
@@ -45,8 +46,12 @@ practiceRoutes.post('/journals', async (c) => {
 
   if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Thông tin nhật ký tuần không hợp lệ.' }, 400);
 
+  if(actor.role==='admin' && !parsed.data.learnerId)return c.json({error:'VALIDATION_ERROR',message:'Cần chọn học viên để nhập nhật ký.'},400);
+  if(actor.role==='learner' && parsed.data.learnerId && parsed.data.learnerId!==actor.id)return c.json({error:'FORBIDDEN',message:'Không thể tạo nhật ký cho người khác.'},403);
   const db=createUserClient(env,actor.accessToken);
-  const result=await db.rpc('rpc_create_journal',{p_course_id:parsed.data.courseId,p_period:parsed.data.periodCode,p_label:parsed.data.periodLabel});
+  const result=actor.role==='admin'
+    ? await db.rpc('rpc_admin_create_journal',{p_course_id:parsed.data.courseId,p_period:parsed.data.periodCode,p_label:parsed.data.periodLabel,p_learner_id:parsed.data.learnerId!})
+    : await db.rpc('rpc_create_journal',{p_course_id:parsed.data.courseId,p_period:parsed.data.periodCode,p_label:parsed.data.periodLabel});
   if(result.error)return c.json({error:'JOURNAL_CREATE_FAILED',message:result.error.message},400);
   return c.json({journal:result.data},201);
 });

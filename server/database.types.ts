@@ -1840,6 +1840,37 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rpc_admin_create_journal":
+{ Args: { "p_course_id": string | null,"p_label": string | null,"p_learner_id": string | null,"p_period": string | null }; Returns: {
+              "blockers_summary": string,
+"course_id": string,
+"created_at": string,
+"due_at": string,
+"evidence_links": NonNullable<Json>,
+"id": string,
+"kpi_metrics": NonNullable<Json>,
+"kpi_published": boolean,
+"kpi_summary": NonNullable<Json>,
+"learner_id": string,
+"membership_id": string,
+"next_plan": string,
+"period_code": string,
+"period_label": string,
+"results_summary": string,
+"reviewed_at": string | null,
+"reviewed_by": string | null,
+"revision": number,
+"roadmap_phase": string,
+"status": string,
+"updated_at": string,
+"work_summary": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "weekly_journals"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "rpc_create_journal":
 { Args: { "p_course_id": string | null,"p_label": string | null,"p_period": string | null }; Returns: {
               "blockers_summary": string,

@@ -9,7 +9,7 @@
     "start": "tsx scripts/start.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/regression.test.ts tests/policy.test.ts",
-    "test:integration": "node --env-file=.env --import tsx --test tests/auth.integration.test.ts tests/session-security.integration.test.ts tests/workflows.integration.test.ts tests/jobs-files.integration.test.ts tests/practice.integration.test.ts tests/provisioning.integration.test.ts",
+    "test:integration": "node --env-file=.env --import tsx --test --test-concurrency=1 tests/auth.integration.test.ts tests/session-security.integration.test.ts tests/workflows.integration.test.ts tests/jobs-files.integration.test.ts tests/practice.integration.test.ts tests/provisioning.integration.test.ts tests/admin-journal.integration.test.ts",
     "test:e2e": "playwright test",
     "test:vercel": "node --env-file=.env --import tsx --test tests/vercel.integration.test.ts",
     "test:db-jobs": "tsx scripts/verify-db-jobs.ts",

@@ -84,3 +84,37 @@ test('Admin adds and edits a training session; learner calendar uses the saved s
   await admin.screenshot({path:'.review/admin-training-schedule.png',fullPage:true});
  }finally{await a.close();await b.close();}
 });
+
+test('Admin enters and reviews a learner journal; learner sees the saved result',async({browser})=>{
+ const a=await browser.newContext(),b=await browser.newContext();const admin=await a.newPage(),learner=await b.newPage();
+ try{
+  await login(admin,f.admin);await login(learner,f.learner);
+  await admin.getByRole('button',{name:'Khóa học & đợt',exact:true}).click();
+  await admin.getByRole('button',{name:'Mở khóa học',exact:true}).first().click();
+  await admin.getByRole('tab',{name:'Nhật ký & KPI',exact:true}).click();
+  await admin.getByRole('button',{name:'+ Tạo / Mở nhật ký tuần',exact:true}).click();
+  const create=admin.getByRole('dialog',{name:'Tạo / Mở nhật ký tuần thực tập'});
+  await create.locator('#nj-learner').selectOption(f.learner.id);
+  const createResponse=admin.waitForResponse(r=>r.url().endsWith('/api/practice/journals')&&r.request().method()==='POST');
+  await create.getByRole('button',{name:'Khởi tạo nhật ký',exact:true}).click();
+  const created=await createResponse;expect(created.status(),JSON.stringify(await created.json())).toBe(201);
+  await expect(create).toHaveCount(0);
+  await admin.getByRole('button',{name:'Nhập/chỉnh cho học viên',exact:true}).click();
+  const edit=admin.getByRole('dialog',{name:/Nhật ký & 11 Chỉ số KPI/});
+  await edit.locator('#j-work').fill('Admin nhập nhật ký qua giao diện QA');
+  await edit.locator('#j-reason').fill('Nhập thay theo minh chứng QA');
+  await edit.getByRole('button',{name:'Lưu và gửi duyệt',exact:true}).click();
+  await expect(edit).toHaveCount(0);
+  await admin.getByRole('button',{name:'Nhận xét / Duyệt',exact:true}).click();
+  const review=admin.getByRole('dialog',{name:/Nhận xét \/ Duyệt nhật ký/});
+  await review.locator('#journal-review-reason').fill('Đã đối chiếu minh chứng QA');
+  await review.getByRole('button',{name:'Lưu nhận xét',exact:true}).click();
+  await expect(review).toHaveCount(0);
+  await learner.getByRole('button',{name:'Khóa học & thực tập',exact:true}).click();
+  await learner.getByRole('button',{name:'Vào học',exact:true}).first().click();
+  await learner.getByRole('tab',{name:'Nhật ký & KPI',exact:true}).click();
+  await expect(learner.getByText('Admin nhập nhật ký qua giao diện QA',{exact:true})).toBeVisible();
+  await expect(learner.getByText('Đã duyệt',{exact:true}).first()).toBeVisible();
+  await expect(learner.getByRole('button',{name:'Nhập liệu / Gửi duyệt'})).toHaveCount(0);
+ }finally{await a.close();await b.close();}
+});
