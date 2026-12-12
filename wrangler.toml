@@ -9,9 +9,6 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
 
-[triggers]
-crons = ["*/5 * * * *"]
-
 # Required secrets (configure via Cloudflare Dashboard or `wrangler secret put`):
 # - SUPABASE_URL
 # - SUPABASE_ANON_KEY

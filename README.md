@@ -58,6 +58,6 @@ Xem [hướng dẫn sử dụng](docs/USER_GUIDE.md), [API/schema](docs/API_AND_
 
 ## 4. Đưa bản thử lên mạng
 
-Theo lựa chọn mới nhất, bản thử được chuẩn bị cho Vercel + Supabase: `api/index.ts` chạy API serverless, `vercel.json` phục vụ SPA và API cùng origin; Supabase Cron chạy bảo trì độc lập. Cấu hình Cloudflare vẫn có thể dùng như một phương án khác. Chưa xuất bản backend online hoặc kết nối dự án Supabase cloud; Google OAuth thật chưa bật. Không dùng URL demo AI Studio cũ làm bằng chứng hệ thống này đã chạy online.
+Theo lựa chọn mới nhất, bản thử dùng Cloudflare Workers Free + Supabase Free: `worker.ts` chạy API Hono và phục vụ SPA cùng origin; Supabase Cron chạy bảo trì độc lập. Dự án `ssi-training-pilot` đã có đủ 42 migration và job bảo trì đã được bật. Chưa kiểm tra lịch sử chạy của job, chưa seed dữ liệu cloud, chưa xuất bản Worker; Google OAuth thật chưa bật. Không dùng URL demo AI Studio cũ làm bằng chứng hệ thống này đã chạy online.
 
-Sau khi kết nối tài khoản: áp dụng migration theo thứ tự, cấu hình biến bí mật phía server, bật Supabase Cron bằng script operations, chạy seed có chủ đích và kiểm thử online. `npm run test:vercel` kiểm tra entry point với Auth thật; `npm run test:db-jobs` thử pg_cron thật trong database local. Chi tiết ở [VERCEL.md](docs/VERCEL.md) và [DEPLOYMENT.md](docs/DEPLOYMENT.md). Chưa mua tên miền hoặc bật dịch vụ trả phí.
+Sau khi kết nối Cloudflare: cấu hình biến bí mật phía server, chạy seed có chủ đích và kiểm thử online. `npm run test:db-jobs` thử pg_cron thật trong database local. Chi tiết ở [DEPLOYMENT.md](docs/DEPLOYMENT.md). Chưa mua tên miền hoặc bật dịch vụ trả phí.

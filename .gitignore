@@ -14,3 +14,4 @@ supabase/.branches/
 backups/
 *.log
 .vercel/
+.wrangler-preview/
