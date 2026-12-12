@@ -8,7 +8,7 @@ Vercel không thay thế Supabase. Hai tài khoản website được tạo bởi
 
 ## 2. Chi phí cần kiểm tra trước triển khai
 
-Vercel Hobby miễn phí nhưng dành cho mục đích cá nhân/phi thương mại. Không mặc định coi hệ thống đào tạo nội bộ SSI được vận hành miễn phí lâu dài trên Hobby. Nếu tài khoản có Pro Trial, có thể thử trong giới hạn trial mà không thêm phương thức thanh toán; không tự bật gói trả phí. Tài liệu Pro Trial nêu thời hạn 14 ngày, và không bị tính tiền nếu không thêm phương thức thanh toán. Sau trial, cần chọn phương án phù hợp trước khi sử dụng cho chi nhánh. [Vercel Pricing](https://vercel.com/pricing), [Pro Trial](https://vercel.com/docs/plans/pro-plan/trials).
+Vercel Hobby miễn phí nhưng dành cho mục đích cá nhân/phi thương mại. Chủ dự án xác nhận bản thử này dùng cho mục đích cá nhân, phi thương mại và cần truy cập từ nhiều máy. Gói Hobby không giới hạn website vào một thiết bị; mức sử dụng tài nguyên vẫn có hạn. Nếu sau này chuyển sang vận hành đào tạo nội bộ như hoạt động doanh nghiệp, cần xem lại điều khoản trước khi tiếp tục dùng Hobby. [Vercel Hobby](https://vercel.com/docs/plans/hobby), [Điều khoản Vercel](https://vercel.com/legal/terms#4-hobby-plan).
 
 Trong mọi trường hợp không thêm thẻ, không mua tên miền, không bật nâng cấp tính phí khi chưa có chỉ dẫn riêng. Supabase dùng dự án Free mới; không chuyển các dự án khác lên gói có phí.
 
@@ -33,14 +33,14 @@ Sau khi cập nhật biến, redeploy. OAuth nên dùng domain ổn định vớ
 
 Vercel serverless không giữ tiến trình Node/setInterval. Cấu hình ứng dụng dùng Supabase Cron, chạy SQL mỗi 5 phút để chốt quiz hết giờ và gửi nhắc hạn; không thêm endpoint cron public hoặc API key vào querystring.
 
-Áp dụng toàn bộ migration trước. Sau đó dùng SQL Editor của đúng dự án để chạy `supabase/operations/enable-scheduled-jobs.sql` bằng quyền postgres. Script tạo đúng một job có tên `ssi-training-maintenance`; chạy lại không tạo job trùng. Hàm bảo trì nằm trong schema riêng, các role ứng dụng không được gọi. Xem `cron.job_run_details` để kiểm tra chạy thành công. Script `disable-scheduled-jobs.sql` chỉ tắt job của SSI Training.
+Dự án Supabase Free `ssi-training-pilot` đã có đủ 42 migration và job `ssi-training-maintenance` được bật. Xem `cron.job_run_details` để kiểm tra chạy thành công. SQL thiết lập nằm ở `supabase/operations/enable-scheduled-jobs.sql`; script `disable-scheduled-jobs.sql` chỉ tắt job của SSI Training.
 
 Đã thử bằng pg_cron thật ở local với quiz hết giờ: worker cron chốt kết quả mà không có request từ trình duyệt. Cần kiểm tra lại trên dự án cloud sau khi triển khai. [Supabase Cron](https://supabase.com/docs/guides/cron).
 
 ## 5. Kết nối và kiểm tra bản online
 
-Đăng nhập dashboard trong browser là một phiên truy cập website. Để triển khai qua CLI/kết nối, chủ tài khoản cần hoàn tất luồng cấp quyền tương ứng. Dùng kết nối Supabase/Vercel của cuộc chat hoặc chạy `powershell -File scripts/connect-preview.ps1`; script chỉ mở đăng nhập, chưa tạo tài nguyên, deploy hoặc bật gói.
+Đăng nhập dashboard trong browser là một phiên truy cập website. Để triển khai qua CLI/kết nối, chủ tài khoản cần hoàn tất luồng cấp quyền tương ứng. Dùng kết nối Vercel của cuộc chat hoặc đăng nhập Vercel CLI; không bật gói trả phí.
 
-Sau deploy cần kiểm tra URL HTTPS thật, đăng nhập hai vai trò, đổi mật khẩu lần đầu, ghi danh/mở khóa, tải tệp private, nộp/chấm điểm, lịch đào tạo, chấm công và duyệt, quiz hết giờ qua cron, báo cáo và thu hồi quyền. Chỉ gọi đây là bản online sử dụng được sau các bước đó. Khi chưa có dự án cloud và URL đã xác minh, bản local vẫn là môi trường thử đang hoạt động.
+Sau deploy cần kiểm tra URL HTTPS thật, đăng nhập hai vai trò, đổi mật khẩu lần đầu, ghi danh/mở khóa, tải tệp private, nộp/chấm điểm, lịch đào tạo, chấm công và duyệt, quiz hết giờ qua cron, báo cáo và thu hồi quyền. Chỉ gọi đây là bản online sử dụng được sau các bước đó. Khi chưa có URL đã xác minh, bản local vẫn là môi trường thử đang hoạt động.
 
 Nguồn kỹ thuật: [Node Functions](https://vercel.com/docs/functions/runtimes/node-js), [Hono on Vercel](https://vercel.com/docs/frameworks/backend/hono).
