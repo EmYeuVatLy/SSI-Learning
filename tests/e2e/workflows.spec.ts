@@ -1,0 +1,71 @@
+import {test,expect,type Page} from '@playwright/test';
+import {createFixture,api,row,rootDb,type QaUser} from '../helpers/qa.ts';
+import {getVnNow} from '../../shared/time.ts';
+let f:Awaited<ReturnType<typeof createFixture>>;
+test.beforeAll(async()=>{f=await createFixture();});
+test.afterAll(async()=>{if(f)await f.cleanup();});
+async function login(page:Page,u:QaUser){
+ await page.goto('/login');await page.locator('#login-username').fill(u.username);await page.locator('#login-password').fill(u.password);
+ await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page.getByRole('button',{name:'Đăng xuất'})).toBeVisible();
+}
+test('Admin creates an intake and course, learner opens assigned course in another session',async({browser})=>{
+ const a=await browser.newContext(),b=await browser.newContext();const admin=await a.newPage(),learner=await b.newPage();const errors:string[]=[];
+ admin.on('pageerror',e=>errors.push(e.message));learner.on('pageerror',e=>errors.push(e.message));
+ let createdIntake='';
+ try{
+ await login(admin,f.admin);await login(learner,f.learner);
+ await admin.getByRole('button',{name:'Khóa học & đợt',exact:true}).click();
+ await admin.getByRole('button',{name:'Tạo đợt thực tập/học việc',exact:true}).click();
+ const code='QA-UI-'+Date.now();await admin.locator('#cohort-code').fill(code);await admin.locator('#cohort-name').fill('Đợt thao tác giao diện QA');
+ await admin.locator('#cohort-start').fill(getVnNow().date);await admin.locator('#cohort-end').fill('2027-12-31');await admin.locator('#cohort-program').selectOption(f.versionId);
+ const intakeResponse=admin.waitForResponse(r=>r.url().endsWith('/api/intakes')&&r.request().method()==='POST');
+ await admin.getByRole('button',{name:'Lưu đợt mới',exact:true}).click();const saved=await intakeResponse;expect(saved.status()).toBe(201);createdIntake=(await saved.json()).intake.id;
+ await expect(admin.getByRole('dialog')).toHaveCount(0);
+ await admin.getByRole('button',{name:'Tạo khóa học mới',exact:true}).click();await admin.locator('#course-name').fill('Khóa thao tác giao diện QA');await admin.locator('#course-code').fill(code);
+ await admin.locator('#course-cohort').selectOption(createdIntake);await admin.locator('#course-start').fill(getVnNow().date);await admin.locator('#course-end').fill('2027-12-31');
+ const courseResponse=admin.waitForResponse(r=>r.url().endsWith('/api/courses')&&r.request().method()==='POST');
+ await admin.getByRole('button',{name:'Tạo khóa học',exact:true}).click();const course=await courseResponse;expect(course.status()).toBe(201);
+ await expect(admin.getByRole('dialog')).toHaveCount(0);await expect(admin.getByText('Khóa thao tác giao diện QA',{exact:true})).toBeVisible();
+ await learner.getByRole('button',{name:'Khóa học & thực tập',exact:true}).click();await learner.getByRole('button',{name:'Vào học',exact:true}).first().click();
+ await expect(learner.getByRole('heading',{name:'Khóa kiểm thử tự động',exact:true})).toBeVisible();
+ await learner.reload();await expect(learner.getByRole('heading',{name:'Khóa kiểm thử tự động',exact:true})).toBeVisible();
+ await admin.screenshot({path:'.review/admin-courses.png',fullPage:true});await learner.screenshot({path:'.review/learner-course.png',fullPage:true});expect(errors).toEqual([]);
+ }finally{if(createdIntake){await rootDb.from('courses').delete().eq('intake_id',createdIntake);await rootDb.from('intakes').delete().eq('id',createdIntake);}await a.close();await b.close();}
+});
+test('Clock-in notifies admin, checkout persists after reload without approving itself',async({browser})=>{
+ const a=await browser.newContext(),b=await browser.newContext();const admin=await a.newPage(),learner=await b.newPage();
+ try{
+ await login(admin,f.admin);await login(learner,f.learner);
+ await learner.getByRole('button',{name:'Chấm công',exact:true}).click();await learner.getByRole('button',{name:'Bắt đầu ca',exact:true}).click();
+ await expect(learner.getByRole('button',{name:'Bắt đầu ca',exact:true})).toBeDisabled();
+ await learner.getByRole('button',{name:'Kết thúc ca',exact:true}).click();await learner.reload();await expect(learner.getByRole('button',{name:'Kết thúc ca',exact:true})).toBeDisabled();
+ await admin.getByRole('button',{name:'Bảng công & xác nhận',exact:true}).click();
+ await expect(admin.getByRole('row').filter({hasText:f.learner.username})).toBeVisible();
+ const rec=await row<{id:string;check_in_status:string;check_out_status:string}>(rootDb.from('attendance_records').select('id,check_in_status,check_out_status').eq('user_id',f.learner.id).eq('archived',false).single());
+ expect(rec.check_in_status).toBe('Chờ duyệt');expect(rec.check_out_status).toBe('Chờ duyệt');
+ const noti=await row(rootDb.from('notifications').select('id').eq('recipient_id',f.admin.id).eq('event_key','clock-in:'+rec.id));expect(noti).toHaveLength(1);
+ await admin.getByRole('row').filter({hasText:f.learner.username}).getByRole('button',{name:'Xác nhận / Sửa'}).click();
+ await admin.locator('#v-out-status').selectOption('Đã xác nhận');await admin.locator('#v-evidence').fill('Đối chiếu trực tiếp người học ở chi nhánh QA');await admin.locator('#v-reason').fill('Kiểm thử duyệt vào và ra bằng giao diện');
+ await admin.getByRole('button',{name:'Lưu xác nhận',exact:true}).click();await admin.getByRole('button',{name:'Xác nhận lưu',exact:true}).click();await expect(admin.getByRole('dialog')).toHaveCount(0);
+ const verified=await row<{check_in_status:string;check_out_status:string}>(rootDb.from('attendance_records').select('check_in_status,check_out_status').eq('id',rec.id).single());expect(verified.check_in_status).toBe('Đã xác nhận');expect(verified.check_out_status).toBe('Đã xác nhận');
+ await admin.screenshot({path:'.review/admin-clock.png',fullPage:true});
+ }finally{await a.close();await b.close();}
+});
+
+test('Learner uploads and submits a real file; admin grades zero and learner sees it after reload',async({browser})=>{
+ const created=await api(f.admin,'/assignments','POST',{courseId:f.courseId,title:'Bài tập giao diện QA',dueAt:new Date(Date.now()+86400000).toISOString(),maxScore:10,passThreshold:5});expect(created.status).toBe(201);
+ const a=await browser.newContext(),b=await browser.newContext();const admin=await a.newPage(),learner=await b.newPage();
+ try{
+  await login(admin,f.admin);await login(learner,f.learner);
+  await learner.getByRole('button',{name:'Khóa học & thực tập',exact:true}).click();await learner.getByRole('button',{name:'Vào học',exact:true}).click();await learner.getByRole('tab',{name:'Đào tạo',exact:true}).click();await learner.getByRole('button',{name:'Mở & nộp bài',exact:true}).click();
+  const modal=learner.getByRole('dialog',{name:'Bài tập giao diện QA',exact:true});await modal.locator('#asg-submission-text').fill('Bài nộp từ giao diện thực tế QA');
+  const intent=learner.waitForResponse(r=>r.url().endsWith('/api/files/upload-url')&&r.request().method()==='POST');await modal.locator('input[type=file]').setInputFiles({name:'evidence-ui.txt',mimeType:'text/plain',buffer:Buffer.from('UI evidence')});
+  const upload=await (await intent).json();f.storagePaths.push(upload.file.storage_path);await expect(modal.getByRole('button',{name:'evidence-ui.txt',exact:true})).toBeVisible();
+  await modal.getByRole('button',{name:'Nộp bài',exact:true}).click();await expect(modal).toHaveCount(0);
+  await admin.getByRole('button',{name:'Khóa học & đợt',exact:true}).click();await admin.getByRole('button',{name:'Chấm bài & Điểm danh',exact:true}).click();await admin.getByRole('button',{name:'Chấm điểm',exact:true}).click();
+  await admin.locator('#assignment-grade-score').fill('0');await admin.locator('#assignment-grade-feedback').fill('Phản hồi được lưu từ admin QA');await admin.getByRole('button',{name:'Lưu điểm',exact:true}).click();
+  await expect(admin.locator('#assignment-grade-score')).toHaveCount(0);
+  await learner.reload();await learner.getByRole('tab',{name:'Đào tạo',exact:true}).click();await learner.getByRole('button',{name:'Xem bài nộp & phản hồi',exact:true}).click();
+  await expect(learner.getByRole('dialog').getByText('0/10',{exact:true})).toBeVisible();await expect(learner.getByText('Phản hồi được lưu từ admin QA',{exact:false})).toBeVisible();await learner.screenshot({path:'.review/learner-submission.png',fullPage:true});
+ }finally{await a.close();await b.close();}
+});

@@ -1,0 +1,34 @@
+import { Hono } from 'hono';
+import {bodyLimit} from 'hono/body-limit';
+import {secureHeaders} from 'hono/secure-headers';
+import type { AppHonoEnv } from './middleware/auth.ts';
+import { adminRoutes } from './routes/admin.ts';
+import { attendanceRoutes } from './routes/attendance.ts';
+import { authRoutes } from './routes/auth.ts';
+import { courseRoutes } from './routes/courses.ts';
+import { fileRoutes } from './routes/files.ts';
+import { healthRoutes } from './routes/health.ts';
+import { practiceRoutes } from './routes/practice.ts';
+import { reportRoutes } from './routes/reports.ts';
+import { workspaceRoutes } from './routes/workspace.ts';
+
+export const apiApp = new Hono<AppHonoEnv>().basePath('/api');
+apiApp.use('*',secureHeaders(),bodyLimit({maxSize:2*1024*1024,onError:c=>c.json({error:'BODY_TOO_LARGE',message:'Nội dung yêu cầu vượt quá 2 MB.'},413)}));
+apiApp.use('*',async(c,next)=>{await next();c.header('Cache-Control','no-store');});
+
+apiApp.route('/', healthRoutes);
+apiApp.route('/auth', authRoutes);
+apiApp.route('/workspace', workspaceRoutes);
+apiApp.route('/admin', adminRoutes);
+apiApp.route('/', courseRoutes);
+apiApp.route('/attendance', attendanceRoutes);
+apiApp.route('/practice', practiceRoutes);
+apiApp.route('/files', fileRoutes);
+apiApp.route('/reports', reportRoutes);
+
+apiApp.notFound((c) => c.json({ error: 'NOT_FOUND', message: 'Endpoint API không tồn tại.' }, 404));
+
+apiApp.onError((err, c) => {
+  console.error('[SSI Training API Error]', err.message);
+  return c.json({ error: 'INTERNAL_ERROR', message: 'Lỗi xử lý máy chủ.' }, 500);
+});

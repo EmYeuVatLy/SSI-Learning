@@ -1,0 +1,331 @@
+import type {Database} from '../database.types.ts';
+import {httpUrl} from '../../shared/validation.ts';
+import {kpiInputSchema} from '../../shared/program-config.ts';
+import { Hono } from 'hono';
+import { z } from 'zod';
+import { evaluateSingleWeekKpi, type KpiMetricsInput } from '../../shared/kpi.ts';
+import { getVnNow, getVnSundayDeadlineIso } from '../../shared/time.ts';
+import { requireAuth, requireConfiguredBackend, requireRoles, verifyOriginAndCsrf, type AppHonoEnv } from '../middleware/auth.ts';
+import { appendAuditLog, createUserClient } from '../supabase.ts';
+
+export const practiceRoutes = new Hono<AppHonoEnv>();
+
+practiceRoutes.use('*', requireConfiguredBackend, verifyOriginAndCsrf, requireAuth);
+
+// Create or get weekly journal
+practiceRoutes.post('/journals', async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    courseId: z.string().uuid(),
+    periodCode: z.string().trim().min(3).max(32),
+    periodLabel: z.string().trim().min(3).max(120),
+    roadmapPhase: z.string().default(''),
+    sundayDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Thông tin nhật ký tuần không hợp lệ.' }, 400);
+
+  const db=createUserClient(env,actor.accessToken);
+  const result=await db.rpc('rpc_create_journal',{p_course_id:parsed.data.courseId,p_period:parsed.data.periodCode,p_label:parsed.data.periodLabel});
+  if(result.error)return c.json({error:'JOURNAL_CREATE_FAILED',message:result.error.message},400);
+  return c.json({journal:result.data},201);
+});
+
+practiceRoutes.post('/journals/:id/transition', async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const id = c.req.param('id')!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    expectedRevision: z.number().int().min(1),
+    nextStatus: z.enum(['Nháp', 'Đã gửi', 'Yêu cầu sửa', 'Đã duyệt', 'Mở lại']),
+    reason: z.string().default(''),
+    workSummary: z.string().optional(),
+    resultsSummary: z.string().optional(),
+    blockersSummary: z.string().optional(),
+    nextPlan: z.string().optional(),
+    evidenceLinks: z.array(httpUrl).max(30).optional(),
+    kpiMetrics: kpiInputSchema.optional(),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Dữ liệu nhật ký/KPI không hợp lệ.' }, 400);
+
+  const db=createUserClient(env,actor.accessToken);const x=parsed.data;
+  const result=await db.rpc('rpc_transition_journal',{p_journal_id:id,p_expected_revision:x.expectedRevision,p_next_status:x.nextStatus,p_reason:x.reason,p_work_summary:x.workSummary??null,p_results_summary:x.resultsSummary??null,p_blockers_summary:x.blockersSummary??null,p_next_plan:x.nextPlan??null,p_evidence_links:x.evidenceLinks??null,p_kpi_metrics:x.kpiMetrics??null});
+  if(result.error)return c.json({error:result.error.message.includes('CONFLICT_REVISION')?'CONFLICT_REVISION':'TRANSITION_FAILED',message:result.error.message},result.error.message.includes('CONFLICT_REVISION')?409:400);
+  return c.json({journal:result.data,kpiSummary:result.data.kpi_summary});
+});
+
+practiceRoutes.post('/checklist/:id/update', async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const id = c.req.param('id')!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    status: z.enum(['Nháp', 'Đã gửi', 'Yêu cầu sửa', 'Đã duyệt']),
+    evidenceText: z.string().optional(),
+    evidenceFileId: z.string().uuid().optional().nullable(),
+    reviewNote: z.string().optional(),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Dữ liệu checklist không hợp lệ.' }, 400);
+
+  const db = createUserClient(env, actor.accessToken);
+  const { data: item } = await db.from('checklist_items').select('*').eq('id', id).single();
+  if (!item) return c.json({ error: 'NOT_FOUND', message: 'Không tìm thấy mục checklist.' }, 404);
+
+  const isStaff = actor.role === 'admin' || actor.role === 'mentor';
+  if (parsed.data.status === 'Đã duyệt' || parsed.data.status === 'Yêu cầu sửa') {
+    if (!isStaff || item.learner_id === actor.id) {
+      return c.json({ error: 'FORBIDDEN', message: 'Chỉ mentor/quản trị được duyệt hoặc yêu cầu sửa checklist.' }, 403);
+    }
+    if (parsed.data.status === 'Yêu cầu sửa' && !parsed.data.reviewNote?.trim()) {
+      return c.json({ error: 'REASON_REQUIRED', message: 'Cần nhập ghi chú khi yêu cầu sửa.' }, 400);
+    }
+  }
+
+  const patch: Database['public']['Tables']['checklist_items']['Update'] = {
+    status: parsed.data.status,
+    updated_at: new Date().toISOString(),
+  };
+  if (parsed.data.evidenceText !== undefined) patch.evidence_text = parsed.data.evidenceText;
+  if (parsed.data.evidenceFileId !== undefined) patch.evidence_file_id = parsed.data.evidenceFileId;
+  if (isStaff && item.learner_id !== actor.id) {
+    patch.reviewed_by = actor.id;
+    patch.reviewed_at = new Date().toISOString();
+    if (parsed.data.reviewNote !== undefined) patch.review_note = parsed.data.reviewNote;
+  }
+
+  const { data: updated, error } = await db.from('checklist_items').update(patch).eq('id', id).select().single();
+  if (error) return c.json({ error: 'CHECKLIST_UPDATE_FAILED', message: error.message }, 400);
+
+  return c.json({ item: updated });
+});
+
+practiceRoutes.post('/mentoring/meetings', requireRoles('admin', 'mentor'), async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    intakeId: z.string().uuid(),
+    courseId: z.string().uuid().optional().nullable(),
+    learnerId: z.string().uuid(),
+    meetingAt: z.string(),
+    title: z.string().trim().min(2).max(160),
+    sharedSummary: z.string().default(''),
+    nextActions: z.string().default(''),
+    privateNote: z.string().optional(),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Thông tin buổi kèm cặp không hợp lệ.' }, 400);
+
+  const db = createUserClient(env, actor.accessToken);
+  const { data: meeting, error } = await db
+    .from('mentoring_meetings')
+    .insert({
+      intake_id: parsed.data.intakeId,
+      course_id: parsed.data.courseId ?? null,
+      learner_id: parsed.data.learnerId,
+      mentor_id: actor.id,
+      meeting_at: parsed.data.meetingAt,
+      title: parsed.data.title,
+      shared_summary: parsed.data.sharedSummary,
+      next_actions: parsed.data.nextActions,
+    })
+    .select()
+    .single();
+
+  if (error) return c.json({ error: 'MEETING_CREATE_FAILED', message: error.message }, 400);
+
+  if (parsed.data.privateNote?.trim()) {
+    await db.from('mentoring_private_notes').insert({
+      meeting_id: meeting.id,
+      author_id: actor.id,
+      note: parsed.data.privateNote.trim(),
+    });
+  }
+
+  return c.json({ meeting }, 201);
+});
+
+practiceRoutes.post('/sessions/:sessionId/attendance', requireRoles('admin', 'mentor'), async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const sessionId = c.req.param('sessionId')!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    learnerId: z.string().uuid(),
+    status: z.enum(['Chưa điểm danh', 'Có mặt', 'Đi muộn', 'Vắng', 'Có phép', 'Học bù']),
+    note: z.string().default(''),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Dữ liệu điểm danh buổi học không hợp lệ.' }, 400);
+  if (parsed.data.learnerId === actor.id) {
+    return c.json({ error: 'SELF_APPROVAL_BLOCKED', message: 'Không thể tự xác nhận điểm danh cho chính mình.' }, 403);
+  }
+
+  const db = createUserClient(env, actor.accessToken);
+  const { data, error } = await db
+    .from('session_attendance')
+    .upsert(
+      {
+        session_id: sessionId,
+        learner_id: parsed.data.learnerId,
+        status: parsed.data.status,
+        verified_by: actor.id,
+        verified_at: new Date().toISOString(),
+        note: parsed.data.note,
+      },
+      { onConflict: 'session_id,learner_id' }
+    )
+    .select()
+    .single();
+
+  if (error) return c.json({ error: 'SESSION_ATTENDANCE_FAILED', message: error.message }, 400);
+  return c.json({ attendance: data });
+});
+
+practiceRoutes.post('/makeup', async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    missedAttendanceId: z.string().uuid(),
+    makeupSessionId: z.string().uuid().optional().nullable(),
+    evidenceNote: z.string().trim().min(3),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Cần nhập đầy đủ minh chứng học bù.' }, 400);
+
+  const db = createUserClient(env, actor.accessToken);
+  const result=await db.rpc('rpc_request_makeup',{p_attendance:parsed.data.missedAttendanceId,p_session:parsed.data.makeupSessionId??null,p_note:parsed.data.evidenceNote});
+  if(result.error)return c.json({error:'MAKEUP_FAILED',message:result.error.message},400);
+  return c.json({makeup:result.data});
+});
+
+practiceRoutes.post('/makeup/:id/review', requireRoles('admin', 'mentor'), async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const id = c.req.param('id')!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    status: z.enum(['Đã duyệt', 'Yêu cầu sửa']),
+    reason: z.string().default(''),
+  }).safeParse(body);
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Dữ liệu duyệt học bù không hợp lệ.' }, 400);
+
+  const db = createUserClient(env, actor.accessToken);
+  const result=await db.rpc('rpc_review_makeup',{p_id:id,p_status:parsed.data.status,p_reason:parsed.data.reason});
+  if(result.error)return c.json({error:'REVIEW_FAILED',message:result.error.message},400);
+  return c.json({makeup:result.data});
+});
+
+practiceRoutes.post('/baselines', requireRoles('admin', 'mentor'), async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    membershipId: z.string().uuid(),
+    courseId: z.string().uuid().optional().nullable(),
+    learnerId: z.string().uuid(),
+    dimension: z.string().trim().min(2).max(120),
+    capturedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    source: z.string().trim().min(2).max(160),
+    rawText: z.string().trim().min(1).max(200),
+    unit: z.string().default(''),
+    normalizationNote: z.string().default(''),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Dữ liệu hiện trạng ban đầu không hợp lệ.' }, 400);
+
+  const db = createUserClient(env, actor.accessToken);
+  const { data, error } = await db
+    .from('baseline_snapshots')
+    .insert({
+      membership_id: parsed.data.membershipId,
+      course_id: parsed.data.courseId ?? null,
+      learner_id: parsed.data.learnerId,
+      dimension: parsed.data.dimension,
+      captured_date: parsed.data.capturedDate,
+      source: parsed.data.source,
+      raw_text: parsed.data.rawText,
+      unit: parsed.data.unit,
+      normalization_note: parsed.data.normalizationNote,
+      recorded_by: actor.id,
+    })
+    .select()
+    .single();
+
+  if (error) return c.json({ error: 'BASELINE_FAILED', message: error.message }, 400);
+  return c.json({ baseline: data }, 201);
+});
+
+practiceRoutes.post('/mentoring/tasks', requireRoles('admin', 'mentor'), async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    intakeId: z.string().uuid(),
+    courseId: z.string().uuid().optional().nullable(),
+    learnerId: z.string().uuid(),
+    title: z.string().trim().min(2).max(160),
+    description: z.string().default(''),
+    dueAt: z.iso.datetime({offset:true}),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Thông tin việc mentor giao không hợp lệ.' }, 400);
+
+  const db = createUserClient(env, actor.accessToken);
+  const { data, error } = await db
+    .from('mentoring_tasks')
+    .insert({
+      intake_id: parsed.data.intakeId,
+      course_id: parsed.data.courseId ?? null,
+      learner_id: parsed.data.learnerId,
+      owner_id: actor.id,
+      title: parsed.data.title,
+      description: parsed.data.description,
+      due_at: parsed.data.dueAt,
+      status: 'Chưa nộp',
+    })
+    .select()
+    .single();
+
+  if (error) return c.json({ error: 'TASK_CREATE_FAILED', message: error.message }, 400);
+  return c.json({ task: data }, 201);
+});
+
+practiceRoutes.post('/mentoring/tasks/:id/update', async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const id = c.req.param('id')!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    status: z.enum(['Nháp', 'Đã gửi', 'Yêu cầu sửa', 'Đã duyệt']),
+    evidenceText: z.string().optional(),
+    reviewNote: z.string().optional(),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Dữ liệu cập nhật công việc không hợp lệ.' }, 400);
+
+  const db = createUserClient(env, actor.accessToken);
+  const { data: task } = await db.from('mentoring_tasks').select('*').eq('id', id).single();
+  if (!task) return c.json({ error: 'NOT_FOUND', message: 'Không tìm thấy công việc.' }, 404);
+
+  const isStaff = actor.role === 'admin' || actor.role === 'mentor';
+  if ((parsed.data.status === 'Đã duyệt' || parsed.data.status === 'Yêu cầu sửa') && (!isStaff || task.learner_id === actor.id)) {
+    return c.json({ error: 'FORBIDDEN', message: 'Chỉ mentor/quản trị được duyệt công việc.' }, 403);
+  }
+
+  const patch: Database['public']['Tables']['mentoring_tasks']['Update'] = { status: parsed.data.status === 'Nháp' ? 'Chưa nộp' : parsed.data.status, updated_at: new Date().toISOString() };
+  if (parsed.data.evidenceText !== undefined) patch.evidence_text = parsed.data.evidenceText;
+  if (isStaff && task.learner_id !== actor.id && parsed.data.reviewNote !== undefined) {
+    patch.feedback = parsed.data.reviewNote;
+  }
+
+  const { data: updated, error } = await db.from('mentoring_tasks').update(patch).eq('id', id).select().single();
+  if (error) return c.json({ error: 'TASK_UPDATE_FAILED', message: error.message }, 400);
+  return c.json({ task: updated });
+});

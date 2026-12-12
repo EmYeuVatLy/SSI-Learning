@@ -1,0 +1,568 @@
+import type {Database} from '../database.types.ts';
+import {httpUrl} from '../../shared/validation.ts';
+import {readSubmissions,readQuizAttempts,readQuizAnswers} from '../private-reads.ts';
+import {SUBMISSION_SAFE_COLUMNS,ATTEMPT_SAFE_COLUMNS,ANSWER_SAFE_COLUMNS} from '../safe-columns.ts';
+import { Hono } from 'hono';
+import { z } from 'zod';
+import { parseBulkEnrollmentTokens } from '../../shared/csv.ts';
+import { TEMPLATE_TRAINING_SESSIONS } from '../../shared/templates.ts';
+import { requireAuth, requireConfiguredBackend, requireRoles, verifyOriginAndCsrf, type AppHonoEnv } from '../middleware/auth.ts';
+import { appendAuditLog, createAdminClient, createUserClient } from '../supabase.ts';
+import { ensureLearnerCourseChecklistAndSessions } from './admin.ts';
+
+export const courseRoutes = new Hono<AppHonoEnv>();
+
+courseRoutes.use('*', requireConfiguredBackend, verifyOriginAndCsrf, requireAuth);
+
+const intakeSchema = z.object({
+  code: z.string().trim().min(3).max(40).regex(/^[a-zA-Z0-9_-]+$/, 'Mã đợt chỉ gồm chữ, số, - hoặc _'),
+  name: z.string().trim().min(3).max(160),
+  programVersionId: z.string().uuid(),
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
+  mentorId: z.string().uuid().optional().nullable(),
+  status: z.enum(['Sắp khai giảng', 'Đang diễn ra', 'Đã kết thúc']).default('Đang diễn ra'),
+});
+
+courseRoutes.post('/intakes', requireRoles('admin'), async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const body = await c.req.json().catch(() => null);
+  const parsed = intakeSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: 'VALIDATION_ERROR', message: parsed.error.issues[0]?.message || 'Dữ liệu đợt không hợp lệ.' }, 400);
+  }
+  if (parsed.data.endDate < parsed.data.startDate) {
+    return c.json({ error: 'INVALID_DATE_RANGE', message: 'Ngày kết thúc đợt phải lớn hơn hoặc bằng ngày bắt đầu.' }, 400);
+  }
+
+  const db = createUserClient(env, actor.accessToken);
+  const saved=await db.rpc('rpc_save_intake',{p_id:null,p_input:parsed.data});
+  if(saved.error)return c.json({error:'INTAKE_CREATE_FAILED',message:saved.error.message},400);
+  return c.json({intake:saved.data},201);
+});
+
+courseRoutes.patch('/intakes/:id',requireRoles('admin'),async c=>{
+ const parsed=intakeSchema.safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Thông tin đợt chưa hợp lệ.'},400);
+ const db=createUserClient(c.get('env'),c.get('user').accessToken);
+ const saved=await db.rpc('rpc_save_intake',{p_id:c.req.param('id')!,p_input:parsed.data});
+ if(saved.error)return c.json({error:'INTAKE_UPDATE_FAILED',message:saved.error.message},400);
+ return c.json({intake:saved.data});
+});
+
+const courseSchema = z.object({
+  completionCriteria: z.object({minMaterialPercent:z.number().min(0).max(100),minAttendancePercent:z.number().min(0).max(100),requireChecklistApproved:z.boolean()}).optional(),
+  code: z.string().trim().min(3).max(40).regex(/^[a-zA-Z0-9_-]+$/, 'Mã khóa học chỉ gồm chữ, số, - hoặc _'),
+  name: z.string().trim().min(3).max(160),
+  intakeId: z.string().uuid(),
+  description: z.string().default(''),
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
+  passScore: z.number().min(1).max(100).default(70),
+  status: z.enum(['Nháp', 'Đang mở', 'Đã đóng', 'Lưu trữ']).default('Đang mở'),
+  artworkVariant: z.enum(['crimson-grid', 'navy-arc', 'prism-red', 'slate-bars']).default('crimson-grid'),
+});
+
+courseRoutes.post('/courses', requireRoles('admin'), async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const body = await c.req.json().catch(() => null);
+  const parsed = courseSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: 'VALIDATION_ERROR', message: parsed.error.issues[0]?.message || 'Thông tin khóa học không hợp lệ.' }, 400);
+  }
+  if (parsed.data.endDate < parsed.data.startDate) {
+    return c.json({ error: 'INVALID_DATE_RANGE', message: 'Ngày kết thúc khóa học phải sau hoặc bằng ngày bắt đầu.' }, 400);
+  }
+
+  const db = createUserClient(env, actor.accessToken);
+  const {data: course,error} = await db.rpc('rpc_create_course',{p_input:parsed.data});
+  if(error)return c.json({error:'COURSE_CREATE_FAILED',message:error.message},400);
+
+  return c.json({ course }, 201);
+});
+
+courseRoutes.patch('/courses/:id', requireRoles('admin'), async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const id = c.req.param('id')!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = courseSchema.partial().safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: 'VALIDATION_ERROR', message: 'Thông tin cập nhật khóa học không hợp lệ.' }, 400);
+  }
+  if (parsed.data.startDate && parsed.data.endDate && parsed.data.endDate < parsed.data.startDate) {
+    return c.json({ error: 'INVALID_DATE_RANGE', message: 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.' }, 400);
+  }
+
+  const provided=new Set(Object.keys(body as object));
+  for(const key of Object.keys(parsed.data) as Array<keyof typeof parsed.data>) if(!provided.has(key))delete parsed.data[key];
+  const db = createUserClient(env, actor.accessToken);
+  const { data: before } = await db.from('courses').select('*').eq('id', id).single();
+  if (!before) return c.json({ error: 'NOT_FOUND', message: 'Không tìm thấy khóa học.' }, 404);
+
+  if(parsed.data.intakeId && parsed.data.intakeId!==before.intake_id)return c.json({error:'IMMUTABLE_INTAKE',message:'Khóa đã tạo phải giữ đợt; hãy tạo khóa mới cho đợt mới.'},400);
+  const nextStart = parsed.data.startDate ?? before.start_date;
+  const nextEnd = parsed.data.endDate ?? before.end_date;
+  if (nextEnd < nextStart) {
+    return c.json({ error: 'INVALID_DATE_RANGE', message: 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.' }, 400);
+  }
+
+  const patch: Database['public']['Tables']['courses']['Update'] = { updated_at: new Date().toISOString() };
+  if (parsed.data.code) patch.code = parsed.data.code.toUpperCase();
+  if (parsed.data.name) patch.name = parsed.data.name;
+  if (parsed.data.description !== undefined) patch.description = parsed.data.description;
+  if (parsed.data.startDate) patch.start_date = parsed.data.startDate;
+  if (parsed.data.endDate) patch.end_date = parsed.data.endDate;
+  if (parsed.data.passScore !== undefined) patch.pass_score = parsed.data.passScore;
+  if (parsed.data.status) patch.status = parsed.data.status;
+  if(parsed.data.completionCriteria)patch.completion_criteria=parsed.data.completionCriteria;
+  if(parsed.data.artworkVariant)patch.artwork_variant=parsed.data.artworkVariant;
+
+  const { data: updated, error } = await db.from('courses').update(patch).eq('id', id).select().single();
+  if (error) return c.json({ error: 'COURSE_UPDATE_FAILED', message: error.message }, 400);
+
+  await appendAuditLog(env, {
+    actorId: actor.id,
+    action: 'UPDATE_COURSE',
+    entityType: 'course',
+    entityId: id,
+    beforeData: before,
+    afterData: updated,
+    reason: 'Cập nhật thông tin khóa học',
+  });
+
+  return c.json({ course: updated });
+});
+
+// Atomic all-or-nothing bulk enrollment (by userIds or CSV/text tokens)
+courseRoutes.post('/courses/:id/enroll-bulk', requireRoles('admin'), async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const courseId = c.req.param('id')!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    userIds: z.array(z.string().uuid()).optional(),
+    importText: z.string().optional(),
+  }).safeParse(body);
+
+  if (!parsed.success) {
+    return c.json({ error: 'VALIDATION_ERROR', message: 'Danh sách ghi danh không hợp lệ.' }, 400);
+  }
+
+  const admin = createAdminClient(env);
+  const db = createUserClient(env, actor.accessToken);
+  const { data: course } = await db.from('courses').select('id, intake_id, name').eq('id', courseId).single();
+  if (!course) return c.json({ error: 'NOT_FOUND', message: 'Không tìm thấy khóa học.' }, 404);
+
+  const targetUserIds = new Set<string>(parsed.data.userIds ?? []);
+
+  if (parsed.data.importText && parsed.data.importText.trim().length > 0) {
+    const parseRes = parseBulkEnrollmentTokens(parsed.data.importText);
+    if (parseRes.invalidEntries.length > 0) {
+      return c.json(
+        {
+          error: 'IMPORT_VALIDATION_FAILED',
+          message: `Import bị hủy toàn bộ do có ${parseRes.invalidEntries.length} dòng sai định dạng.`,
+          invalidEntries: parseRes.invalidEntries,
+        },
+        400
+      );
+    }
+    if (parseRes.identifiers.length === 0) {
+      return c.json({ error: 'IMPORT_EMPTY', message: 'Không tìm thấy mã hoặc tên đăng nhập nào trong file import.' }, 400);
+    }
+
+    const { data: aliases } = await admin
+      .from('auth_login_aliases')
+      .select('username, user_id')
+      .in('username', parseRes.identifiers);
+    const { data: profilesByCode } = await admin
+      .from('profiles')
+      .select('id, code, role, account_status');
+
+    const resolvedErrors: Array<{ token: string; reason: string }> = [];
+    for (const token of parseRes.identifiers) {
+      const aliasHit = (aliases ?? []).find((a: { username: string }) => a.username.toLowerCase() === token);
+      const codeHit = (profilesByCode ?? []).find((p: { code: string }) => p.code.toLowerCase() === token);
+      const userId = aliasHit?.user_id ?? codeHit?.id;
+      const profile = (profilesByCode ?? []).find((p: { id: string }) => p.id === userId);
+      if (!profile) {
+        resolvedErrors.push({ token, reason: 'Không tồn tại trong hệ thống' });
+      } else if (profile.role !== 'learner') {
+        resolvedErrors.push({ token, reason: 'Tài khoản không phải học viên/thực tập sinh' });
+      } else if (profile.account_status !== 'active') {
+        resolvedErrors.push({ token, reason: 'Tài khoản đang bị khóa' });
+      } else {
+        targetUserIds.add(profile.id);
+      }
+    }
+
+    if (resolvedErrors.length > 0) {
+      return c.json(
+        {
+          error: 'IMPORT_ATOM_ABORTED',
+          message: `Hủy ghi danh toàn bộ lô (${resolvedErrors.length} mục không hợp lệ). Không ghi một phần.`,
+          invalidEntries: resolvedErrors,
+        },
+        400
+      );
+    }
+  }
+
+  const userIdsArr = Array.from(targetUserIds);
+  if (userIdsArr.length === 0) {
+    return c.json({ error: 'EMPTY_LIST', message: 'Vui lòng chọn ít nhất 1 học viên để ghi danh.' }, 400);
+  }
+
+  const { data: rpcRes, error: rpcErr } = await db.rpc('rpc_bulk_enroll_course', {
+    p_course_id: courseId,
+    p_user_ids: userIdsArr,
+  });
+
+  if (rpcErr) {
+    return c.json({ error: 'ENROLL_FAILED', message: rpcErr.message }, 400);
+  }
+
+  return c.json({ ok: true, result: rpcRes });
+});
+
+courseRoutes.post('/materials/:materialId/toggle', async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const materialId = c.req.param('materialId')!;
+  const db = createUserClient(env, actor.accessToken);
+
+  const { data: existing } = await db
+    .from('material_progress')
+    .select('id')
+    .eq('material_id', materialId)
+    .eq('user_id', actor.id)
+    .maybeSingle();
+
+  if (existing) {
+    await db.from('material_progress').delete().eq('id', existing.id);
+    return c.json({ completed: false });
+  }
+  await db.from('material_progress').insert({ material_id: materialId, user_id: actor.id });
+  return c.json({ completed: true });
+});
+
+courseRoutes.post('/assignments', requireRoles('admin', 'mentor'), async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    courseId: z.string().uuid(),
+    title: z.string().trim().min(2).max(160),
+    description: z.string().default(''),
+    instructions: z.string().default(''),
+    dueAt: z.string(),
+    maxScore: z.number().positive().max(1000).default(100),
+    passThreshold: z.number().min(0).max(1000).default(70),
+    weight: z.number().min(0).max(100).default(20),
+    isHiddenScore: z.boolean().default(false),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Dữ liệu bài tập không hợp lệ.' }, 400);
+  const db = createUserClient(env, actor.accessToken);
+  const { data, error } = await db
+    .from('assignments')
+    .insert({
+      course_id: parsed.data.courseId,
+      title: parsed.data.title,
+      description: parsed.data.description,
+      instructions: parsed.data.instructions,
+      due_at: parsed.data.dueAt,
+      max_score: parsed.data.maxScore,
+      pass_threshold: parsed.data.passThreshold,
+      weight: parsed.data.weight,
+      is_hidden_score: parsed.data.isHiddenScore,
+    })
+    .select()
+    .single();
+  if (error) return c.json({ error: 'ASSIGNMENT_CREATE_FAILED', message: error.message }, 400);
+  return c.json({ assignment: data }, 201);
+});
+
+courseRoutes.post('/assignments/:assignmentId/submit', async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const assignmentId = c.req.param('assignmentId')!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    mode: z.enum(['draft', 'submit']).default('submit'),
+    text: z.string().default(''),
+    attachments: z.array(z.object({ fileId: z.string().uuid().optional(), name: z.string() })).default([]),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Nội dung nộp bài không hợp lệ.' }, 400);
+  if (parsed.data.mode === 'submit' && !parsed.data.text.trim() && parsed.data.attachments.length === 0) {
+    return c.json({ error: 'EMPTY_SUBMISSION', message: 'Vui lòng nhập nội dung hoặc đính kèm tệp trước khi nộp.' }, 400);
+  }
+
+  const db = createUserClient(env, actor.accessToken);
+  const { data: assignment } = await db.from('assignments').select('*').eq('id', assignmentId).single();
+  if (!assignment) return c.json({ error: 'NOT_FOUND', message: 'Không tìm thấy bài tập.' }, 404);
+
+  const saved=await db.rpc('rpc_save_submission',{p_assignment:assignmentId,p_input:parsed.data});
+  if(saved.error)return c.json({error:'SUBMIT_FAILED',message:saved.error.message},400);
+  if(!saved.data)throw new Error('Thiếu mã bài nộp');
+  const submission=await readSubmissions(db).eq('id',saved.data).single();
+  if(submission.error)throw new Error(submission.error.message);
+  return c.json({submission:submission.data});
+});
+
+courseRoutes.post('/submissions/:submissionId/grade', requireRoles('admin', 'mentor'), async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const submissionId = c.req.param('submissionId')!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    score: z.number().min(0).max(1000).nullable(),
+    feedback: z.string().default(''),
+    requestResubmit: z.boolean().default(false),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Điểm hoặc nhận xét không hợp lệ.' }, 400);
+
+  const db = createUserClient(env, actor.accessToken);
+  const graded=await db.rpc('rpc_grade_submission',{p_submission:submissionId,p_input:parsed.data});
+  if(graded.error)return c.json({error:'GRADE_FAILED',message:graded.error.message},400);
+  if(!graded.data)throw new Error('Thiếu mã bài chấm');
+  const submission=await readSubmissions(db).eq('id',graded.data).single();
+  if(submission.error)throw new Error(submission.error.message);
+  return c.json({submission:submission.data});
+});
+
+// Quiz attempt start, save, submit, and essay grading
+courseRoutes.post('/quizzes/:quizId/start', async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const quizId = c.req.param('quizId')!;
+  const db = createUserClient(env, actor.accessToken);
+  const admin = createAdminClient(env);
+
+  try {
+    await admin.rpc('rpc_finalize_expired_quizzes');
+  } catch {
+    // ignore cleanup errors
+  }
+
+  const { data: quiz } = await db.from('quizzes').select('*').eq('id', quizId).single();
+  if (!quiz) return c.json({ error: 'NOT_FOUND', message: 'Không tìm thấy bài kiểm tra.' }, 404);
+
+  const { data: existingAttempts } = await readQuizAttempts(db)
+    .eq('quiz_id', quizId)
+    .eq('learner_id', actor.id)
+    .order('attempt_number', { ascending: false });
+
+  const active = (existingAttempts ?? []).find((a) => a.status === 'Đang làm');
+  if (active) {
+    const { data: savedAnswers } = await readQuizAnswers(db).eq('attempt_id', active.id);
+    return c.json({ attempt: active, answers: savedAnswers ?? [] });
+  }
+
+  const attemptCount = (existingAttempts ?? []).length;
+  if (attemptCount >= quiz.max_attempts) {
+    return c.json({ error: 'MAX_ATTEMPTS_REACHED', message: `Bạn đã dùng hết ${quiz.max_attempts} lượt làm bài.` }, 403);
+  }
+
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + quiz.duration_minutes * 60000);
+  const { data: created, error } = await db
+    .from('quiz_attempts')
+    .insert({
+      quiz_id: quizId,
+      learner_id: actor.id,
+      attempt_number: attemptCount + 1,
+      started_at: now.toISOString(),
+      expires_at: expiresAt.toISOString(),
+      status: 'Đang làm',
+    })
+    .select(ATTEMPT_SAFE_COLUMNS)
+    .single();
+
+  if (error) return c.json({ error: 'QUIZ_START_FAILED', message: error.message }, 400);
+  return c.json({ attempt: created, answers: [] }, 201);
+});
+
+courseRoutes.post('/quiz-attempts/:attemptId/answer', async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const attemptId = c.req.param('attemptId')!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    questionId: z.string().uuid(),
+    selectedIndices: z.array(z.number().int().min(0)).default([]),
+    essayText: z.string().default(''),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Câu trả lời không hợp lệ.' }, 400);
+
+  const db = createUserClient(env, actor.accessToken);
+  const { data: attempt } = await readQuizAttempts(db).eq('id', attemptId).single();
+  if (!attempt || attempt.learner_id !== actor.id) {
+    return c.json({ error: 'FORBIDDEN', message: 'Không tìm thấy lượt làm bài hợp lệ.' }, 403);
+  }
+
+  if (attempt.status !== 'Đang làm' || new Date() > new Date(attempt.expires_at)) {
+    const admin = createAdminClient(env);
+    await admin.rpc('rpc_submit_quiz_attempt', { p_attempt_id: attemptId, p_auto_expired: true });
+    return c.json({ error: 'ATTEMPT_CLOSED', message: 'Bài kiểm tra đã hết giờ hoặc đã chốt.' }, 409);
+  }
+
+  const { data: saved, error } = await db
+    .from('quiz_answers')
+    .upsert(
+      {
+        attempt_id: attemptId,
+        question_id: parsed.data.questionId,
+        selected_indices: parsed.data.selectedIndices,
+        essay_text: parsed.data.essayText,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'attempt_id,question_id' }
+    )
+    .select(ANSWER_SAFE_COLUMNS)
+    .single();
+
+  if (error) return c.json({ error: 'SAVE_ANSWER_FAILED', message: error.message }, 400);
+  return c.json({ answer: saved });
+});
+
+courseRoutes.post('/quiz-attempts/:attemptId/submit', async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const attemptId = c.req.param('attemptId')!;
+  const db = createUserClient(env, actor.accessToken);
+
+  const { data, error } = await db.rpc('rpc_submit_quiz_attempt', {
+    p_attempt_id: attemptId,
+    p_auto_expired: false,
+  });
+
+  if (error) return c.json({ error: 'QUIZ_SUBMIT_FAILED', message: error.message }, 400);
+  return c.json({ attempt: data });
+});
+
+courseRoutes.post('/courses/:courseId/materials', requireRoles('admin', 'mentor'), async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const courseId = c.req.param('courseId')!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    title: z.string().trim().min(2).max(160),
+    materialType: z.enum(['Tài liệu PDF', 'Bài giảng video', 'Quy trình nội bộ', 'Hướng dẫn thực hành', 'Liên kết']).default('Tài liệu PDF'),
+    summary: z.string().default(''),
+    durationLabel: z.string().default('20 phút đọc'),
+    externalUrl: httpUrl.optional().nullable(),
+    fileId: z.string().uuid().optional().nullable(),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Thông tin học liệu không hợp lệ.' }, 400);
+
+  const db = createUserClient(env, actor.accessToken);
+  const { data, error } = await db
+    .from('learning_materials')
+    .insert({
+      course_id: courseId,
+      title: parsed.data.title,
+      material_type: parsed.data.materialType,
+      group_key: 'hoc_lieu',
+      content_markdown: parsed.data.summary,
+      duration_label: parsed.data.durationLabel,
+      external_url: parsed.data.externalUrl ?? null,
+      file_object_id: parsed.data.fileId ?? null,
+    })
+    .select()
+    .single();
+
+  if (error) return c.json({ error: 'MATERIAL_CREATE_FAILED', message: error.message }, 400);
+  return c.json({ material: data }, 201);
+});
+
+courseRoutes.post('/courses/:courseId/quizzes', requireRoles('admin', 'mentor'), async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const courseId = c.req.param('courseId')!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    title: z.string().trim().min(2).max(160),
+    description: z.string().default(''),
+    dueAt: z.string(),
+    durationMinutes: z.number().int().min(1).max(240).default(15),
+    maxAttempts: z.number().int().min(1).max(10).default(2),
+    maxScore: z.number().positive().max(1000).default(100),
+    passThreshold: z.number().min(0).max(1000).default(70),
+    weight: z.number().min(0).max(100).default(20),
+    isHiddenScore: z.boolean().default(false),
+    allowReviewAnswers: z.boolean().default(true),
+    shuffleQuestions:z.boolean().default(false),
+    questions: z.array(
+      z.object({
+        questionType: z.enum(['single_choice', 'multi_choice', 'true_false', 'essay']).default('single_choice'),
+        prompt: z.string().trim().min(2),
+        options: z.array(z.string()).default([]),
+        points: z.number().positive().default(10),
+        correctIndices: z.array(z.number().int().min(0)).default([]),
+        rubricNote: z.string().default(''),
+      })
+    ).min(1),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Dữ liệu bài kiểm tra chưa hợp lệ.' }, 400);
+
+  const db=createUserClient(env,actor.accessToken);
+  const result=await db.rpc('rpc_create_quiz',{p_course_id:courseId,p_input:parsed.data});
+  if(result.error)return c.json({error:'QUIZ_CREATE_FAILED',message:result.error.message},400);
+  return c.json({quiz:result.data},201);
+});
+
+courseRoutes.post('/quiz-attempts/:attemptId/grade-essay', requireRoles('admin', 'mentor'), async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const attemptId = c.req.param('attemptId')!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    questionGrades: z.array(
+      z.object({
+        answerId: z.string().uuid(),
+        awardedPoints: z.number().min(0).max(1000),
+        feedback: z.string().default(''),
+      })
+    ).min(1),
+    overallFeedback: z.string().default(''),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Điểm chấm tự luận không hợp lệ.' }, 400);
+
+  const db=createUserClient(env,actor.accessToken);
+  const result=await db.rpc('rpc_grade_quiz_essays',{p_attempt_id:attemptId,p_grades:parsed.data.questionGrades,p_feedback:parsed.data.overallFeedback});
+  if(result.error)return c.json({error:'GRADE_ESSAY_FAILED',message:result.error.message},400);
+  return c.json({attempt:result.data});
+});
+
+courseRoutes.post('/grade-items/:itemId/grade', requireRoles('admin', 'mentor'), async (c) => {
+  const env = c.get('env');
+  const actor = c.get('user');
+  const itemId = c.req.param('itemId')!;
+  const body = await c.req.json().catch(() => null);
+  const parsed = z.object({
+    learnerId: z.string().uuid(),
+    score: z.number().min(0).max(1000).nullable(),
+    feedback: z.string().default(''),
+    reason: z.string().trim().min(2),
+  }).safeParse(body);
+
+  if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Thông tin nhập điểm không hợp lệ.' }, 400);
+  if (parsed.data.learnerId === actor.id) {
+    return c.json({ error: 'SELF_GRADE_BLOCKED', message: 'Không thể tự chấm điểm của chính mình.' }, 403);
+  }
+
+  const db = createUserClient(env, actor.accessToken);
+  const result=await db.rpc('rpc_grade_manual_item',{p_item:itemId,p_learner:parsed.data.learnerId,p_score:parsed.data.score,p_feedback:parsed.data.feedback,p_reason:parsed.data.reason});
+  if(result.error)return c.json({error:'GRADE_SAVE_FAILED',message:result.error.message},400);
+  return c.json({grade:result.data});
+});

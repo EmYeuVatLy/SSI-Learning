@@ -1,0 +1,698 @@
+import type { KpiMetricsInput } from '../../shared/kpi';
+import {reportQuery,type ReportFilters,type ReportSummary} from '../../shared/reports';
+import type { BackendHealthStatus, LifecycleStatus, UserProfile } from '../types/lms';
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  details?: unknown;
+
+  constructor(status: number, code: string, message: string, details?: unknown) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null;
+  const parts = document.cookie.split(';');
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(`${name}=`)) {
+      return decodeURIComponent(trimmed.slice(name.length + 1));
+    }
+  }
+  return null;
+}
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function tryRefreshSession(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = fetch('/api/auth/refresh', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'x-csrf-token': readCookie('ssi_csrf') ?? '',
+      },
+    })
+      .then((res) => res.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshInFlight = null;
+      });
+  }
+  return refreshInFlight;
+}
+
+export async function apiFetch<T>(
+  path: string,
+  options: RequestInit = {},
+  allowRetry = true
+): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase();
+  const headers = new Headers(options.headers || {});
+
+  if (!headers.has('Content-Type') && options.body && !(options.body instanceof FormData)) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  if (method !== 'GET' && method !== 'HEAD') {
+    const csrf = readCookie('ssi_csrf');
+    if (csrf) headers.set('x-csrf-token', csrf);
+  }
+
+  const res = await fetch(path, {
+    ...options,
+    credentials: 'include',
+    headers,
+  });
+
+  if (
+    res.status === 401 &&
+    allowRetry &&
+    !path.startsWith('/api/auth/login') &&
+    !path.startsWith('/api/auth/refresh') &&
+    !path.startsWith('/api/health')
+  ) {
+    const refreshed = await tryRefreshSession();
+    if (refreshed) {
+      return apiFetch<T>(path, options, false);
+    }
+  }
+
+  const isJson = res.headers.get('content-type')?.includes('application/json');
+  const payload = isJson ? await res.json().catch(() => null) : null;
+
+  if (!res.ok) {
+    throw new ApiError(
+      res.status,
+      payload?.error || 'API_ERROR',
+      payload?.message || `Yêu cầu thất bại (${res.status}).`,
+      payload
+    );
+  }
+
+  return payload as T;
+}
+
+export const apiClient = {
+  getHealth: () => apiFetch<BackendHealthStatus>('/api/health'),
+
+  getMe: () =>
+    apiFetch<{
+      user: {
+        id: string;
+        code: string;
+        username: string;
+        fullName: string;
+        displayEmail: string | null;
+        role: UserProfile['role'];
+        accountStatus: 'active' | 'locked';
+        mustChangePassword: boolean;
+        department: string;
+        assignedIntakeIds: string[];
+      };
+    }>('/api/auth/me'),
+
+  login: (username: string, password: string) =>
+    apiFetch<{ user: unknown }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    }),
+
+  logout: () => apiFetch<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
+
+  changePassword: (currentPassword: string, newPassword: string) =>
+    apiFetch<{ ok: boolean }>('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }),
+
+  getWorkspace: () => apiFetch<Record<string, unknown>>('/api/workspace'),
+
+  // Files via private Supabase signed URLs
+  uploadPrivateFile: async (
+    file: File,
+    params: {
+      entityType:
+        | 'material'
+        | 'assignment_prompt'
+        | 'assignment_submission'
+        | 'checklist_evidence'
+        | 'journal_evidence'
+        | 'task_evidence';
+      entityId: string;
+      courseId?: string | null;
+    }
+  ) => {
+    const intent = await apiFetch<{
+      file: { id: string; original_name: string };
+      signedUrl: string;
+      token: string;
+    }>('/api/files/upload-url', {
+      method: 'POST',
+      body: JSON.stringify({
+        originalName: file.name,
+        mimeType: file.type || 'application/octet-stream',
+        sizeBytes: file.size,
+        entityType: params.entityType,
+        entityId: params.entityId,
+        courseId: params.courseId ?? null,
+      }),
+    });
+
+    const uploadRes = await fetch(intent.signedUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': file.type || 'application/octet-stream',
+      },
+      body: file,
+    });
+
+    if (!uploadRes.ok) {
+      throw new ApiError(uploadRes.status, 'STORAGE_UPLOAD_FAILED', 'Không thể tải tệp lên kho lưu trữ.');
+    }
+    await apiFetch(`/api/files/${intent.file.id}/complete`, {method: 'POST'});
+
+    return {
+      fileId: intent.file.id,
+      name: intent.file.original_name,
+    };
+  },
+
+  getFileDownloadUrl: (fileId: string) =>
+    apiFetch<{ downloadUrl: string; originalName: string; mimeType: string }>(
+      `/api/files/${fileId}/download-url`
+    ),
+
+  // Attendance
+  clockIn: () => apiFetch<{ record: unknown }>('/api/attendance/clock-in', { method: 'POST' }),
+  clockOut: () => apiFetch<{ record: unknown }>('/api/attendance/clock-out', { method: 'POST' }),
+  requestCorrection: (
+    recordId: string,
+    payload: { requestedIn?: string | null; requestedOut?: string | null; reason: string }
+  ) =>
+    apiFetch<{ correction: unknown }>(`/api/attendance/${recordId}/correction-request`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  verifyAttendance: (
+    recordId: string,
+    payload: {
+      expectedRevision: number;
+      checkInStatus: string;
+      checkOutStatus: string;
+      conclusionMode: 'schedule' | 'admin_ontime' | 'admin_late';
+      lateMinutesOverride?: number;
+      verifiedClockIn?: string | null;
+      verifiedClockOut?: string | null;
+      evidence: string;
+      reason: string;
+    }
+  ) =>
+    apiFetch<{ record: unknown }>(`/api/attendance/${recordId}/verify`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  archiveAttendance: (recordId: string, archived: boolean, reason: string, expectedRevision:number) =>
+    apiFetch<{ record: unknown }>(`/api/attendance/${recordId}/archive`, {
+      method: 'POST',
+      body: JSON.stringify({ archived, reason,expectedRevision }),
+    }),
+  addManualAttendance: (payload: {
+    userId: string;
+    workDate: string;
+    clockIn: string;
+    clockOut?: string | null;
+    evidence: string;
+    reason: string;
+  }) =>
+    apiFetch<{ record: unknown }>('/api/attendance/manual', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // Admin: users, mentors, memberships, intakes, program versions, settings
+  createUser: (payload: {
+    username: string;
+    code: string;
+    fullName: string;
+    displayEmail?: string | null;
+    role: UserProfile['role'];
+    department: string;
+    password: string;
+    intakeId?: string | null;
+    internshipStartDate?: string;
+    trainingStartDate?: string;
+    roadmapStartDate?: string;
+    googleEmail?: string | null;
+    googleApproved?: boolean;
+  }) =>
+    apiFetch<{ ok: boolean; userId: string }>('/api/admin/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  toggleUserStatus: (userId: string, accountStatus: 'active' | 'locked', reason: string) =>
+    apiFetch<{ ok: boolean }>(`/api/admin/users/${userId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ accountStatus, reason }),
+    }),
+
+  resetUserPassword: (userId: string, newPassword: string, reason: string) =>
+    apiFetch<{ ok: boolean }>(`/api/admin/users/${userId}/reset-password`, {
+      method: 'POST',
+      body: JSON.stringify({ newPassword, reason }),
+    }),
+
+  updateUserGoogleLink: (
+    userId: string,
+    payload: { googleEmail: string | null; googleApproved: boolean; reason: string }
+  ) =>
+    apiFetch<{ ok: boolean }>(`/api/admin/users/${userId}/google-link`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  manageIntakeMentor: (
+    intakeId: string,
+    payload: { mentorId: string; action: 'assign' | 'revoke'; reason: string }
+  ) =>
+    apiFetch<{ ok: boolean }>(`/api/admin/intakes/${intakeId}/mentors`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  manageIntakeManager: (intakeId: string, managerId: string, isActive: boolean) =>
+    apiFetch<{ok: boolean}>(`/api/admin/intakes/${intakeId}/managers`, {
+      method: 'POST', body: JSON.stringify({managerId, isActive}),
+    }),
+
+  transferMembership: (membershipId: string, payload: {expectedRevision: number; intakeId: string; internshipStartDate: string; trainingStartDate: string; roadmapStartDate: string; endDate?: string|null; reason: string}) =>
+    apiFetch<{membership:unknown}>(`/api/admin/memberships/${membershipId}/transfer`,{method:'POST',body:JSON.stringify(payload)}),
+
+  updateMembership: (
+    membershipId: string,
+    payload: {
+      expectedRevision: number;
+      status?: LifecycleStatus;
+      internshipStartDate?: string;
+      trainingStartDate?: string;
+      roadmapStartDate?: string;
+      endDate?: string | null;
+      privateNote?: string;
+      reason: string;
+    }
+  ) =>
+    apiFetch<{ membership: unknown }>(`/api/admin/memberships/${membershipId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  createProgramVersion: (payload: {
+    programId?: string;
+    versionCode: string;
+    title: string;
+    effectiveFrom: string;
+    status: 'Bản nháp' | 'Đang áp dụng' | 'Hiệu lực tương lai' | 'Đã lưu trữ';
+    note?: string;
+    config?: Record<string, unknown>;
+  }) =>
+    apiFetch<{ version: unknown }>('/api/admin/program-versions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateSystemSetting: (key: string, value: Record<string, unknown>) =>
+    apiFetch<{ setting: unknown }>(`/api/admin/settings/${encodeURIComponent(key)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ value }),
+    }),
+
+  // Intakes & Courses
+  createIntake: (payload: {
+    mentorId?: string|null;
+    code: string;
+    name: string;
+    programVersionId: string;
+    startDate: string;
+    endDate: string;
+    status: 'Sắp khai giảng' | 'Đang diễn ra' | 'Đã kết thúc';
+  }) =>
+    apiFetch<{ intake: unknown }>('/api/intakes', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateIntake: (id:string,payload:{code:string;name:string;programVersionId:string;startDate:string;endDate:string;status:string;mentorId?:string|null}) =>
+    apiFetch<{intake:unknown}>(`/api/intakes/${id}`,{method:'PATCH',body:JSON.stringify(payload)}),
+
+  createCourse: (payload: {
+    code: string;
+    name: string;
+    intakeId: string;
+    description?: string;
+    startDate: string;
+    endDate: string;
+    passScore: number;
+    completionCriteria?: {minMaterialPercent:number;minAttendancePercent:number;requireChecklistApproved:boolean};
+    status?: 'Nháp' | 'Đang mở' | 'Đã đóng' | 'Lưu trữ';
+    artworkVariant?: 'crimson-grid' | 'navy-arc' | 'prism-red' | 'slate-bars';
+  }) =>
+    apiFetch<{ course: unknown }>('/api/courses', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateCourse: (
+    courseId: string,
+    payload: {
+      code?: string;
+      name?: string;
+      description?: string;
+      startDate?: string;
+      endDate?: string;
+      passScore?: number;
+      completionCriteria?: {minMaterialPercent:number;minAttendancePercent:number;requireChecklistApproved:boolean};
+      status?: 'Nháp' | 'Đang mở' | 'Đã đóng' | 'Lưu trữ';
+    }
+  ) =>
+    apiFetch<{ course: unknown }>(`/api/courses/${courseId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  enrollBulk: (courseId: string, payload: { userIds?: string[]; importText?: string }) =>
+    apiFetch<{ ok: boolean; result: unknown }>(`/api/courses/${courseId}/enroll-bulk`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  toggleMaterial: (materialId: string) =>
+    apiFetch<{ completed: boolean }>(`/api/materials/${materialId}/toggle`, {
+      method: 'POST',
+    }),
+
+  createMaterial: (
+    courseId: string,
+    payload: {
+      title: string;
+      materialType: 'Tài liệu PDF' | 'Bài giảng video' | 'Quy trình nội bộ' | 'Hướng dẫn thực hành' | 'Liên kết';
+      summary: string;
+      durationLabel: string;
+      externalUrl?: string | null;
+      fileId?: string | null;
+    }
+  ) =>
+    apiFetch<{ material: unknown }>(`/api/courses/${courseId}/materials`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  createAssignment: (payload: {
+    courseId: string;
+    title: string;
+    description: string;
+    instructions?: string;
+    dueAt: string;
+    maxScore: number;
+    passThreshold: number;
+    weight: number;
+    isHiddenScore: boolean;
+  }) =>
+    apiFetch<{ assignment: unknown }>('/api/assignments', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  submitAssignment: (
+    assignmentId: string,
+    payload: { mode: 'draft' | 'submit'; text: string; attachments: Array<{ fileId?: string; name: string }> }
+  ) =>
+    apiFetch<{ submission: unknown }>(`/api/assignments/${assignmentId}/submit`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  gradeSubmission: (
+    submissionId: string,
+    payload: { score: number | null; feedback: string; requestResubmit: boolean }
+  ) =>
+    apiFetch<{ submission: unknown }>(`/api/submissions/${submissionId}/grade`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  createQuiz: (
+    courseId: string,
+    payload: {
+      title: string;
+      description: string;
+      dueAt: string;
+      durationMinutes: number;
+      maxAttempts: number;
+      maxScore: number;
+      passThreshold: number;
+      weight: number;
+      isHiddenScore: boolean;
+      allowReviewAnswers: boolean;
+      questions: Array<{
+        questionType: 'single_choice' | 'multi_choice' | 'essay';
+        prompt: string;
+        options: string[];
+        points: number;
+        correctIndices: number[];
+        rubricNote: string;
+      }>;
+    }
+  ) =>
+    apiFetch<{ quiz: unknown }>(`/api/courses/${courseId}/quizzes`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  startQuizAttempt: (quizId: string) =>
+    apiFetch<{ attempt: unknown; answers: unknown[] }>(`/api/quizzes/${quizId}/start`, {
+      method: 'POST',
+    }),
+
+  saveQuizAnswer: (
+    attemptId: string,
+    payload: { questionId: string; selectedIndices: number[]; essayText: string }
+  ) =>
+    apiFetch<{ answer: unknown }>(`/api/quiz-attempts/${attemptId}/answer`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  submitQuizAttempt: (attemptId: string) =>
+    apiFetch<{ attempt: unknown }>(`/api/quiz-attempts/${attemptId}/submit`, {
+      method: 'POST',
+    }),
+
+  gradeQuizEssay: (
+    attemptId: string,
+    payload: {
+      questionGrades: Array<{ answerId: string; awardedPoints: number; feedback: string }>;
+      overallFeedback: string;
+    }
+  ) =>
+    apiFetch<{ attempt: unknown }>(`/api/quiz-attempts/${attemptId}/grade-essay`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  gradeManualItem: (
+    itemId: string,
+    payload: { learnerId: string; score: number | null; feedback: string; reason: string }
+  ) =>
+    apiFetch<{ grade: unknown }>(`/api/grade-items/${itemId}/grade`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // Practice, KPI, Checklist, Mentoring, Sessions
+  createOrGetJournal: (payload: {
+    courseId: string;
+    periodCode: string;
+    periodLabel: string;
+    roadmapPhase: string;
+    sundayDate?: string;
+  }) =>
+    apiFetch<{ journal: unknown }>('/api/practice/journals', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  transitionJournal: (
+    journalId: string,
+    payload: {
+      expectedRevision: number;
+      nextStatus: 'Nháp' | 'Đã gửi' | 'Yêu cầu sửa' | 'Đã duyệt' | 'Mở lại';
+      reason: string;
+      workSummary?: string;
+      resultsSummary?: string;
+      blockersSummary?: string;
+      nextPlan?: string;
+      evidenceLinks?: string[];
+      kpiMetrics?: KpiMetricsInput;
+    }
+  ) =>
+    apiFetch<{ journal: unknown; kpiSummary: unknown }>(
+      `/api/practice/journals/${journalId}/transition`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  updateChecklistItem: (
+    itemId: string,
+    payload: {
+      status: 'Nháp' | 'Đã gửi' | 'Yêu cầu sửa' | 'Đã duyệt';
+      evidenceText?: string;
+      evidenceFileId?: string | null;
+      reviewNote?: string;
+    }
+  ) =>
+    apiFetch<{ item: unknown }>(`/api/practice/checklist/${itemId}/update`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  createMentoringMeeting: (payload: {
+    intakeId: string;
+    courseId?: string | null;
+    learnerId: string;
+    meetingAt: string;
+    title: string;
+    sharedSummary: string;
+    nextActions: string;
+    privateNote?: string;
+  }) =>
+    apiFetch<{ meeting: unknown }>('/api/practice/mentoring/meetings', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  createMentoringTask: (payload: {
+    intakeId: string;
+    courseId?: string | null;
+    learnerId: string;
+    title: string;
+    description: string;
+    dueAt?: string | null;
+  }) =>
+    apiFetch<{ task: unknown }>('/api/practice/mentoring/tasks', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateMentoringTask: (
+    taskId: string,
+    payload: {
+      status: 'Nháp' | 'Đã gửi' | 'Yêu cầu sửa' | 'Đã duyệt';
+      evidenceText?: string;
+      reviewNote?: string;
+    }
+  ) =>
+    apiFetch<{ task: unknown }>(`/api/practice/mentoring/tasks/${taskId}/update`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  recordSessionAttendance: (
+    sessionId: string,
+    payload: {
+      learnerId: string;
+      status: 'Chưa điểm danh' | 'Có mặt' | 'Đi muộn' | 'Vắng' | 'Có phép' | 'Học bù';
+      note?: string;
+    }
+  ) =>
+    apiFetch<{ attendance: unknown }>(`/api/practice/sessions/${sessionId}/attendance`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  submitMakeup: (payload: {
+    missedAttendanceId: string;
+    makeupSessionId?: string | null;
+    evidenceNote: string;
+  }) =>
+    apiFetch<{ makeup: unknown }>('/api/practice/makeup', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  reviewMakeup: (
+    makeupId: string,
+    payload: { status: 'Đã duyệt' | 'Yêu cầu sửa'; reason: string }
+  ) =>
+    apiFetch<{ makeup: unknown }>(`/api/practice/makeup/${makeupId}/review`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  createBaseline: (payload: {
+    membershipId: string;
+    courseId?: string | null;
+    learnerId: string;
+    dimension: string;
+    capturedDate: string;
+    source: string;
+    rawText: string;
+    unit?: string;
+    normalizationNote?: string;
+  }) =>
+    apiFetch<{ baseline: unknown }>('/api/practice/baselines', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // Reports, Notifications, Discussions, Support
+  getReportSummary: (intakeId?: string,filters:ReportFilters={}) =>
+    apiFetch<ReportSummary>(`/api/reports/summary${reportQuery(intakeId,filters)}`),
+
+  downloadReportCsv: async (intakeId?: string,filters:ReportFilters={}) => {
+    const res = await fetch(
+      `/api/reports/export.csv${reportQuery(intakeId,filters)}`,
+      { credentials: 'include' }
+    );
+    if (!res.ok) {
+      throw new ApiError(res.status, 'EXPORT_FAILED', 'Không thể tải báo cáo CSV.');
+    }
+    return res.text();
+  },
+
+  markNotificationRead: (id: string) =>
+    apiFetch<{ ok: boolean }>(`/api/reports/notifications/${id}/read`, { method: 'POST' }),
+
+  markAllNotificationsRead: () =>
+    apiFetch<{ ok: boolean }>('/api/reports/notifications/mark-all-read', { method: 'POST' }),
+
+  runReminders: () =>
+    apiFetch<{ ok: boolean; remindersCreated: number }>('/api/reports/run-reminders', {
+      method: 'POST',
+    }),
+
+  createDiscussion: (payload: { courseId: string; title: string; body: string }) =>
+    apiFetch<{ thread: unknown }>('/api/reports/discussions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  replyDiscussion: (threadId: string, body: string) =>
+    apiFetch<{ post: unknown }>(`/api/reports/discussions/${threadId}/reply`, {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    }),
+
+  createSupportTicket: (payload: { category: string; subject: string; message: string }) =>
+    apiFetch<{ ticket: unknown }>('/api/reports/support-tickets', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};

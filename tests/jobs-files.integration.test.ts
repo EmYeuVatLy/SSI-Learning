@@ -1,0 +1,35 @@
+import {test,before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {createFixture,api,row,rootDb} from './helpers/qa.ts';
+import {runScheduledMaintenance} from '../server/jobs/scheduledJobs.ts';
+import {resolveEnv} from '../server/env.ts';
+let f:Awaited<ReturnType<typeof createFixture>>;
+before(async()=>{f=await createFixture();});
+after(async()=>{if(f)await f.cleanup();});
+test('Workspace reads beyond the PostgREST 1000-row cap without losing checklist entries',async()=>{
+ const extra=Array.from({length:1005},(_,i)=>({membership_id:f.memberships[0].id,course_id:f.courseId,learner_id:f.learner.id,item_order:i+100,title:'QA pagination '+i,phase_label:'QA',due_week_label:'QA',status:'Nháp'}));
+ const inserted=await rootDb.from('checklist_items').insert(extra);assert.equal(inserted.error,null);
+ const workspace=await api(f.learner,'/workspace');const body=await workspace.json();assert.equal(workspace.status,200,JSON.stringify(body));assert.equal(body.checklistItems.filter((x:{learner_id:string})=>x.learner_id===f.learner.id).length,1025);
+});
+test('Notification sweep runs without a browser, is atomic, scoped and idempotent',async()=>{
+ const assignment=await row<{id:string}>(rootDb.from('assignments').insert({course_id:f.courseId,title:'QA nhắc hạn',due_at:new Date(Date.now()+3600000).toISOString()}).select('id').single());
+ assert.equal((await api(f.learner,'/reports/run-reminders','POST')).status,403);
+ const sent=await api(f.mentor,'/reports/run-reminders','POST');assert.equal(sent.status,200,JSON.stringify(await sent.json()));
+ const first=await row(rootDb.from('notifications').select('id,event_key').eq('recipient_id',f.learner.id).like('event_key',`due:assignment:${assignment.id}:%`));assert.equal(first.length,1);
+ await runScheduledMaintenance(resolveEnv());await runScheduledMaintenance(resolveEnv());
+ const second=await row(rootDb.from('notifications').select('id').eq('recipient_id',f.learner.id).eq('event_key',first[0].event_key));assert.equal(second.length,1);
+ const ledger=await row(rootDb.from('notification_delivery_ledger').select('id').eq('job_key',f.learner.id+':'+first[0].event_key));assert.equal(ledger.length,1);
+ await rootDb.from('notification_delivery_ledger').delete().like('job_key',`%${assignment.id}%`);
+});
+test('File intents enforce entity scopes and completion verifies actual uploaded bytes',async()=>{
+ const input={originalName:'qa.txt',mimeType:'text/plain',sizeBytes:3,entityType:'material',entityId:f.courseId,courseId:f.courseId};
+ assert.equal((await api(f.learner,'/files/upload-url','POST',input)).status,403);
+ assert.equal((await api(f.admin,'/files/upload-url','POST',{...input,entityId:randomUUID()})).status,403);
+ const intent=await api(f.admin,'/files/upload-url','POST',input);const body=await intent.json();assert.equal(intent.status,200,JSON.stringify(body));f.storagePaths.push(body.file.storage_path);
+ assert.equal((await api(f.admin,`/files/${body.file.id}/download-url`)).status,409);
+ assert.equal((await api(f.admin,`/files/${body.file.id}/complete`,'POST')).status,409);
+ assert((await fetch(body.signedUrl,{method:'PUT',headers:{'content-type':'text/plain'},body:'1234'})).ok);
+ assert.equal((await api(f.admin,`/files/${body.file.id}/complete`,'POST')).status,400);
+ const direct=await f.learner.db.from('file_objects').insert({bucket_name:'ssi-private-files',storage_path:f.learner.id+'/material/forged.txt',original_name:'forged',mime_type:'text/plain',size_bytes:1,entity_type:'material',entity_id:f.courseId,course_id:f.courseId,owner_id:f.learner.id});assert(direct.error);
+});

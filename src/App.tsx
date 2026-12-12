@@ -1,0 +1,633 @@
+import React, { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
+import type {
+  AdminNavKey,
+  BackendHealthStatus,
+  CourseTabKey,
+  LearnerNavKey,
+  LmsStoreState,
+  UserProfile,
+  WorkspaceSpace,
+} from './types/lms';
+import { ApiError, apiClient } from './services/apiClient';
+import { mapWorkspacePayload } from './services/workspaceMapper';
+import {
+  buildAdminPath,
+  buildLearnerPath,
+  navigateToUrl,
+  parsePathname,
+} from './utils/router';
+import { SsiLogoMark } from './components/common/BrandArtwork';
+import { Panel, SkeletonRows, ToastBanner } from './components/common/UiPrimitives';
+import { LoginPage } from './components/auth/LoginPage';
+import { ProfileSettingsView } from './components/common/ProfileSettingsView';
+import { AppShell } from './components/layout/AppShell';
+import { LearnerOverview } from './components/learner/LearnerOverview';
+import { LearnerCourses } from './components/learner/LearnerCourses';
+const CourseDetail = lazy(() => import('./components/learner/CourseDetail').then(m => ({default:m.CourseDetail})));
+import { LearnerAttendance } from './components/learner/LearnerAttendance';
+import { LearnerCalendar } from './components/learner/LearnerCalendar';
+const LearnerResults = lazy(() => import('./components/learner/LearnerResults').then(m => ({default:m.LearnerResults})));
+import { LearnerSupport } from './components/learner/LearnerSupport';
+const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard').then(m => ({default:m.AdminDashboard})));
+const AdminCourses = lazy(() => import('./components/admin/AdminCourses').then(m => ({default:m.AdminCourses})));
+const AdminPeople = lazy(() => import('./components/admin/AdminPeople').then(m => ({default:m.AdminPeople})));
+const AdminAttendance = lazy(() => import('./components/admin/AdminAttendance').then(m => ({default:m.AdminAttendance})));
+const AdminApprovals = lazy(() => import('./components/admin/AdminApprovals').then(m => ({default:m.AdminApprovals})));
+const AdminProgram = lazy(() => import('./components/admin/AdminProgram').then(m => ({default:m.AdminProgram})));
+const AdminReports = lazy(() => import('./components/admin/AdminReports').then(m => ({default:m.AdminReports})));
+const AdminSettings = lazy(() => import('./components/admin/AdminSettings').then(m => ({default:m.AdminSettings})));
+
+const LEARNER_BREADCRUMB_MAP: Record<LearnerNavKey, string> = {
+  overview: 'Tổng quan',
+  courses: 'Khóa học & thực tập',
+  attendance: 'Chấm công',
+  calendar: 'Lịch học',
+  results: 'Kết quả học tập',
+  support: 'Hỗ trợ',
+  profile: 'Hồ sơ & Mật khẩu',
+};
+
+const ADMIN_BREADCRUMB_MAP: Record<AdminNavKey, string> = {
+  dashboard: 'Tổng quan quản trị',
+  courses: 'Khóa học & đợt',
+  people: 'Nhân sự & ghi danh',
+  attendance: 'Bảng công & xác nhận',
+  approvals: 'Nhật ký/KPI chờ duyệt',
+  program: 'Chương trình',
+  reports: 'Báo cáo',
+  settings: 'Cấu hình & Audit',
+  profile: 'Hồ sơ & Mật khẩu',
+};
+
+function sanitizeAdminNavForRole(nav: AdminNavKey, role: UserProfile['role']): AdminNavKey {
+  if (role === 'manager') {
+    if (nav === 'dashboard' || nav === 'reports' || nav === 'profile') return nav;
+    return 'dashboard';
+  }
+  if (role === 'mentor') {
+    if (nav === 'program' || nav === 'settings') return 'dashboard';
+    return nav;
+  }
+  return nav;
+}
+
+export default function App() {
+  const [health, setHealth] = useState<BackendHealthStatus | null>(null);
+  const [actor, setActor] = useState<UserProfile | null>(null);
+  const [state, setState] = useState<LmsStoreState | null>(null);
+  const [bootLoading, setBootLoading] = useState(true);
+  const [bootError, setBootError] = useState<string | null>(null);
+
+  const [learnerNav, setLearnerNav] = useState<LearnerNavKey>('overview');
+  const [adminNav, setAdminNav] = useState<AdminNavKey>('dashboard');
+  const [activeCourseId, setActiveCourseId] = useState<string | null>(null);
+  const [activeCourseTab, setActiveCourseTab] = useState<CourseTabKey>('overview');
+  const [activeCourseItemId, setActiveCourseItemId] = useState<string | undefined>(undefined);
+
+  const [toast, setToast] = useState<{
+    type: 'success' | 'error' | 'info';
+    message: string;
+  } | null>(null);
+
+  const showToast = useCallback(
+    (type: 'success' | 'error' | 'info', message: string) => {
+      setToast({ type, message });
+      window.setTimeout(() => {
+        setToast((prev) => (prev?.message === message ? null : prev));
+      }, 4500);
+    },
+    []
+  );
+
+  const syncRouteFromLocation = useCallback((currentActor: UserProfile | null) => {
+    if (typeof window === 'undefined' || !currentActor) return;
+    const parsed = parsePathname(window.location.pathname, currentActor.role);
+
+    if (currentActor.mustChangePassword) {
+      setLearnerNav('profile');
+      setAdminNav('profile');
+      setActiveCourseId(null);
+      if (window.location.pathname !== '/doi-mat-khau') {
+        navigateToUrl('/doi-mat-khau', true);
+      }
+      return;
+    }
+
+    if (currentActor.role === 'learner') {
+      if (parsed.space !== 'learner') {
+        const defaultPath = buildLearnerPath('overview');
+        setLearnerNav('overview');
+        setActiveCourseId(null);
+        navigateToUrl(defaultPath, true);
+        return;
+      }
+      setLearnerNav(parsed.learnerNav);
+      setActiveCourseId(parsed.learnerNav === 'courses' ? parsed.courseId : null);
+      if (window.location.pathname === '/' || window.location.pathname === '/login') {
+        navigateToUrl(buildLearnerPath('overview'), true);
+      }
+      return;
+    }
+
+    // Admin / Mentor / Manager
+    if (parsed.space === 'learner' && parsed.courseId && currentActor.role !== 'manager') {
+      setAdminNav('courses');
+      setActiveCourseId(parsed.courseId);
+      return;
+    }
+
+    if (parsed.space !== 'admin') {
+      const defaultPath = buildAdminPath('dashboard');
+      setAdminNav('dashboard');
+      setActiveCourseId(null);
+      navigateToUrl(defaultPath, true);
+      return;
+    }
+
+    const safeNav = sanitizeAdminNavForRole(parsed.adminNav, currentActor.role);
+    setAdminNav(safeNav);
+    if (safeNav !== 'courses') {
+      setActiveCourseId(null);
+    }
+    if (safeNav !== parsed.adminNav || window.location.pathname === '/' || window.location.pathname === '/login') {
+      navigateToUrl(buildAdminPath(safeNav), true);
+    }
+  }, []);
+
+  const loadWorkspace = useCallback(async () => {
+    setBootError(null);
+    try {
+      const h = await apiClient.getHealth();
+      setHealth(h);
+
+      if (!h.configured) {
+        setActor(null);
+        setState(null);
+        return;
+      }
+
+      const raw = await apiClient.getWorkspace();
+      const mapped = mapWorkspacePayload(raw);
+      setActor(mapped.actor);
+      setState(mapped.state);
+      syncRouteFromLocation(mapped.actor);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setActor(null);
+        setState(null);
+        if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+          navigateToUrl('/login', true);
+        }
+        return;
+      }
+      setBootError(
+        err instanceof ApiError
+          ? err.message
+          : 'Không thể kết nối máy chủ SSI Training. Vui lòng thử lại.'
+      );
+    } finally {
+      setBootLoading(false);
+    }
+  }, [syncRouteFromLocation]);
+
+  useEffect(() => {
+    void loadWorkspace();
+  }, [loadWorkspace]);
+
+  // Refresh notifications and cross-account changes on navigation and every 15s.
+  // Preserve open forms; the server still checks revisions before every write.
+  useEffect(() => {
+    if (!actor?.id) return;
+    let stopped=false, busy=false;
+    const refresh = async () => {
+      if (busy || document.visibilityState !== 'visible' || document.querySelector('[role="dialog"]')) return;
+      busy=true;
+      try {
+        const mapped=mapWorkspacePayload(await apiClient.getWorkspace());
+        if(!stopped){setState(mapped.state);setActor(mapped.actor);}
+      } catch(error) {
+        if(!stopped && error instanceof ApiError && error.status===401){setActor(null);setState(null);navigateToUrl('/login',true);}
+      } finally {busy=false;}
+    };
+    void refresh();
+    const interval=setInterval(()=>void refresh(),15000);
+    const focus=()=>void refresh();window.addEventListener('focus',focus);
+    return ()=>{stopped=true;clearInterval(interval);window.removeEventListener('focus',focus);};
+  }, [actor?.id, learnerNav, adminNav]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      syncRouteFromLocation(actor);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [actor, syncRouteFromLocation]);
+
+  const runMutation = useCallback(
+    async (fn: () => Promise<unknown>, successMessage?: string): Promise<boolean> => {
+      try {
+        await fn();
+        const raw = await apiClient.getWorkspace();
+        const mapped = mapWorkspacePayload(raw);
+        setActor(mapped.actor);
+        setState(mapped.state);
+        if (successMessage) {
+          showToast('success', successMessage);
+        }
+        return true;
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          setActor(null);
+          setState(null);
+          navigateToUrl('/login', true);
+          showToast('error', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+          return false;
+        }
+        const msg =
+          err instanceof ApiError
+            ? err.message
+            : 'Thao tác thất bại. Vui lòng kiểm tra kết nối và thử lại.';
+        showToast('error', msg);
+        return false;
+      }
+    },
+    [showToast]
+  );
+
+  const space: WorkspaceSpace = actor?.role === 'learner' ? 'learner' : 'admin';
+
+  const activeCourse = useMemo(
+    () => (state && activeCourseId ? state.courses.find((c) => c.id === activeCourseId) || null : null),
+    [state, activeCourseId]
+  );
+
+  const handleSelectLearnerNav = useCallback(
+    (nav: LearnerNavKey) => {
+      if (actor?.mustChangePassword && nav !== 'profile') {
+        showToast('info', 'Vui lòng hoàn tất đổi mật khẩu bắt buộc trước khi truy cập mục khác.');
+        return;
+      }
+      setLearnerNav(nav);
+      if (nav !== 'courses') {
+        setActiveCourseId(null);
+        setActiveCourseItemId(undefined);
+      }
+      navigateToUrl(buildLearnerPath(nav, nav === 'courses' ? null : undefined));
+    },
+    [actor?.mustChangePassword, showToast]
+  );
+
+  const handleSelectAdminNav = useCallback(
+    (nav: AdminNavKey) => {
+      if (!actor) return;
+      if (actor.mustChangePassword && nav !== 'profile') {
+        showToast('info', 'Vui lòng hoàn tất đổi mật khẩu bắt buộc trước khi truy cập mục khác.');
+        return;
+      }
+      const safeNav = sanitizeAdminNavForRole(nav, actor.role);
+      setAdminNav(safeNav);
+      if (safeNav !== 'courses') {
+        setActiveCourseId(null);
+        setActiveCourseItemId(undefined);
+      }
+      navigateToUrl(buildAdminPath(safeNav));
+    },
+    [actor, showToast]
+  );
+
+  const handleOpenCourse = useCallback(
+    (courseId: string, tab: CourseTabKey = 'overview', itemId?: string) => {
+      if (!actor) return;
+      if (actor.mustChangePassword) {
+        showToast('info', 'Vui lòng đổi mật khẩu trước khi mở khóa học.');
+        return;
+      }
+      setActiveCourseId(courseId);
+      setActiveCourseTab(tab);
+      setActiveCourseItemId(itemId);
+      if (actor.role === 'learner') {
+        setLearnerNav('courses');
+        navigateToUrl(buildLearnerPath('courses', courseId));
+      } else if (actor.role !== 'manager') {
+        setAdminNav('courses');
+        navigateToUrl(buildAdminPath('courses'));
+      }
+    },
+    [actor, showToast]
+  );
+
+  const handleOpenProfile = useCallback(() => {
+    if (!actor) return;
+    if (actor.role === 'learner') {
+      handleSelectLearnerNav('profile');
+    } else {
+      handleSelectAdminNav('profile');
+    }
+  }, [actor, handleSelectLearnerNav, handleSelectAdminNav]);
+
+  const handleLogout = useCallback(async () => {
+    try {
+      await apiClient.logout();
+    } catch {
+      // Clear client state even if session already expired
+    }
+    setActor(null);
+    setState(null);
+    setActiveCourseId(null);
+    navigateToUrl('/login', true);
+    showToast('info', 'Đã đăng xuất khỏi hệ thống SSI Training.');
+  }, [showToast]);
+
+  const handleMarkNotificationRead = useCallback(
+    (id: string) => {
+      void runMutation(() => apiClient.markNotificationRead(id));
+    },
+    [runMutation]
+  );
+
+  const handleMarkAllRead = useCallback(() => {
+    void runMutation(() => apiClient.markAllNotificationsRead(), 'Đã đánh dấu tất cả thông báo là đã đọc.');
+  }, [runMutation]);
+
+  const breadcrumbs = useMemo(() => {
+    const root = space === 'learner' ? 'SSI Training · Người học' : 'SSI Training · Quản trị';
+    if (space === 'learner') {
+      if (learnerNav === 'courses' && activeCourse) {
+        return [root, 'Khóa học & thực tập', activeCourse.code];
+      }
+      return [root, LEARNER_BREADCRUMB_MAP[learnerNav]];
+    }
+    if (adminNav === 'courses' && activeCourse) {
+      return [root, 'Khóa học & đợt', activeCourse.code];
+    }
+    return [root, ADMIN_BREADCRUMB_MAP[adminNav]];
+  }, [space, learnerNav, adminNav, activeCourse]);
+
+  if (bootLoading) {
+    return (
+      <div className="min-h-screen bg-[#F5F6FA] flex items-center justify-center p-6">
+        <Panel className="w-full max-w-md p-6 space-y-4">
+          <div className="flex items-center gap-3">
+            <SsiLogoMark className="w-9 h-9 shrink-0" />
+            <div>
+              <div className="text-base font-bold text-[#24334B]">SSI Training</div>
+              <div className="text-xs text-[#5B6B84]">Đang xác thực phiên làm việc...</div>
+            </div>
+          </div>
+          <SkeletonRows rows={3} />
+        </Panel>
+      </div>
+    );
+  }
+
+  if (bootError) {
+    return (
+      <div className="min-h-screen bg-[#F5F6FA] flex items-center justify-center p-6 text-[#24334B]">
+        <Panel className="w-full max-w-md p-7 space-y-4">
+          <div className="flex items-center gap-3">
+            <AlertCircle className="w-6 h-6 text-[#D7193F] shrink-0" />
+            <div>
+              <h1 className="text-base font-bold text-[#24334B]">Không thể tải không gian làm việc</h1>
+              <p className="text-xs text-[#5B6B84] mt-0.5">{bootError}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setBootLoading(true);
+              void loadWorkspace();
+            }}
+            className="w-full py-2.5 px-4 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] inline-flex items-center justify-center gap-2"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Thử kết nối lại
+          </button>
+        </Panel>
+        <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+      </div>
+    );
+  }
+
+  if (!actor || !state) {
+    return (
+      <>
+        <LoginPage
+          health={health}
+          onLoggedIn={async () => {
+            setBootLoading(true);
+            await loadWorkspace();
+          }}
+        />
+        <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <AppShell
+        state={state}
+        actor={actor}
+        space={space}
+        learnerNav={learnerNav}
+        adminNav={adminNav}
+        breadcrumbs={breadcrumbs}
+        onSelectLearnerNav={handleSelectLearnerNav}
+        onSelectAdminNav={handleSelectAdminNav}
+        onOpenCourse={(courseId) => handleOpenCourse(courseId)}
+        onMarkNotificationRead={handleMarkNotificationRead}
+        onMarkAllRead={handleMarkAllRead}
+        onOpenProfile={handleOpenProfile}
+        onLogout={() => void handleLogout()}
+      >
+        <Suspense fallback={<SkeletonRows rows={4} />} >
+        {actor.mustChangePassword ? (
+          <ProfileSettingsView actor={actor} onPasswordChanged={loadWorkspace} />
+        ) : space === 'learner' ? (
+          <>
+            {learnerNav === 'overview' && (
+              <LearnerOverview
+                state={state}
+                actor={actor}
+                onOpenCourse={handleOpenCourse}
+                onNavigate={handleSelectLearnerNav}
+              />
+            )}
+            {learnerNav === 'courses' && !activeCourse && (
+              <LearnerCourses
+                state={state}
+                actor={actor}
+                onOpenCourse={handleOpenCourse}
+              />
+            )}
+            {learnerNav === 'courses' && activeCourse && (
+              <CourseDetail
+                state={state}
+                actor={actor}
+                course={activeCourse}
+                initialTab={activeCourseTab}
+                initialItemId={activeCourseItemId}
+                onBack={() => {
+                  setActiveCourseId(null);
+                  setActiveCourseItemId(undefined);
+                  navigateToUrl(buildLearnerPath('courses'));
+                }}
+                onRunMutation={runMutation}
+              />
+            )}
+            {learnerNav === 'attendance' && (
+              <LearnerAttendance
+                state={state}
+                actor={actor}
+                onClockIn={async () => {
+                  await runMutation(
+                    () => apiClient.clockIn(),
+                    'Đã ghi nhận Bắt đầu ca (Trạng thái: Chờ duyệt).'
+                  );
+                }}
+                onClockOut={async () => {
+                  await runMutation(
+                    () => apiClient.clockOut(),
+                    'Đã ghi nhận Kết thúc ca (Trạng thái: Chờ duyệt).'
+                  );
+                }}
+                onRequestAdjustment={async (recordId, payload) => {
+                  await runMutation(
+                    () => apiClient.requestCorrection(recordId, payload),
+                    'Đã gửi đề nghị điều chỉnh chấm công tới Quản trị.'
+                  );
+                }}
+              />
+            )}
+            {learnerNav === 'calendar' && (
+              <LearnerCalendar
+                state={state}
+                actor={actor}
+                onOpenCourse={handleOpenCourse}
+              />
+            )}
+            {learnerNav === 'results' && (
+              <LearnerResults
+                state={state}
+                actor={actor}
+                onOpenCourse={(courseId) => handleOpenCourse(courseId)}
+              />
+            )}
+            {learnerNav === 'support' && (
+              <LearnerSupport
+                state={state}
+                actor={actor}
+                onCreateTicket={async (category, subject, message) => {
+                  await runMutation(
+                    () => apiClient.createSupportTicket({ category, subject, message }),
+                    'Đã gửi yêu cầu hỗ trợ tới Quản trị đào tạo.'
+                  );
+                }}
+              />
+            )}
+            {learnerNav === 'profile' && (
+              <ProfileSettingsView actor={actor} onPasswordChanged={loadWorkspace} />
+            )}
+          </>
+        ) : (
+          <>
+            {adminNav === 'dashboard' && (
+              <AdminDashboard
+                state={state}
+                actor={actor}
+                onNavigate={handleSelectAdminNav}
+              />
+            )}
+            {adminNav === 'courses' && activeCourse && actor.role !== 'manager' && (
+              <CourseDetail
+                state={state}
+                actor={actor}
+                course={activeCourse}
+                initialTab={activeCourseTab}
+                initialItemId={activeCourseItemId}
+                onBack={() => {
+                  setActiveCourseId(null);
+                  setActiveCourseItemId(undefined);
+                }}
+                onRunMutation={runMutation}
+              />
+            )}
+            {adminNav === 'courses' && !activeCourse && (
+              <AdminCourses
+                state={state}
+                actor={actor}
+                onOpenCourse={(courseId) => handleOpenCourse(courseId)}
+                onRunMutation={runMutation}
+              />
+            )}
+            {adminNav === 'people' && (
+              <AdminPeople
+                state={state}
+                actor={actor}
+                onRunMutation={runMutation}
+              />
+            )}
+            {adminNav === 'attendance' && (
+              <AdminAttendance
+                state={state}
+                actor={actor}
+                onRunMutation={runMutation}
+              />
+            )}
+            {adminNav === 'approvals' && (
+              <AdminApprovals
+                state={state}
+                actor={actor}
+                onRunMutation={runMutation}
+              />
+            )}
+            {adminNav === 'program' && (
+              <AdminProgram
+                state={state}
+                actor={actor}
+                onRunMutation={runMutation}
+              />
+            )}
+            {adminNav === 'reports' && (
+              <AdminReports
+                state={state}
+                actor={actor}
+                onShowToast={showToast}
+              />
+            )}
+            {adminNav === 'settings' && (
+              <AdminSettings
+                state={state}
+                health={health}
+                onUpdateSetting={async (key, value) => {
+                  return runMutation(
+                    () => apiClient.updateSystemSetting(key, value),
+                    'Đã lưu cấu hình hệ thống.'
+                  );
+                }}
+                onManagerScopeChange={(intakeId, managerId, isActive) => runMutation(() => apiClient.manageIntakeManager(intakeId, managerId, isActive), isActive ? 'Đã cấp quyền báo cáo.' : 'Đã thu hồi quyền báo cáo.')}
+                onRunReminders={async () => {
+                  await runMutation(async () => {
+                    const res = await apiClient.runReminders();
+                    showToast(
+                      'success',
+                      `Đã kiểm tra và gửi ${res.remindersCreated} nhắc hạn mới.`
+                    );
+                    return res;
+                  });
+                }}
+              />
+            )}
+            {adminNav === 'profile' && (
+              <ProfileSettingsView actor={actor} onPasswordChanged={loadWorkspace} />
+            )}
+          </>
+        )}
+        </Suspense>
+      </AppShell>
+
+      <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+    </>
+  );
+}
