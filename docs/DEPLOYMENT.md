@@ -6,7 +6,7 @@
 
 Vercel CLI và Supabase CLI tại máy đã xác thực. Bốn biến server Production nằm trong Vercel Environment Variables; `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET` được đánh dấu Secret. Hai mật khẩu bootstrap ngẫu nhiên lưu trong `.cache/ssi-training-bootstrap.txt` tại máy, ngoài Git; đổi mật khẩu ngay khi đăng nhập lần đầu. Không gửi password, service role key, access token hoặc OAuth secret vào khung chat.
 
-Vercel chưa được cấp quyền GitHub App đối với repo `EmYeuVatLy/SSI-Learning`; bản Production hiện được deploy trực tiếp từ checkout sạch của nhánh `fullstack/ssi-training`. Các lần push tiếp theo chưa tự deploy cho đến khi kết nối GitHub hoàn tất. Không nâng cấp gói hoặc thêm phương thức thanh toán.
+Vercel đã kết nối GitHub repo `EmYeuVatLy/SSI-Learning`, Production Branch `fullstack/ssi-training`. Bản Production đầu tiên được deploy trực tiếp từ checkout sạch của nhánh này; cần kiểm tra một push mới để xác nhận webhook tự deploy. Không nâng cấp gói hoặc thêm phương thức thanh toán.
 
 ## 2. Phương án không mua tên miền trong giai đoạn thử
 
