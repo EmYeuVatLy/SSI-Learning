@@ -1,20 +1,83 @@
-import { BookOpen } from 'lucide-react';
 import React, { useState } from 'react';
 import { Course } from '../../types/lms';
 
 export const SsiLogoMark: React.FC<{ className?: string }> = ({ className = 'w-8 h-8' }) => (
   <svg viewBox="0 0 64 64" role="img" aria-label="SSI" className={className}>
     <rect width="64" height="64" rx="15" fill="#D7193F" />
-    <text x="32" y="41" textAnchor="middle" fill="white" fontFamily="Arial, sans-serif" fontSize="29" fontWeight="900" letterSpacing="-1.5">SSI</text>
+    <text x="32" y="41" textAnchor="middle" fill="white" fontFamily="'Be Vietnam Pro', sans-serif" fontSize="29" fontWeight="900" letterSpacing="-1.5">SSI</text>
   </svg>
 );
 
-export const CourseArtworkBanner: React.FC<{variant:Course['artworkVariant'];code:string}> = ({code}) => (
-  <div className="h-28 px-5 flex items-center justify-between bg-[#F3F5F8] border-b border-[#E3E7ED] select-none">
-    <div><div className="text-[10px] uppercase tracking-[.15em] font-semibold text-[#777F8E] mb-2">SSI Training</div><span className="text-sm font-semibold text-[#A5112D]">{code}</span></div>
-    <div className="w-14 h-14 grid place-items-center rounded-xl bg-white text-[#D7193F] border border-[#E3E7ED]"><BookOpen className="w-7 h-7" strokeWidth={1.5}/></div>
-  </div>
-);
+export const CourseArtworkBanner: React.FC<{
+  variant: Course['artworkVariant'];
+  code: string;
+}> = ({ variant, code }) => {
+  if (variant === 'crimson-grid') {
+    return (
+      <div className="relative h-28 w-full overflow-hidden rounded-t-xl bg-[#D7193F] text-white select-none">
+        <svg className="absolute inset-0 w-full h-full opacity-25" viewBox="0 0 320 112" preserveAspectRatio="none">
+          <defs>
+            <pattern id="grid-red" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="white" strokeWidth="0.8" />
+            </pattern>
+          </defs>
+          <rect width="320" height="112" fill="url(#grid-red)" />
+          <circle cx="268" cy="24" r="46" fill="white" fillOpacity="0.16" />
+          <circle cx="290" cy="84" r="28" fill="#24334B" fillOpacity="0.24" />
+        </svg>
+        <div className="relative z-10 h-full flex flex-col justify-between p-4">
+          <span className="font-mono-num text-[11px] font-medium tracking-wider text-white/85">{code}</span>
+          <div className="w-10 h-0.5 bg-white/70 rounded" />
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === 'navy-arc') {
+    return (
+      <div className="relative h-28 w-full overflow-hidden rounded-t-xl bg-[#24334B] text-white select-none">
+        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 320 112" preserveAspectRatio="none">
+          <path d="M180 112 C210 40, 270 20, 320 12 L320 112 Z" fill="#D7193F" fillOpacity="0.85" />
+          <path d="M225 112 C248 64, 285 45, 320 40 L320 112 Z" fill="#FFFFFF" fillOpacity="0.12" />
+        </svg>
+        <div className="relative z-10 h-full flex flex-col justify-between p-4">
+          <span className="font-mono-num text-[11px] font-medium tracking-wider text-white/80">{code}</span>
+          <div className="w-10 h-0.5 bg-[#D7193F] rounded" />
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === 'prism-red') {
+    return (
+      <div className="relative h-28 w-full overflow-hidden rounded-t-xl bg-[#A91231] text-white select-none">
+        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 320 112" preserveAspectRatio="none">
+          <polygon points="0,112 140,112 85,0 0,0" fill="#D7193F" />
+          <polygon points="210,112 320,112 320,10 250,45" fill="#24334B" fillOpacity="0.35" />
+        </svg>
+        <div className="relative z-10 h-full flex flex-col justify-between p-4">
+          <span className="font-mono-num text-[11px] font-medium tracking-wider text-white/85">{code}</span>
+          <div className="w-10 h-0.5 bg-white/75 rounded" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative h-28 w-full overflow-hidden rounded-t-xl bg-[#344663] text-white select-none">
+      <svg className="absolute inset-0 w-full h-full" viewBox="0 0 320 112" preserveAspectRatio="none">
+        <rect x="216" y="48" width="16" height="64" rx="3" fill="#D7193F" />
+        <rect x="240" y="28" width="16" height="84" rx="3" fill="#FFFFFF" fillOpacity="0.22" />
+        <rect x="264" y="14" width="16" height="98" rx="3" fill="#FFFFFF" fillOpacity="0.34" />
+        <rect x="288" y="38" width="16" height="74" rx="3" fill="#FFFFFF" fillOpacity="0.16" />
+      </svg>
+      <div className="relative z-10 h-full flex flex-col justify-between p-4">
+        <span className="font-mono-num text-[11px] font-medium tracking-wider text-white/80">{code}</span>
+        <div className="w-10 h-0.5 bg-[#D7193F] rounded" />
+      </div>
+    </div>
+  );
+};
 
 export interface StatusChartBucket {
   key: string;

@@ -1,5 +1,13 @@
 # Mốc giao diện SSI Training
 
+## Bản hiện tại: giao diện cũ và Be Vietnam Pro
+
+Ngày 13/12/2026, theo yêu cầu người dùng, khôi phục toàn bộ bố cục giao diện trước đợt tham khảo LMS UEL từ `31efe40`. Áp dụng Be Vietnam Pro cho toàn website, gồm đăng nhập, admin, học viên, biểu mẫu, bảng số và chữ trong logo. Font được đóng gói từ `@fontsource/be-vietnam-pro`, có dấu tiếng Việt và tải từ cùng website bằng `font-display: swap`.
+
+Giữ các tối ưu tải trang và API Singapore của `44230c8`; chỉ hoàn tác phần giao diện. Không thay đổi dữ liệu học tập.
+
+Typecheck và build thành công. Kiểm tra bằng trình duyệt xác nhận Be Vietnam Pro đã tải và được áp dụng cho các phần tử hiển thị trên trang đăng nhập, học viên, khóa học và admin. 18 kịch bản E2E đã qua (17 kịch bản trong lượt đầy đủ, kịch bản còn lại chạy lại thành công sau khi cập nhật kỳ vọng font từ Arial sang Be Vietnam Pro).
+
 ## Trước đợt tham khảo LMS UEL
 
 - Nhánh: `fullstack/ssi-training`

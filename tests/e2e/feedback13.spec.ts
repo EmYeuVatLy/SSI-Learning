@@ -37,7 +37,7 @@ test("sidebar collapses, submission validates both fields and pending status is 
   await login(page, f.learner);
   expect(
     await page.locator("html").evaluate((e) => getComputedStyle(e).fontFamily),
-  ).toContain("Arial");
+  ).toContain("Be Vietnam Pro");
   await page
     .getByRole("button", { name: "Thu gọn thanh bên", exact: true })
     .click();

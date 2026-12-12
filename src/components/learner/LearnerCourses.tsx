@@ -99,7 +99,7 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
           }}
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <div className="grid grid-cols-3 gap-5">
           {filtered.map((course) => {
             const pct = computeCourseProgress(course, actor.id);
             return (

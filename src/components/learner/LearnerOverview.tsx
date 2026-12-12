@@ -66,10 +66,10 @@ export const LearnerOverview: React.FC<LearnerOverviewProps> = ({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-[#5B6B84]">
-            Chào {actor.name} · {actor.cohortName || 'Chưa gán đợt'} · Hôm nay {vnNow.weekday}, {formatVnDate(serverToday)} (Giờ VN)
+            {actor.cohortName || 'Chưa gán đợt'} · Hôm nay {vnNow.weekday}, {formatVnDate(serverToday)} (Giờ VN)
           </p>
           <h1 className="text-[28px] font-bold tracking-tight text-[#24334B] mt-1">
-            Trang học tập của bạn
+            Xin chào, {actor.name}
           </h1>
         </div>
 

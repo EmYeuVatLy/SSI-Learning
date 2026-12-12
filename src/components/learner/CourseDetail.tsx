@@ -498,7 +498,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   return (
     <div className="space-y-6">
       {/* Back + Course Header */}
-      <Panel className="p-6 course-header">
+      <Panel className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2 max-w-3xl">
             <button
@@ -517,11 +517,11 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
               <span>·</span>
               <span>Mentor: {course.mentorName}</span>
             </div>
-            <h1 className="text-[30px] font-semibold tracking-tight text-[#24334B]">{course.name}</h1>
+            <h1 className="text-[26px] font-bold tracking-tight text-[#24334B]">{course.name}</h1>
             <p className="text-sm text-[#5B6B84] leading-relaxed">{course.description}</p>
           </div>
 
-          <div className="w-60 shrink-0 p-4 border-l-2 border-[#D7193F] bg-[#FAFBFC]">
+          <div className="w-60 shrink-0 p-4 rounded-xl bg-[#F5F6FA] border border-[#E4E8F0]">
             <div className="flex items-center justify-between text-xs mb-1.5">
               <span className="text-[#5B6B84] font-medium">Tiến độ hoàn thành</span>
               <span className="font-mono-num font-bold text-[#24334B]">{progress}%</span>
@@ -566,16 +566,19 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
 
       {/* TAB 1: Tổng quan */}
       {activeTab === 'overview' && (
-        <div className="space-y-4 course-index">
+        <div className="grid grid-cols-2 gap-5">
           {MOODLE_GROUPS.map((grp) => {
             const mats = grp.key === 'hoc_lieu' ? course.materials : [];
             const asgs = grp.key === 'bai_tap' ? course.assignments : [];
             const qzs = grp.key === 'bai_tap' ? course.quizzes : [];
 
             return (
-              <details key={grp.key} className="course-section bg-white border border-[#DEE3EA] rounded-xl" open={grp.key==='hoc_lieu'||grp.key==='bai_tap'}>
-                <summary className="p-5"><div><h2 className="text-[18px] font-semibold text-[#24334B]">{grp.title}</h2><p className="text-sm text-[#6B7280] mt-1">{grp.subtitle}</p></div><span className="ml-auto text-xs text-[#6B7280]">{mats.length+asgs.length+qzs.length+(grp.key==='kem_cap'?courseTasks.length:grp.key==='thuc_hanh'?courseJournals.length+courseChecklist.length:0)} hoạt động</span></summary>
-                  <div className="p-5 space-y-2">
+              <Panel key={grp.key} className="p-5 flex flex-col justify-between">
+                <div>
+                  <h2 className="text-base font-semibold text-[#24334B]">{grp.title}</h2>
+                  <p className="text-xs text-[#5B6B84] mt-0.5 mb-4">{grp.subtitle}</p>
+
+                  <div className="space-y-2">
                     {mats.map((m) => {
                       const done = m.completedByLearnerIds.includes(actor.id);
                       return (
@@ -682,7 +685,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                         </button>
                       ))}
                   </div>
-              </details>
+                </div>
+              </Panel>
             );
           })}
         </div>
