@@ -187,7 +187,7 @@ adminRoutes.post('/users/:id/reset-password', async (c) => {
   const actor = c.get('user');
   const targetId = c.req.param('id')!;
   const body = await c.req.json().catch(() => null);
-  const parsed = z.object({ newPassword: z.string().min(8).max(200), reason: z.string().trim().min(2) }).safeParse(body);
+  const parsed = z.object({ newPassword: z.string().min(8).max(200), reason: z.string().trim().min(2), requirePasswordChange: z.boolean().default(true) }).safeParse(body);
   if (!parsed.success) {
     return c.json({ error: 'VALIDATION_ERROR', message: 'Mật khẩu mới cần tối thiểu 8 ký tự và có lý do.' }, 400);
   }
@@ -197,7 +197,8 @@ adminRoutes.post('/users/:id/reset-password', async (c) => {
   if (error) {
     return c.json({ error: 'RESET_FAILED', message: error.message }, 400);
   }
-  await admin.from('profiles').update({ must_change_password: true }).eq('id', targetId);
+  const profileUpdate = await admin.from('profiles').update({ must_change_password: parsed.data.requirePasswordChange }).eq('id', targetId);
+  if(profileUpdate.error)return c.json({error:'RESET_POLICY_FAILED',message:'Đã đặt lại mật khẩu nhưng chưa lưu được yêu cầu đổi mật khẩu; vui lòng thử lại.'},503);
   const revoked=await admin.rpc('rpc_revoke_user_sessions',{p_user_id:targetId});
   if(revoked.error)return c.json({error:'REVOKE_FAILED',message:'Đã đặt lại mật khẩu nhưng chưa thu hồi được phiên cũ; vui lòng thử lại.'},503);
 
@@ -206,6 +207,7 @@ adminRoutes.post('/users/:id/reset-password', async (c) => {
     action: 'ADMIN_RESET_PASSWORD',
     entityType: 'profile',
     entityId: targetId,
+    afterData: { must_change_password: parsed.data.requirePasswordChange },
     reason: parsed.data.reason,
   });
 

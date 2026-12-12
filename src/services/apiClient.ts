@@ -275,10 +275,10 @@ export const apiClient = {
   restoreUser: (userId:string,reason:string) => apiFetch<{ok:boolean}>(`/api/admin/users/${userId}/restore`,{method:'POST',body:JSON.stringify({reason})}),
   removeLearnerFromCourse: (courseId:string,learnerId:string,reason:string) => apiFetch<{ok:boolean}>(`/api/courses/${courseId}/remove-learner`,{method:'POST',body:JSON.stringify({learnerId,reason})}),
 
-  resetUserPassword: (userId: string, newPassword: string, reason: string) =>
+  resetUserPassword: (userId: string, newPassword: string, reason: string, requirePasswordChange = true) =>
     apiFetch<{ ok: boolean }>(`/api/admin/users/${userId}/reset-password`, {
       method: 'POST',
-      body: JSON.stringify({ newPassword, reason }),
+      body: JSON.stringify({ newPassword, reason, requirePasswordChange }),
     }),
 
   updateUserGoogleLink: (

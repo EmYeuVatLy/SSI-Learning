@@ -2,18 +2,7 @@ import React, { useState } from 'react';
 import { Course } from '../../types/lms';
 
 export const SsiLogoMark: React.FC<{ className?: string }> = ({ className = 'w-8 h-8' }) => (
-  <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
-    <rect width="36" height="36" rx="9" fill="#D7193F" />
-    <path
-      d="M10.5 23.5L16.5 12.5H20.5L14.5 23.5H10.5Z"
-      fill="#FFFFFF"
-    />
-    <path
-      d="M17.5 23.5L22 15.2H25.8L21.3 23.5H17.5Z"
-      fill="#FFFFFF"
-      fillOpacity="0.78"
-    />
-  </svg>
+  <img src="/ssi-login-hero.png" alt="SSI" className={`${className} rounded-[25%] object-cover bg-[#D7193F]`} />
 );
 
 export const CourseArtworkBanner: React.FC<{

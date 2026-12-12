@@ -24,6 +24,8 @@ Trong cấu hình khóa, chọn checklist **20 bước minh chứng** hoặc **s
 
 Trong **Nhân sự & ghi danh**, tạo tài khoản trước; tên đăng nhập có thể là định danh nội bộ hoặc Gmail cá nhân. Ghi danh nhiều tài khoản hoặc nhập danh sách/CSV. Một dòng không hợp lệ khiến cả lô bị từ chối; sửa danh sách rồi gửi lại. Ghi danh lại không nhân đôi hồ sơ/checklist.
 
+Học viên quên mật khẩu: admin chọn **Đặt lại mật khẩu** ở dòng học viên, nhập mật khẩu mới và lý do. Ô **Yêu cầu học viên đổi mật khẩu sau khi đăng nhập** mặc định bật; bỏ tick để học viên dùng luôn mật khẩu được cấp. Các phiên cũ bị thu hồi sau khi đặt lại. Học viên có thể tự đổi mật khẩu tại **Hồ sơ & Mật khẩu**.
+
 **Ẩn tài khoản** khóa đăng nhập và bỏ khỏi danh sách làm việc thường ngày nhưng giữ lịch sử. Bật **Xem tài khoản đã ẩn** để đối chiếu hoặc khôi phục; tài khoản khôi phục vẫn bị khóa cho tới khi admin chủ động mở lại. **Gỡ khỏi khóa học** chỉ đình chỉ ghi danh ở khóa đã chọn, không xóa tài khoản hay hồ sơ lịch sử.
 
 Quản lý vòng đời lưu riêng ngày nhận việc, bắt đầu đào tạo, bắt đầu lộ trình và ngày kết thúc. Tạm dừng/rút khỏi đợt đình chỉ quyền học tương ứng. Chuyển đợt tạo hồ sơ mới và giữ hồ sơ cũ; sau đó ghi danh vào khóa của đợt mới. Mốc đã dùng trong nhật ký/chấm công không được đổi để tính lại lịch sử.

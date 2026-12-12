@@ -213,7 +213,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Fixed desktop sidebar */}
       <aside className="w-[264px] shrink-0 bg-white border-r border-[#E4E8F0] flex flex-col sticky top-0 h-screen">
         <div className="h-16 px-5 flex items-center gap-3 border-b border-[#E4E8F0]">
-          <SsiLogoMark className="w-8 h-8 shrink-0" />
+          <SsiLogoMark className="w-10 h-10 shrink-0" />
           <div className="min-w-0">
             <div className="text-[15px] font-bold tracking-tight text-[#24334B] whitespace-nowrap">
               SSI Training

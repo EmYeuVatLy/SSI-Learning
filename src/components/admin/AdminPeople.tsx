@@ -82,6 +82,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
     kind: 'lock' | 'reset' | 'google';
   } | null>(null);
   const [actionPassword, setActionPassword] = useState('');
+  const [requirePasswordChange, setRequirePasswordChange] = useState(true);
   const [actionGoogleEmail, setActionGoogleEmail] = useState('');
   const [actionGoogleApproved, setActionGoogleApproved] = useState(false);
   const [actionReason, setActionReason] = useState('');
@@ -381,12 +382,14 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                                 onClick={() => {
                                   setActionUser({ user: u, kind: 'reset' });
                                   setActionPassword('');
+                                  setRequirePasswordChange(true);
                                   setActionReason('');
                                 }}
                                 title="Đặt lại mật khẩu"
-                                className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#D7193F]"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E4E8F0] text-xs font-medium text-[#5B6B84] hover:text-[#D7193F]"
                               >
                                 <KeyRound className="w-4 h-4" />
+                                Đặt lại mật khẩu
                               </button>
                               <button
                                 type="button"
@@ -1076,15 +1079,21 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
           <div className="space-y-3.5">
             {actionUser.kind === 'reset' && (
               <div>
-                <label className="block text-xs font-semibold text-[#24334B] mb-1">
+                <label htmlFor="reset-password" className="block text-xs font-semibold text-[#24334B] mb-1">
                   Mật khẩu mới (tối thiểu 8 ký tự) *
                 </label>
                 <PasswordInput
+                  id="reset-password"
                   autoComplete="new-password"
                   value={actionPassword}
                   onChange={(e) => setActionPassword(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-sm"
                 />
+                <label className="mt-3 flex items-start gap-2 text-sm text-[#24334B]">
+                  <input type="checkbox" checked={requirePasswordChange} onChange={e=>setRequirePasswordChange(e.target.checked)} className="mt-0.5 accent-[#D7193F]" />
+                  Yêu cầu học viên đổi mật khẩu sau khi đăng nhập
+                </label>
+                <p className="mt-2 text-xs text-[#5B6B84]">{requirePasswordChange ? 'Học viên đăng nhập bằng mật khẩu vừa cấp, sau đó phải đổi mật khẩu trước khi tiếp tục.' : 'Học viên dùng được ngay mật khẩu vừa cấp và có thể tự đổi trong Hồ sơ & Mật khẩu.'}</p>
               </div>
             )}
 
@@ -1155,7 +1164,8 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                       await apiClient.resetUserPassword(
                         target.user.id,
                         actionPassword,
-                        actionReason.trim()
+                        actionReason.trim(),
+                        requirePasswordChange
                       );
                     } else {
                       await apiClient.updateUserGoogleLink(target.user.id, {
