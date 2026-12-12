@@ -6,6 +6,8 @@ import {
   History,
   KeyRound,
   Lock,
+  Trash2,
+  UserMinus,
   Search,
   ShieldCheck,
   Unlock,
@@ -30,6 +32,11 @@ interface AdminPeopleProps {
 
 export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMutation }) => {
   const [query, setQuery] = useState('');
+  const [showArchived, setShowArchived] = useState(false);
+  const [removalUser, setRemovalUser] = useState<UserProfile | null>(null);
+  const [removalKind, setRemovalKind] = useState<'archive'|'restore'|'course'>('course');
+  const [removalCourseId, setRemovalCourseId] = useState('');
+  const [removalReason, setRemovalReason] = useState('');
   const [cohortFilter, setCohortFilter] = useState('all');
   const [lfTargetIntake, setLfTargetIntake] = useState('');
 
@@ -82,7 +89,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
   const [mentorModalOpen, setMentorModalOpen] = useState(false);
   const [mIntakeId, setMIntakeId] = useState(state.cohorts[0]?.id || '');
   const [mMentorId, setMMentorId] = useState(
-    state.users.find((u) => u.role === 'mentor')?.id || ''
+    state.users.find((u) => u.role === 'mentor' && u.accountStatus === 'active' && !u.archivedAt)?.id || ''
   );
   const [mAction, setMAction] = useState<'assign' | 'revoke'>('assign');
   const [mReason, setMReason] = useState('');
@@ -92,14 +99,15 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
 
   const visibleLearners = useMemo(() => getVisibleUsersForActor(state, actor), [state, actor]);
   const staffAccounts = useMemo(
-    () => state.users.filter((u) => u.role !== 'learner'),
-    [state.users]
+    () => state.users.filter((u) => u.role !== 'learner' && Boolean(u.archivedAt) === showArchived),
+    [state.users, showArchived]
   );
   const showPrivate = canViewPrivateProfile(actor);
 
   const filteredLearners = useMemo(() => {
     const q = query.trim().toLowerCase();
     return visibleLearners.filter((u) => {
+      if (Boolean(u.archivedAt) !== showArchived) return false;
       if (cohortFilter !== 'all' && u.cohortId !== cohortFilter) return false;
       if (!q) return true;
       return (
@@ -109,7 +117,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
         u.username.toLowerCase().includes(q)
       );
     });
-  }, [visibleLearners, cohortFilter, query]);
+  }, [visibleLearners, cohortFilter, query, showArchived]);
 
   const targetCourse = useMemo(
     () => state.courses.find((c) => c.id === targetCourseId) || state.courses[0],
@@ -284,6 +292,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
             </option>
           ))}
         </select>
+        {actor.role === 'admin' && <label className="flex items-center gap-2 text-xs text-[#24334B]"><input type="checkbox" checked={showArchived} onChange={e=>setShowArchived(e.target.checked)} />Xem tài khoản đã ẩn</label>}
       </div>
 
       {/* Learners Directory Table */}
@@ -391,7 +400,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                               >
                                 <ShieldCheck className="w-4 h-4" />
                               </button>
-                              <button
+                              {!u.archivedAt && <button
                                 type="button"
                                 onClick={() => {
                                   setActionUser({ user: u, kind: 'lock' });
@@ -405,7 +414,9 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                                 ) : (
                                   <Lock className="w-4 h-4" />
                                 )}
-                              </button>
+                              </button>}
+                              {enrolledCount > 0 && !u.archivedAt && <button type="button" onClick={()=>{setRemovalUser(u);setRemovalKind('course');setRemovalCourseId(state.courses.find(c=>c.enrolledUserIds.includes(u.id))?.id||'');setRemovalReason('');}} title="Gỡ khỏi một khóa học" aria-label={`Gỡ ${u.name} khỏi khóa học`} className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#D7193F]"><UserMinus className="w-4 h-4" /></button>}
+                              <button type="button" onClick={()=>{setRemovalUser(u);setRemovalKind(u.archivedAt?'restore':'archive');setRemovalReason('');}} title={u.archivedAt?'Khôi phục tài khoản đã ẩn':'Ẩn tài khoản và khóa đăng nhập'} aria-label={`${u.archivedAt?'Khôi phục':'Ẩn'} tài khoản ${u.name}`} className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#D7193F]"><Trash2 className="w-4 h-4" /></button>
                             </>
                           )}
                         </div>
@@ -441,7 +452,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                     label={st.accountStatus === 'locked' ? 'Bị khóa' : 'Hoạt động'}
                     tone={st.accountStatus === 'locked' ? 'danger' : 'success'}
                   />
-                  {st.id !== actor.id && (
+                  {st.id !== actor.id && !st.archivedAt && (
                     <button
                       type="button"
                       onClick={() => {
@@ -453,6 +464,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                       {st.accountStatus === 'locked' ? 'Mở khóa' : 'Khóa'}
                     </button>
                   )}
+                  {st.id !== actor.id && <button type="button" onClick={()=>{setRemovalUser(st);setRemovalKind(st.archivedAt?'restore':'archive');setRemovalReason('');}} className="px-2.5 py-1 rounded border border-[#E4E8F0] hover:border-[#D7193F]">{st.archivedAt?'Khôi phục':'Ẩn tài khoản'}</button>}
                 </div>
               </div>
             ))}
@@ -649,6 +661,20 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
         </div>
       </Modal>
 
+      <Modal open={Boolean(removalUser)} onClose={()=>setRemovalUser(null)} title={removalKind==='course'?'Gỡ học viên khỏi khóa học':removalKind==='archive'?'Ẩn tài khoản':'Khôi phục tài khoản'} subtitle={removalUser?.name} maxWidth="max-w-md">
+        {removalUser && <div className="space-y-3">
+          <p className="text-xs text-[#5B6B84]">{removalKind==='course'?'Học viên sẽ mất quyền truy cập khóa này. Bài nộp, điểm và lịch sử vẫn được giữ.':removalKind==='archive'?'Tài khoản sẽ bị khóa đăng nhập và ẩn khỏi danh sách đang dùng. Lịch sử học tập và chấm công được giữ.':'Tài khoản trở lại danh sách nhưng vẫn bị khóa đăng nhập; dùng nút mở khóa riêng khi cần.'}</p>
+          {removalKind==='course' && <div><label htmlFor="remove-course" className="block text-xs font-semibold mb-1">Khóa học *</label><select id="remove-course" value={removalCourseId} onChange={e=>setRemovalCourseId(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-sm">{state.courses.filter(c=>c.enrolledUserIds.includes(removalUser.id)).map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></div>}
+          <div><label htmlFor="remove-reason" className="block text-xs font-semibold mb-1">Lý do *</label><textarea id="remove-reason" rows={2} value={removalReason} onChange={e=>setRemovalReason(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-sm" /></div>
+          <div className="flex justify-end gap-2 pt-3 border-t border-[#E4E8F0]"><button type="button" onClick={()=>setRemovalUser(null)} className="px-4 py-2 rounded-xl border text-sm">Hủy</button><button type="button" disabled={removalReason.trim().length<3 || (removalKind==='course'&&!removalCourseId)} onClick={()=>void onRunMutation(async()=>{
+            if(removalKind==='course')await apiClient.removeLearnerFromCourse(removalCourseId,removalUser.id,removalReason.trim());
+            else if(removalKind==='archive')await apiClient.archiveUser(removalUser.id,removalReason.trim());
+            else await apiClient.restoreUser(removalUser.id,removalReason.trim());
+            setRemovalUser(null);
+          },'Đã lưu thay đổi tài khoản/ghi danh.')} className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold disabled:opacity-50">Xác nhận</button></div>
+        </div>}
+      </Modal>
+
       {/* BULK ENROLLMENT MODAL */}
       <Modal
         open={enrollModalOpen}
@@ -701,7 +727,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
             <div className="space-y-3">
               <div className="max-h-64 overflow-y-auto border border-[#E4E8F0] rounded-xl divide-y divide-[#EEF1F6]">
                 {state.users
-                  .filter((u) => u.role === 'learner' && u.accountStatus === 'active')
+                  .filter((u) => u.role === 'learner' && u.accountStatus === 'active' && !u.archivedAt)
                   .map((u) => {
                     const already = targetCourse.enrolledUserIds.includes(u.id);
                     const checked = selectedUserIds.includes(u.id);
@@ -1179,14 +1205,16 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
               onChange={(e) => setMMentorId(e.target.value)}
               className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-sm bg-white"
             >
+              <option value="">Chọn Mentor</option>
               {state.users
-                .filter((u) => u.role === 'mentor')
+                .filter((u) => u.role === 'mentor' && u.accountStatus === 'active' && !u.archivedAt)
                 .map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name} ({m.code})
                   </option>
                 ))}
             </select>
+            {state.users.filter(u=>u.role==='mentor'&&u.accountStatus==='active'&&!u.archivedAt).length===0&&<button type="button" onClick={()=>{setMentorModalOpen(false);setURole('mentor');setCreateUserOpen(true);}} className="mt-2 text-xs font-semibold text-[#D7193F] underline">Chưa có Mentor · Tạo tài khoản Mentor</button>}
           </div>
           <div className="grid grid-cols-2 gap-2">
             {(['assign', 'revoke'] as const).map((act) => (

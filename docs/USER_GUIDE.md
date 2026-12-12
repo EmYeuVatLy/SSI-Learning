@@ -10,19 +10,27 @@ Admin có trang `/quan-tri`; học viên có `/hoc-vien`. Vai trò lấy từ t�
 
 Trong **Chương trình**, xem khung tham chiếu gồm 7 buổi đào tạo, 9 giai đoạn và 20 checklist. Phiên bản đã gắn vào đợt bị khóa; thay đổi chính sách bằng phiên bản tương lai. Lịch 90 phút/buổi và thời điểm tổ chức là mặc định thử, người phụ trách cần chốt trước khi áp dụng thực tế.
 
+Khi tạo phiên bản chương trình mới, admin có thể chỉnh từng giai đoạn lộ trình (tuần bắt đầu/kết thúc, tên và kết quả cần đạt), thêm hoặc xóa giai đoạn. Phiên bản đang dùng và cấu hình SSI 01 gốc vẫn là mốc đối chiếu.
+
 Trong **Khóa học & đợt**, tạo đợt có mã riêng, phiên bản chương trình, ngày và mentor nếu cần. Chọn thẻ đợt rồi dùng **Sửa thông tin đợt đang chọn** để đổi tên/ngày/trạng thái. Đợt đã phát sinh hồ sơ/khóa học giữ phiên bản chương trình cũ. Thêm mentor tại đây bổ sung phân công; thu hồi/phân công đầy đủ ở màn hình nhân sự.
 
 Tạo khóa gắn với đợt, nhập ngưỡng điểm và tiêu chí học liệu/điểm danh/checklist. Thêm học liệu, liên kết, bài tập, quiz. Khóa tự nhận lịch mẫu từ phiên bản chương trình đã chọn. Đổi đợt của học viên bằng thao tác chuyển hồ sơ; không chuyển ngầm khóa học lịch sử sang đợt khác.
+
+Trong cấu hình khóa, chọn checklist **20 bước minh chứng** hoặc **số bài tập đã nộp và được chấm**, rồi nhập số bài cần hoàn thành. Tab Checklist hiển thị tiến độ từng bài; admin/mentor chấm bài trong tab Đào tạo. Tab **Kỳ kiểm tra** tách riêng quiz. Khi tạo quiz, có thể nhập thủ công nhiều câu, chọn đáp án đúng, hoặc tải Word/Excel để xem trước và chỉnh từng câu trước khi lưu. Word dùng dòng `Câu 1.`, các lựa chọn `A.`, `B.` và dòng `Đáp án: A`; Excel dùng cột câu hỏi, A, B và đáp án. Tệp nhập không tự lưu thành đề nếu chưa bấm tạo.
+
+**Sao chép đợt** tạo đợt và các khóa ở trạng thái nháp, gồm cấu trúc học liệu, bài tập, đề kiểm tra và lịch được dời theo ngày. Thành viên, bài nộp, điểm và lịch sử không sao chép; tệp học liệu riêng cần tải lại trước khi mở khóa.
 
 Để chốt lịch thực tế, vào **Chấm bài & Điểm danh → Điểm danh buổi học**, chọn **Thêm buổi đào tạo** hoặc **Sửa lịch buổi…**. Nhập thời gian Việt Nam, địa điểm/liên kết và lý do. Học viên xem lịch đã lưu trong mục Lịch học. Nếu buổi đã điểm danh, giữ lịch gốc và tạo buổi bổ sung khi cần.
 
 Trong **Nhân sự & ghi danh**, tạo tài khoản trước; tên đăng nhập có thể là định danh nội bộ hoặc Gmail cá nhân. Ghi danh nhiều tài khoản hoặc nhập danh sách/CSV. Một dòng không hợp lệ khiến cả lô bị từ chối; sửa danh sách rồi gửi lại. Ghi danh lại không nhân đôi hồ sơ/checklist.
 
+**Ẩn tài khoản** khóa đăng nhập và bỏ khỏi danh sách làm việc thường ngày nhưng giữ lịch sử. Bật **Xem tài khoản đã ẩn** để đối chiếu hoặc khôi phục; tài khoản khôi phục vẫn bị khóa cho tới khi admin chủ động mở lại. **Gỡ khỏi khóa học** chỉ đình chỉ ghi danh ở khóa đã chọn, không xóa tài khoản hay hồ sơ lịch sử.
+
 Quản lý vòng đời lưu riêng ngày nhận việc, bắt đầu đào tạo, bắt đầu lộ trình và ngày kết thúc. Tạm dừng/rút khỏi đợt đình chỉ quyền học tương ứng. Chuyển đợt tạo hồ sơ mới và giữ hồ sơ cũ; sau đó ghi danh vào khóa của đợt mới. Mốc đã dùng trong nhật ký/chấm công không được đổi để tính lại lịch sử.
 
 ## 3. Học viên học và nộp nội dung
 
-Vào **Khóa học & thực tập → Vào học**. Tab **Đào tạo** có tài liệu, bài tập, quiz và lịch đào tạo. Tệp được tải vào kho riêng; chờ tải xong rồi nộp. Mỗi tệp tối đa 15 MB, định dạng PDF, Word, Excel, TXT, CSV, PNG hoặc JPG. Không tải video dài vào kho thử; dùng liên kết học liệu phù hợp.
+Vào **Khóa học & thực tập → Vào học**. Tab **Đào tạo** có tài liệu, bài tập và lịch đào tạo; tab **Kỳ kiểm tra** có quiz. Có thể giữ các phân mục ở nhiều tab trình duyệt bằng Ctrl+nhấp chuột vào mục điều hướng. Tệp được tải vào kho riêng; chờ tải xong rồi nộp. Mỗi tệp tối đa 15 MB, định dạng PDF, Word, Excel, TXT, CSV, PNG hoặc JPG. Không tải video dài vào kho thử; dùng liên kết học liệu phù hợp.
 
 Bài tập có lưu nháp, nộp bài, phản hồi và yêu cầu nộp lại. Đã nộp cần người phụ trách mở lại để sửa. Điểm trống khác 0; điểm ẩn không được đưa vào tổng để suy ngược. Quiz lưu câu trả lời trên máy chủ, giữ lượt đang làm khi tải lại; thời hạn và số lượt do máy chủ quyết định. Đóng trình duyệt không kéo dài giờ làm bài.
 
@@ -33,6 +41,8 @@ Checklist và việc mentor giao cần nội dung/minh chứng rồi gửi duy�
 ## 4. Mentor và quản lý
 
 Mentor chỉ thấy đợt được phân công. Dùng **Chấm bài & Điểm danh** để chấm bài/quiz và xác nhận buổi học; dùng hàng đợi duyệt cho nhật ký/KPI, checklist, công việc và học bù. Ghi chú riêng của biên bản kèm cặp chỉ dành cho người có quyền; phần tóm tắt chia sẻ được học viên đọc.
+
+Trong tab **Kèm cặp**, admin giao nhiệm vụ riêng cho mentor; mentor gửi báo cáo, admin duyệt hoặc yêu cầu sửa. KPI mentor hiển thị số việc được giao, số việc được duyệt mà báo cáo gửi đúng hạn, và số lần phản hồi/duyệt nhật ký hoặc checklist của khóa. Admin/mentor cũng có thể giao bài riêng cho từng học viên; học viên nộp báo cáo trong cùng tab. Tab **Hiện trạng** cho phép admin/mentor ghi nhận năng lực, giá trị gốc hoặc khoảng và nguồn quan sát cho từng học viên.
 
 Admin vào **Khóa học & đợt → Mở khóa học → Nhật ký & KPI** để tạo nhật ký cho học viên đã ghi danh, nhập hoặc chỉnh nội dung/KPI thay học viên, và nhận xét/duyệt. Khi nhập thay phải ghi lý do; hành động và nội dung được lưu theo phiên bản. Bước nhập thay không tự duyệt nhật ký. Admin và mentor cũng có thể nhận xét/duyệt trong tab này hoặc tại **Nhật ký/KPI chờ duyệt**.
 

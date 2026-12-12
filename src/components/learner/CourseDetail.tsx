@@ -63,6 +63,7 @@ interface CourseDetailProps {
 const COURSE_TABS: Array<{ key: CourseTabKey; label: string }> = [
   { key: 'overview', label: 'Tổng quan' },
   { key: 'training', label: 'Đào tạo' },
+  { key: 'exam', label: 'Kỳ kiểm tra' },
   { key: 'roadmap', label: 'Lộ trình' },
   { key: 'journal_kpi', label: 'Nhật ký & KPI' },
   { key: 'checklist', label: 'Checklist' },
@@ -123,6 +124,10 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const [asgText, setAsgText] = useState('');
   const [asgFiles, setAsgFiles] = useState<AttachmentRef[]>([]);
   const [uploadingAsgFile, setUploadingAsgFile] = useState(false);
+  const [gradingSubId, setGradingSubId] = useState<string | null>(null);
+  const [gradeScore, setGradeScore] = useState('');
+  const [gradeFeedback, setGradeFeedback] = useState('');
+  const [gradeResubmit, setGradeResubmit] = useState(false);
 
   // Quiz modal state
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number[]>>({});
@@ -149,6 +154,13 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const [reviewingJournal, setReviewingJournal] = useState<WeeklyJournalRow | null>(null);
   const [journalReviewStatus, setJournalReviewStatus] = useState<'Đã duyệt' | 'Yêu cầu sửa' | 'Mở lại'>('Đã duyệt');
   const [journalReviewReason, setJournalReviewReason] = useState('');
+  const [baselineOpen, setBaselineOpen] = useState(false);
+  const [baselineLearnerId, setBaselineLearnerId] = useState('');
+  const [baselineDimension, setBaselineDimension] = useState('');
+  const [baselineValue, setBaselineValue] = useState('');
+  const [baselineUnit, setBaselineUnit] = useState('');
+  const [baselineSource, setBaselineSource] = useState('');
+  const [baselineNote, setBaselineNote] = useState('');
 
   // Checklist edit modal
   const [editingChecklist, setEditingChecklist] = useState<ChecklistItemRow | null>(null);
@@ -160,6 +172,15 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   // Mentoring task modal
   const [editingTask, setEditingTask] = useState<MentoringTaskRow | null>(null);
   const [taskEvidence, setTaskEvidence] = useState('');
+  const [mentorWorkTitle,setMentorWorkTitle]=useState('');
+  const [mentorWorkDescription,setMentorWorkDescription]=useState('');
+  const [mentorWorkDue,setMentorWorkDue]=useState('');
+  const [mentorWorkAssignee,setMentorWorkAssignee]=useState('');
+  const [mentorWorkDrafts,setMentorWorkDrafts]=useState<Record<string,string>>({});
+  const [traineeTaskLearner,setTraineeTaskLearner]=useState('');
+  const [traineeTaskTitle,setTraineeTaskTitle]=useState('');
+  const [traineeTaskDescription,setTraineeTaskDescription]=useState('');
+  const [traineeTaskDue,setTraineeTaskDue]=useState('');
 
   // Makeup session modal
   const [makeupTargetAttendanceId, setMakeupTargetAttendanceId] = useState<string | null>(null);
@@ -225,6 +246,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       ),
     [state.mentoringTasks, course.id, actor.id, actor.role]
   );
+  const mentorWork=useMemo(()=>state.mentorWorkTasks.filter(t=>t.courseId===course.id&&(actor.role==='admin'||t.mentorId===actor.id)),[state.mentorWorkTasks,course.id,actor.id,actor.role]);
+  const assignedMentors=useMemo(()=>{const cohort=state.cohorts.find(co=>co.id===course.cohortId);return state.users.filter(u=>u.role==='mentor'&&u.accountStatus==='active'&&!u.archivedAt&&cohort?.mentorIds.includes(u.id));},[state.users,state.cohorts,course.cohortId]);
 
   const courseThreads = useMemo(
     () => state.discussionThreads.filter((t) => t.courseId === course.id),
@@ -739,8 +762,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
             )}
           </Panel>
 
-          {/* Assignments & Quizzes */}
-          <div className="grid grid-cols-2 gap-6">
+          {/* Assignments */}
+          <div className="grid grid-cols-1 gap-6">
             <Panel className="p-6">
               <h2 className="text-lg font-semibold text-[#24334B] mb-4">Bài tập nộp trực tuyến</h2>
               {course.assignments.length === 0 ? (
@@ -791,65 +814,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
               )}
             </Panel>
 
-            <Panel className="p-6">
-              <h2 className="text-lg font-semibold text-[#24334B] mb-4">Bài kiểm tra đánh giá</h2>
-              {course.quizzes.length === 0 ? (
-                <p className="text-sm text-[#5B6B84]">Khóa học chưa có bài kiểm tra.</p>
-              ) : (
-                <div className="space-y-3">
-                  {course.quizzes.map((qz) => {
-                    const myAttempts = qz.attempts.filter((a) => a.learnerId === actor.id);
-                    const activeAtt = myAttempts.find((a) => a.status === 'Đang làm');
-                    const latestDone = myAttempts
-                      .filter((a) => a.status !== 'Đang làm')
-                      .sort((a, b) => b.attemptNumber - a.attemptNumber)[0];
-                    return (
-                      <div
-                        key={qz.id}
-                        className="p-4 rounded-xl border border-[#E4E8F0] hover:border-[#C9D2E3] transition-colors space-y-2"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="text-sm font-semibold text-[#24334B]">{qz.title}</div>
-                          <StatusTag
-                            label={activeAtt ? 'Đang làm' : latestDone ? latestDone.status : 'Chưa làm'}
-                            tone={mapWorkflowTone(
-                              activeAtt ? 'Đang làm' : latestDone ? latestDone.status : 'Chưa nộp'
-                            )}
-                          />
-                        </div>
-                        <div className="text-xs text-[#5B6B84] flex items-center gap-3 font-mono-num">
-                          <span>{qz.questions.length} câu</span>
-                          <span>·</span>
-                          <span>{qz.durationMinutes} phút</span>
-                          <span>·</span>
-                          <span>Lượt: {myAttempts.length}/{qz.maxAttempts}</span>
-                        </div>
-                        {qz.isHiddenScore && (
-                          <div className="text-[11px] text-[#5B6B84] flex items-center gap-1">
-                            <Lock className="w-3 h-3" /> Điểm bài kiểm tra này đang được ẩn theo cấu hình khóa.
-                          </div>
-                        )}
-                        <div className="pt-1 flex justify-end">
-                          <button
-                            type="button"
-                            onClick={() => void openQuizModal(qz)}
-                            className="px-3.5 py-1.5 rounded-lg bg-[#D7193F] text-white text-xs font-medium hover:bg-[#B91335]"
-                          >
-                            {activeAtt
-                              ? 'Tiếp tục làm bài'
-                              : latestDone && myAttempts.length >= qz.maxAttempts
-                                ? 'Xem bài làm'
-                                : latestDone
-                                  ? 'Xem / Làm lượt tiếp theo'
-                                  : 'Mở bài kiểm tra'}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </Panel>
+
           </div>
 
           {/* Training Sessions & Makeup Submission */}
@@ -1010,6 +975,72 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
         </div>
       )}
 
+      {/* Kỳ kiểm tra riêng */}
+      {activeTab === 'exam' && (
+        <div className="space-y-4">
+          <p className="text-sm text-[#5B6B84]">Mỗi bài kiểm tra có thời lượng, lượt làm và điểm riêng. Câu trả lời được lưu trong khi làm bài.</p>
+            <Panel className="p-6">
+              <h2 className="text-lg font-semibold text-[#24334B] mb-4">Bài kiểm tra đánh giá</h2>
+              {course.quizzes.length === 0 ? (
+                <p className="text-sm text-[#5B6B84]">Khóa học chưa có bài kiểm tra.</p>
+              ) : (
+                <div className="space-y-3">
+                  {course.quizzes.map((qz) => {
+                    const myAttempts = qz.attempts.filter((a) => a.learnerId === actor.id);
+                    const activeAtt = myAttempts.find((a) => a.status === 'Đang làm');
+                    const latestDone = myAttempts
+                      .filter((a) => a.status !== 'Đang làm')
+                      .sort((a, b) => b.attemptNumber - a.attemptNumber)[0];
+                    return (
+                      <div
+                        key={qz.id}
+                        className="p-4 rounded-xl border border-[#E4E8F0] hover:border-[#C9D2E3] transition-colors space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="text-sm font-semibold text-[#24334B]">{qz.title}</div>
+                          <StatusTag
+                            label={activeAtt ? 'Đang làm' : latestDone ? latestDone.status : 'Chưa làm'}
+                            tone={mapWorkflowTone(
+                              activeAtt ? 'Đang làm' : latestDone ? latestDone.status : 'Chưa nộp'
+                            )}
+                          />
+                        </div>
+                        <div className="text-xs text-[#5B6B84] flex items-center gap-3 font-mono-num">
+                          <span>{qz.questions.length} câu</span>
+                          <span>·</span>
+                          <span>{qz.durationMinutes} phút</span>
+                          <span>·</span>
+                          <span>Lượt: {myAttempts.length}/{qz.maxAttempts}</span>
+                        </div>
+                        {qz.isHiddenScore && (
+                          <div className="text-[11px] text-[#5B6B84] flex items-center gap-1">
+                            <Lock className="w-3 h-3" /> Điểm bài kiểm tra này đang được ẩn theo cấu hình khóa.
+                          </div>
+                        )}
+                        <div className="pt-1 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => void openQuizModal(qz)}
+                            className="px-3.5 py-1.5 rounded-lg bg-[#D7193F] text-white text-xs font-medium hover:bg-[#B91335]"
+                          >
+                            {activeAtt
+                              ? 'Tiếp tục làm bài'
+                              : latestDone && myAttempts.length >= qz.maxAttempts
+                                ? 'Xem bài làm'
+                                : latestDone
+                                  ? 'Xem / Làm lượt tiếp theo'
+                                  : 'Mở bài kiểm tra'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </Panel>
+        </div>
+      )}
+
       {/* TAB 3: Lộ trình */}
       {activeTab === 'roadmap' && (
         <Panel className="p-6">
@@ -1140,7 +1171,16 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       )}
 
       {/* TAB 5: Checklist */}
-      {activeTab === 'checklist' && (
+      {activeTab === 'checklist' && course.completionCriteria.checklistMode === 'assignment_count' && (
+        <Panel className="p-6 space-y-4">
+          <h2 className="text-lg font-semibold text-[#24334B]">Checklist theo bài tập được chấm</h2>
+          <p className="text-sm text-[#5B6B84]">Cần ít nhất {course.completionCriteria.requiredAssignmentCount} bài tập đã nộp và được người phụ trách chấm. Bài cần nộp lại chưa được tính.</p>
+          {actor.role==='learner' ? <p className="text-sm font-semibold">Đã hoàn thành {course.assignments.filter(a=>a.submissions.some(s=>s.learnerId===actor.id&&s.status==='Đã chấm')).length}/{course.completionCriteria.requiredAssignmentCount} bài</p> : <p className="text-sm font-semibold">Theo dõi bài nộp và chấm điểm ở mục Đào tạo.</p>}
+          <div className="space-y-2">{course.assignments.map(a=>{const submissions=actor.role==='learner'?a.submissions.filter(s=>s.learnerId===actor.id):a.submissions;const graded=submissions.filter(s=>s.status==='Đã chấm').length;return <div key={a.id} className="rounded-xl border border-[#E4E8F0] p-3 flex items-center justify-between gap-3"><div><div className="text-sm font-semibold">{a.title}</div><div className="text-xs text-[#5B6B84]">{actor.role==='learner'?(graded?'Đã chấm':submissions.some(s=>s.status==='Đã nộp')?'Đã nộp, chờ chấm':'Chưa hoàn thành'):`${graded}/${submissions.length} bài nộp đã chấm`}</div></div><button type="button" onClick={()=>setActiveTab('training')} className="px-3 py-1.5 rounded-lg border text-xs">Xem / chấm bài</button></div>})}</div>
+          {course.assignments.length===0&&<EmptyState title="Chưa có bài tập" description="Người phụ trách tạo bài tập trong khóa để dùng checklist theo số bài được chấm."/>}
+        </Panel>
+      )}
+      {activeTab === 'checklist' && course.completionCriteria.checklistMode !== 'assignment_count' && (
         <Panel className="p-6 space-y-4">
           <div>
             <h2 className="text-lg font-semibold text-[#24334B]">
@@ -1209,10 +1249,17 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       {/* TAB 6: Kèm cặp */}
       {activeTab === 'mentoring' && (
         <div className="space-y-6">
+          {(actor.role==='admin'||actor.role==='mentor')&&<Panel className="p-6 space-y-4">
+            <div><h2 className="text-lg font-semibold text-[#24334B]">Nhiệm vụ và KPI mentor</h2><p className="text-xs text-[#5B6B84]">Hoàn thành đúng hạn khi mentor gửi báo cáo trước hạn và admin duyệt. Phản hồi/duyệt được đếm từ lịch sử nhật ký và checklist của khóa.</p></div>
+            {(actor.role==='admin'?assignedMentors:assignedMentors.filter(u=>u.id===actor.id)).map(mentor=>{const tasks=mentorWork.filter(t=>t.mentorId===mentor.id);return <div key={mentor.id} className="rounded-xl border border-[#E4E8F0] p-3 text-sm"><strong>{mentor.name}</strong><div className="text-xs text-[#5B6B84] mt-1">Được giao: {tasks.length} · Hoàn thành đúng hạn: {tasks.filter(t=>t.status==='Đã duyệt'&&t.submittedAt&&new Date(t.submittedAt)<=new Date(t.dueAt)).length} · Phản hồi/duyệt: {state.mentorReviewCounts[`${mentor.id}:${course.id}`]||0}</div></div>})}
+            {actor.role==='admin'&&<div className="rounded-xl border border-[#E4E8F0] p-4 space-y-2"><h3 className="text-sm font-semibold">Giao việc riêng cho mentor</h3><select aria-label="Mentor nhận việc" value={mentorWorkAssignee} onChange={e=>setMentorWorkAssignee(e.target.value)} className="w-full border rounded-lg p-2 text-sm"><option value="">Chọn mentor của đợt</option>{assignedMentors.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select>{assignedMentors.length===0&&<p className="text-xs text-[#B91335]">Chưa có mentor được phân công vào đợt. Hãy phân công tại Quản lý học viên.</p>}<input aria-label="Tên việc mentor" value={mentorWorkTitle} onChange={e=>setMentorWorkTitle(e.target.value)} placeholder="Tên nhiệm vụ" className="w-full border rounded-lg p-2 text-sm"/><textarea aria-label="Mô tả việc mentor" value={mentorWorkDescription} onChange={e=>setMentorWorkDescription(e.target.value)} placeholder="Yêu cầu và kết quả mong đợi" rows={2} className="w-full border rounded-lg p-2 text-sm"/><label className="text-xs">Hạn báo cáo<input aria-label="Hạn việc mentor" type="datetime-local" value={mentorWorkDue} onChange={e=>setMentorWorkDue(e.target.value)} className="w-full border rounded-lg p-2 mt-1 text-sm"/></label><button type="button" disabled={!mentorWorkAssignee||mentorWorkTitle.trim().length<2||!mentorWorkDue} onClick={()=>void onRunMutation(async()=>{await apiClient.createMentorWorkTask({courseId:course.id,mentorId:mentorWorkAssignee,title:mentorWorkTitle.trim(),description:mentorWorkDescription.trim(),dueAt:new Date(mentorWorkDue).toISOString()});setMentorWorkTitle('');setMentorWorkDescription('');setMentorWorkDue('');},'Đã giao việc mentor.')} className="px-3 py-2 rounded-lg bg-[#D7193F] text-white text-xs disabled:opacity-50">Giao nhiệm vụ</button></div>}
+            {mentorWork.length===0?<p className="text-sm text-[#5B6B84]">Chưa có nhiệm vụ mentor.</p>:<div className="space-y-3">{mentorWork.map(t=><div key={t.id} className="rounded-xl border border-[#E4E8F0] p-4 space-y-2"><div className="flex justify-between gap-2"><strong className="text-sm">{t.title}</strong><StatusTag label={t.status} tone={mapWorkflowTone(t.status)}/></div><p className="text-xs text-[#5B6B84]">{state.users.find(u=>u.id===t.mentorId)?.name||'Mentor'} · Hạn {formatVnDateTime(t.dueAt)}</p><p className="text-xs">{t.description}</p>{t.evidenceText&&<p className="text-xs">Báo cáo: {t.evidenceText}</p>}{t.reviewNote&&<p className="text-xs text-[#D7193F]">Nhận xét admin: {t.reviewNote}</p>}{actor.role==='mentor'&&['Đã giao','Yêu cầu sửa'].includes(t.status)&&<div className="space-y-2"><textarea aria-label={`Báo cáo ${t.title}`} rows={2} value={mentorWorkDrafts[t.id]||''} onChange={e=>setMentorWorkDrafts(p=>({...p,[t.id]:e.target.value}))} className="w-full border rounded-lg p-2 text-sm" placeholder="Nội dung thực hiện và minh chứng"/><button type="button" disabled={(mentorWorkDrafts[t.id]||'').trim().length<2} onClick={()=>void onRunMutation(()=>apiClient.reportMentorWorkTask(t.id,(mentorWorkDrafts[t.id]||'').trim()),'Đã gửi báo cáo cho admin.')} className="px-3 py-1.5 rounded-lg bg-[#D7193F] text-white text-xs disabled:opacity-50">Gửi báo cáo</button></div>}{actor.role==='admin'&&t.status==='Đã báo cáo'&&<div className="space-y-2"><textarea aria-label={`Nhận xét ${t.title}`} rows={2} value={mentorWorkDrafts[t.id]||''} onChange={e=>setMentorWorkDrafts(p=>({...p,[t.id]:e.target.value}))} className="w-full border rounded-lg p-2 text-sm" placeholder="Nhận xét cho mentor"/><div className="flex gap-2"><button type="button" onClick={()=>void onRunMutation(()=>apiClient.reviewMentorWorkTask(t.id,'Đã duyệt',(mentorWorkDrafts[t.id]||'').trim()),'Đã duyệt việc mentor.')} className="px-3 py-1.5 rounded-lg bg-[#D7193F] text-white text-xs">Duyệt</button><button type="button" disabled={!(mentorWorkDrafts[t.id]||'').trim()} onClick={()=>void onRunMutation(()=>apiClient.reviewMentorWorkTask(t.id,'Yêu cầu sửa',(mentorWorkDrafts[t.id]||'').trim()),'Đã yêu cầu mentor sửa báo cáo.')} className="px-3 py-1.5 rounded-lg border text-xs disabled:opacity-50">Yêu cầu sửa</button></div></div>}</div>)}</div>}
+          </Panel>}
           <Panel className="p-6 space-y-4">
             <h2 className="text-lg font-semibold text-[#24334B]">
               Nhiệm vụ kèm cặp do Mentor giao ({courseTasks.length})
             </h2>
+            {(actor.role==='admin'||actor.role==='mentor')&&<div className="rounded-xl border border-[#E4E8F0] p-4 space-y-2"><h3 className="text-sm font-semibold">Giao bài tập riêng cho học viên</h3><select aria-label="Học viên nhận bài" value={traineeTaskLearner} onChange={e=>setTraineeTaskLearner(e.target.value)} className="w-full border rounded-lg p-2 text-sm"><option value="">Chọn học viên đang học khóa</option>{courseLearners.map(u=><option key={u.id} value={u.id}>{u.name} · {u.code}</option>)}</select><input aria-label="Tên bài giao riêng" value={traineeTaskTitle} onChange={e=>setTraineeTaskTitle(e.target.value)} placeholder="Tên bài tập" className="w-full border rounded-lg p-2 text-sm"/><textarea aria-label="Mô tả bài giao riêng" value={traineeTaskDescription} onChange={e=>setTraineeTaskDescription(e.target.value)} rows={2} placeholder="Yêu cầu bài tập" className="w-full border rounded-lg p-2 text-sm"/><label className="text-xs">Hạn nộp<input aria-label="Hạn bài giao riêng" type="datetime-local" value={traineeTaskDue} onChange={e=>setTraineeTaskDue(e.target.value)} className="w-full border rounded-lg p-2 mt-1 text-sm"/></label><button type="button" disabled={!traineeTaskLearner||traineeTaskTitle.trim().length<2||!traineeTaskDue} onClick={()=>void onRunMutation(async()=>{await apiClient.createMentoringTask({intakeId:course.cohortId,courseId:course.id,learnerId:traineeTaskLearner,title:traineeTaskTitle.trim(),description:traineeTaskDescription.trim(),dueAt:new Date(traineeTaskDue).toISOString()});setTraineeTaskTitle('');setTraineeTaskDescription('');setTraineeTaskDue('');},'Đã giao bài tập riêng cho học viên.')} className="px-3 py-2 rounded-lg bg-[#D7193F] text-white text-xs disabled:opacity-50">Giao cho học viên</button></div>}
             {courseTasks.length === 0 ? (
               <p className="text-sm text-[#5B6B84]">Chưa có nhiệm vụ kèm cặp nào được giao.</p>
             ) : (
@@ -1241,6 +1288,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                       </div>
                     </div>
                     <p className="text-xs text-[#5B6B84]">{task.description}</p>
+                    {actor.role!=='learner'&&<p className="text-xs text-[#5B6B84]">Học viên: {state.users.find(u=>u.id===task.learnerId)?.name||task.learnerId} · Hạn {task.dueAt?formatVnDateTime(task.dueAt):'Theo đợt'}</p>}
                     {task.evidenceText && (
                       <div className="text-xs text-[#24334B]">
                         <strong>Minh chứng đã nộp:</strong> {task.evidenceText}
@@ -1304,13 +1352,16 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       {/* TAB 7: Hiện trạng */}
       {activeTab === 'status' && (
         <Panel className="p-6 space-y-4">
-          <div>
+          <div className="flex items-start justify-between gap-3">
+            <div>
             <h2 className="text-lg font-semibold text-[#24334B]">
               Hiện trạng năng lực &amp; quan sát thực tế (Baseline)
             </h2>
             <p className="text-xs text-[#5B6B84] mt-0.5">
               Các nhận định hiện trạng giữ nguyên khoảng ước lượng gốc (vd: 30–40) kèm nguồn đo đạc, không tự làm tròn thành số đơn.
             </p>
+            </div>
+            {(actor.role === 'admin' || actor.role === 'mentor') && <button type="button" onClick={() => setBaselineOpen(true)} className="shrink-0 px-3 py-2 rounded-xl bg-[#D7193F] text-white text-xs font-semibold">+ Ghi nhận hiện trạng</button>}
           </div>
           {currentStatuses.length === 0 ? (
             <EmptyState
@@ -1321,6 +1372,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
             <div className="grid grid-cols-2 gap-4">
               {currentStatuses.map((st) => (
                 <div key={st.id} className="p-4 rounded-xl border border-[#E4E8F0] bg-[#FAFBFD] space-y-2">
+                  {actor.role !== 'learner' && <div className="text-xs font-semibold text-[#D7193F]">{state.users.find(u=>u.id===st.learnerId)?.name || st.learnerId}</div>}
                   <div className="text-xs font-medium text-[#5B6B84]">{st.dimension}</div>
                   <div className="text-xl font-bold font-mono-num text-[#24334B]">
                     {st.rangeValue} {st.unit || ''}
@@ -1336,6 +1388,29 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
           )}
         </Panel>
       )}
+
+      <Modal open={baselineOpen} onClose={() => setBaselineOpen(false)} title="Ghi nhận hiện trạng" subtitle="Thêm bản ghi mới; các ghi nhận trước vẫn được giữ để đối chiếu.">
+        <div className="space-y-3">
+          <label className="block text-xs font-semibold">Học viên *</label>
+          <select id="baseline-learner" value={baselineLearnerId} onChange={e=>setBaselineLearnerId(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-sm">
+            <option value="">Chọn học viên trong khóa</option>
+            {courseLearners.filter(u=>u.membershipId).map(u=><option key={u.id} value={u.id}>{u.name} · {u.code}</option>)}
+          </select>
+          <div className="grid grid-cols-2 gap-3">
+            <div><label htmlFor="baseline-dimension" className="block text-xs font-semibold mb-1">Chỉ tiêu / năng lực *</label><input id="baseline-dimension" value={baselineDimension} onChange={e=>setBaselineDimension(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-sm" /></div>
+            <div><label htmlFor="baseline-value" className="block text-xs font-semibold mb-1">Giá trị gốc hoặc khoảng *</label><input id="baseline-value" value={baselineValue} onChange={e=>setBaselineValue(e.target.value)} placeholder="VD: 30–40" className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-sm" /></div>
+            <div><label htmlFor="baseline-unit" className="block text-xs font-semibold mb-1">Đơn vị</label><input id="baseline-unit" value={baselineUnit} onChange={e=>setBaselineUnit(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-sm" /></div>
+            <div><label htmlFor="baseline-source" className="block text-xs font-semibold mb-1">Nguồn quan sát *</label><input id="baseline-source" value={baselineSource} onChange={e=>setBaselineSource(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-sm" /></div>
+          </div>
+          <div><label htmlFor="baseline-note" className="block text-xs font-semibold mb-1">Ghi chú diễn giải</label><textarea id="baseline-note" rows={3} value={baselineNote} onChange={e=>setBaselineNote(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-sm" /></div>
+          <div className="flex justify-end gap-2 pt-3 border-t border-[#E4E8F0]"><button type="button" onClick={()=>setBaselineOpen(false)} className="px-4 py-2 rounded-xl border text-sm">Hủy</button><button type="button" disabled={!baselineLearnerId || baselineDimension.trim().length<2 || !baselineValue.trim() || baselineSource.trim().length<2} onClick={()=>void onRunMutation(async()=>{
+            const learner=courseLearners.find(u=>u.id===baselineLearnerId);
+            if(!learner?.membershipId)throw new Error('Hồ sơ học viên không còn hợp lệ.');
+            await apiClient.createBaseline({membershipId:learner.membershipId,courseId:course.id,learnerId:learner.id,dimension:baselineDimension.trim(),capturedDate:state.serverVnNow.date,source:baselineSource.trim(),rawText:baselineValue.trim(),unit:baselineUnit.trim(),normalizationNote:baselineNote.trim()});
+            setBaselineOpen(false);setBaselineDimension('');setBaselineValue('');setBaselineUnit('');setBaselineSource('');setBaselineNote('');
+          },'Đã ghi nhận hiện trạng.')} className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold disabled:opacity-50">Lưu ghi nhận</button></div>
+        </div>
+      </Modal>
 
       {/* TAB 8: Lịch sử */}
       {activeTab === 'history' && (
@@ -1369,7 +1444,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
           return (
             <div className="space-y-5">
               <div className="p-4 rounded-xl bg-[#F5F6FA] border border-[#E4E8F0] space-y-2">
-                <p className="text-sm text-[#24334B] leading-relaxed">{refreshedAsg.description}</p>
+                <p className="text-sm text-[#24334B] leading-relaxed">{refreshedAsg.description || 'Bài tập chưa có mô tả. Người phụ trách có thể bổ sung yêu cầu trong phần tạo nội dung khóa học.'}</p>
                 {refreshedAsg.instructions && (
                   <p className="text-xs text-[#5B6B84]">{refreshedAsg.instructions}</p>
                 )}
@@ -1532,6 +1607,23 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                   </div>
                 </>
               )}
+              {(actor.role === 'admin' || actor.role === 'mentor') && <div className="space-y-3">
+                <h3 className="text-sm font-semibold text-[#24334B]">Bài nộp của học viên ({refreshedAsg.submissions.length})</h3>
+                {refreshedAsg.submissions.length===0 && <p className="text-xs text-[#5B6B84]">Chưa có bài nộp. Học viên đã ghi danh sẽ thấy nút mở bài, lưu nháp và nộp tệp trong tài khoản của họ.</p>}
+                {refreshedAsg.submissions.map(sub=><div key={sub.id} className="p-3 rounded-xl border border-[#E4E8F0] space-y-2 text-xs">
+                  <div className="flex justify-between gap-2"><strong>{state.users.find(u=>u.id===sub.learnerId)?.name||sub.learnerId}</strong><StatusTag label={sub.status} tone={mapWorkflowTone(sub.status)} /></div>
+                  {sub.text && <p className="whitespace-pre-wrap">{sub.text}</p>}
+                  {sub.attachments.map((file,i)=><button key={`${file.fileId||file.name}-${i}`} type="button" onClick={()=>void handleDownloadFile(file.fileId,file.name)} className="block text-[#D7193F] hover:underline">{file.name}</button>)}
+                  <p>Điểm: {sub.score===null?'Chưa chấm':`${sub.score}/${refreshedAsg.maxScore}`}{sub.feedback?` · ${sub.feedback}`:''}</p>
+                  <button type="button" onClick={()=>{setGradingSubId(sub.id);setGradeScore(sub.score===null?'':String(sub.score));setGradeFeedback(sub.feedback||'');setGradeResubmit(false);}} className="px-3 py-1.5 rounded-lg border border-[#D7193F] text-[#D7193F] font-semibold">Chấm / nhận xét</button>
+                  {gradingSubId===sub.id && <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E4E8F0]">
+                    <div><label htmlFor="course-grade-score" className="block mb-1">Điểm (0 được chấp nhận)</label><input id="course-grade-score" type="number" min={0} max={refreshedAsg.maxScore} value={gradeScore} onChange={e=>setGradeScore(e.target.value)} className="w-full px-3 py-2 rounded-lg border" /></div>
+                    <div><label htmlFor="course-grade-feedback" className="block mb-1">Nhận xét</label><input id="course-grade-feedback" value={gradeFeedback} onChange={e=>setGradeFeedback(e.target.value)} className="w-full px-3 py-2 rounded-lg border" /></div>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={gradeResubmit} onChange={e=>setGradeResubmit(e.target.checked)} />Yêu cầu nộp lại</label>
+                    <div className="flex justify-end"><button type="button" disabled={!gradeResubmit && (gradeScore.trim()===''||Number(gradeScore)>refreshedAsg.maxScore||Number(gradeScore)<0)} onClick={()=>void onRunMutation(()=>apiClient.gradeSubmission(sub.id,{score:gradeResubmit?null:Number(gradeScore),feedback:gradeFeedback.trim(),requestResubmit:gradeResubmit}),'Đã lưu kết quả bài nộp.').then(ok=>{if(ok)setGradingSubId(null);})} className="px-3 py-2 rounded-lg bg-[#D7193F] text-white disabled:opacity-50">Lưu chấm bài</button></div>
+                  </div>}
+                </div>)}
+              </div>}
             </div>
           );
         })()}

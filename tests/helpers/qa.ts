@@ -26,6 +26,7 @@ export async function createFixture(){
    // A UI test may create extra intakes before failing. All belong to this unique QA version.
    const extra=await row(rootDb.from('intakes').select('id').eq('program_version_id',versionId));
    for(const item of extra.filter(x=>x.id!==intakeId)){
+     await rootDb.from('mentor_work_tasks').delete().eq('intake_id',item.id);
      await rootDb.from('attendance_records').delete().eq('intake_id',item.id);
      await rootDb.from('courses').delete().eq('intake_id',item.id);
      await rootDb.from('intake_memberships').delete().eq('intake_id',item.id);
@@ -33,6 +34,7 @@ export async function createFixture(){
      await rootDb.from('intakes').delete().eq('id',item.id);
    }
    if(intakeId){
+     await rootDb.from('mentor_work_tasks').delete().eq('intake_id',intakeId);
      const records=await rootDb.from('attendance_records').select('id').eq('intake_id',intakeId);
      const keys=(records.data??[]).flatMap(r=>['clock-in:'+r.id,'clock-out:'+r.id]);
      if(keys.length)await rootDb.from('notifications').delete().in('event_key',keys);

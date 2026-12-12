@@ -64,6 +64,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
   const rawPracticeEvents=(raw.practiceEvents || []) as DbRow<'practice_event_history'>[];
   const rawSubmissionRevisions=(raw.submissionRevisions || []) as DbRow<'assignment_submission_revisions'>[];
   const rawUsers = (raw.users as Array<DbRow<'profiles'> & {username?:string}>) || [];
+  const archivedUserIds=new Map(((raw.archivedUsers || []) as Array<{id:string;archived_at:string}>).map(u=>[u.id,u.archived_at]));
   const rawIntakes = (raw.intakes as Array<DbRow<'intakes'>>) || [];
   const rawIntakeMentors = (raw.intakeMentors as Array<DbRow<'intake_mentors'>>) || [];
   const rawMemberships = (raw.memberships as Array<(DbRow<'intake_memberships'> & {private_note?:string})>) || [];
@@ -94,6 +95,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
   const rawMeetings = (raw.mentoringMeetings as Array<DbRow<'mentoring_meetings'>>) || [];
   const rawPrivateNotes = (raw.mentoringPrivateNotes as Array<DbRow<'mentoring_private_notes'>>) || [];
   const rawTasks = (raw.mentoringTasks as Array<DbRow<'mentoring_tasks'>>) || [];
+  const rawMentorWork = (raw.mentorWorkTasks as Array<DbRow<'mentor_work_tasks'>>) || [];
   const rawBaselines = (raw.baselineSnapshots as Array<DbRow<'baseline_snapshots'>>) || [];
   const rawNotifications = (raw.notifications as Array<DbRow<'notifications'>>) || [];
   const rawThreads = (raw.discussionThreads as Array<DbRow<'discussion_threads'>>) || [];
@@ -158,6 +160,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
       role,
       roleLabel: ROLE_LABELS[role],
       accountStatus: (u.account_status as 'active' | 'locked') || 'active',
+      archivedAt: archivedUserIds.get(id) || null,
       mustChangePassword: Boolean(u.must_change_password),
       department: String(u.department || 'Chi nhánh SSI'),
       membershipId: memb ? String(memb.id) : undefined,
@@ -395,6 +398,8 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
         minMaterialPercent: Number(completion.minMaterialPercent ?? 80),
         minAttendancePercent: Number(completion.minAttendancePercent ?? 85),
         requireChecklistApproved: Boolean(completion.requireChecklistApproved ?? true),
+        checklistMode: completion.checklistMode === 'assignment_count' ? 'assignment_count' : 'standard',
+        requiredAssignmentCount: Number(completion.requiredAssignmentCount ?? 1),
       },
       mentorName: cohort?.mentorName || 'Mentor chi nhánh',
       enrolledUserIds: enrolledIds,
@@ -779,6 +784,8 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
       nextActions: String(m.next_actions || ''),
     })),
     mentoringTasks,
+    mentorWorkTasks: rawMentorWork.map(t=>({id:t.id,intakeId:t.intake_id,courseId:t.course_id,mentorId:t.mentor_id,assignedBy:t.assigned_by,title:t.title,description:t.description,dueAt:t.due_at,status:t.status as 'Đã giao'|'Đã báo cáo'|'Yêu cầu sửa'|'Đã duyệt',evidenceText:t.evidence_text,reviewNote:t.review_note,submittedAt:t.submitted_at,reviewedAt:t.reviewed_at})),
+    mentorReviewCounts: (()=>{const result:Record<string,number>={};const journalCourse=new Map(rawJournals.map(j=>[j.id,j.course_id]));const checklistCourse=new Map(rawChecklist.map(i=>[i.id,i.course_id]));for(const r of rawJournalRevisions){if(!['Đã duyệt','Yêu cầu sửa','Mở lại'].includes(r.status))continue;const key=`${r.actor_id}:${journalCourse.get(r.journal_id)}`;result[key]=(result[key]||0)+1;}for(const r of rawChecklistHistory){if(!['Đã duyệt','Yêu cầu sửa'].includes(r.status))continue;const key=`${r.actor_id}:${checklistCourse.get(r.checklist_item_id)}`;result[key]=(result[key]||0)+1;}return result;})(),
     mentoringPrivateNotes: rawPrivateNotes.map((pn) => ({
       id: String(pn.id),
       meetingId: String(pn.meeting_id),

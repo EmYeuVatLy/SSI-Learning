@@ -27,6 +27,7 @@ import {
   WorkspaceSpace,
 } from '../../types/lms';
 import { SsiLogoMark } from '../common/BrandArtwork';
+import { buildAdminPath, buildLearnerPath } from '../../utils/router';
 
 interface AppShellProps {
   state: LmsStoreState;
@@ -229,10 +230,15 @@ export const AppShell: React.FC<AppShellProps> = ({
                 const Icon = item.icon;
                 const active = learnerNav === item.key;
                 return (
-                  <button
+                  <a
                     key={item.key}
-                    type="button"
-                    onClick={() => onSelectLearnerNav(item.key)}
+                    href={buildLearnerPath(item.key)}
+                    role="button"
+                    onClick={(event) => {
+                      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      onSelectLearnerNav(item.key);
+                    }}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14px] font-medium transition-colors whitespace-nowrap ${
                       active
                         ? 'bg-[#FDF2F4] text-[#D7193F] font-semibold'
@@ -241,7 +247,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   >
                     <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#D7193F]' : ''}`} />
                     <span className="truncate">{item.label}</span>
-                  </button>
+                  </a>
                 );
               })
             : visibleAdminMenu.map((item) => {
@@ -261,10 +267,15 @@ export const AppShell: React.FC<AppShellProps> = ({
                 }
 
                 return (
-                  <button
+                  <a
                     key={item.key}
-                    type="button"
-                    onClick={() => onSelectAdminNav(item.key)}
+                    href={buildAdminPath(item.key)}
+                    role="button"
+                    onClick={(event) => {
+                      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      onSelectAdminNav(item.key);
+                    }}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[14px] font-medium transition-colors whitespace-nowrap ${
                       active
                         ? 'bg-[#FDF2F4] text-[#D7193F] font-semibold'
@@ -282,7 +293,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                         {badgeCount}
                       </span>
                     )}
-                  </button>
+                  </a>
                 );
               })}
         </nav>

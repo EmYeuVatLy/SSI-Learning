@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronRight, Layers, Plus } from 'lucide-react';
 import { DEFAULT_SHIFT_CONFIG } from '../../../shared/time';
+import { DEFAULT_PROGRAM_CONFIG, type TemplateRoadmapPhase } from '../../../shared/templates';
+import {parseProgramConfig} from '../../../shared/program-config';
 import type { LmsStoreState, UserProfile } from '../../types/lms';
 import { apiClient } from '../../services/apiClient';
 import { formatVnDate } from '../../utils/lmsHelpers';
@@ -41,6 +43,7 @@ export const AdminProgram: React.FC<AdminProgramProps> = ({ state, actor, onRunM
   const [vMinHours, setVMinHours] = useState(28);
   const [vHidePending, setVHidePending] = useState(true);
   const [vErr, setVErr] = useState<string | null>(null);
+  const [vRoadmap,setVRoadmap]=useState<TemplateRoadmapPhase[]>(()=>DEFAULT_PROGRAM_CONFIG.templates.roadmapPhases.map(p=>({...p,targets:{...p.targets}})));
 
   const selected =
     state.programVersions.find((v) => v.id === selectedId) || state.programVersions[0];
@@ -62,11 +65,13 @@ export const AdminProgram: React.FC<AdminProgramProps> = ({ state, actor, onRunM
       setVErr('Tổng trọng số (Quiz + Bài tập + Cuối khóa) phải bằng 100%.');
       return;
     }
+    if(!vRoadmap.length || vRoadmap[0].weekFrom!==1 || vRoadmap.some((phase,index)=>!phase.title.trim()||phase.weekTo<phase.weekFrom||(index>0&&phase.weekFrom!==vRoadmap[index-1].weekTo+1))){setVErr('Lộ trình cần bắt đầu từ tuần 1, các giai đoạn liên tục và có tên.');return;}
     setVErr(null);
     setConfirmOpen(true);
   };
 
   const commitFutureVersion = () => {
+    const baseConfiguration=parseProgramConfig(selected?.rawConfig);
     void onRunMutation(
       () =>
         apiClient.createProgramVersion({
@@ -79,6 +84,7 @@ export const AdminProgram: React.FC<AdminProgramProps> = ({ state, actor, onRunM
             vNote.trim() ||
             'Cấu hình hiệu lực tương lai — bảo toàn toàn bộ kết quả của phiên bản cũ.',
           config: {
+            ...baseConfiguration,
             academic: {
               passScore: vPass,
               quizWeight: vQuizW,
@@ -86,20 +92,22 @@ export const AdminProgram: React.FC<AdminProgramProps> = ({ state, actor, onRunM
               finalExamWeight: vFinalW,
             },
             attendance: {
-              shiftStart: DEFAULT_SHIFT_CONFIG.shiftStart,
-              shiftEnd: DEFAULT_SHIFT_CONFIG.shiftEnd,
+              ...baseConfiguration.attendance,
               lateThreshold: vLate,
               minAttendancePercent: vMinAtt,
             },
             kpi: {
+              ...baseConfiguration.kpi,
               minWeeklyHours: vMinHours,
               requireMentorApprovalBeforePublish: true,
               allowRangeEvaluation: true,
             },
             visibility: {
+              ...baseConfiguration.visibility,
               hidePendingComponentScores: vHidePending,
               allowProvisionalTotal: true,
             },
+            templates:{...baseConfiguration.templates,roadmapPhases:vRoadmap.map((phase,index)=>({...phase,order:index+1,weekLabel:phase.weekFrom===phase.weekTo?`Tuần ${phase.weekFrom}`:`Tuần ${phase.weekFrom}–${phase.weekTo}`}))},
           },
         }),
       `Đã tạo phiên bản ${vCode.trim()} hiệu lực từ ${formatVnDate(vEffective)}.`
@@ -125,6 +133,7 @@ export const AdminProgram: React.FC<AdminProgramProps> = ({ state, actor, onRunM
             type="button"
             onClick={() => {
               setVErr(null);
+              setVRoadmap(parseProgramConfig(selected?.rawConfig).templates.roadmapPhases.map(p=>({...p,targets:{...p.targets}})));
               setModalOpen(true);
             }}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] whitespace-nowrap"
@@ -483,6 +492,16 @@ export const AdminProgram: React.FC<AdminProgramProps> = ({ state, actor, onRunM
             />
             Bảo vệ không lộ điểm ẩn qua tổng tạm tính
           </label>
+          <div className="space-y-2 rounded-xl border border-[#E4E8F0] p-3">
+            <div className="flex items-center justify-between"><div><div className="text-xs font-semibold">Lộ trình tuần của phiên bản mới</div><p className="text-[11px] text-[#5B6B84]">Sao chép từ phiên bản đang chọn; SSI 01 và các đợt cũ được giữ nguyên.</p></div><button type="button" onClick={()=>setVRoadmap(prev=>{const last=prev[prev.length-1];return [...prev,{order:prev.length+1,weekFrom:(last?.weekTo||0)+1,weekTo:(last?.weekTo||0)+4,weekLabel:'',title:'Giai đoạn mới',targetOutcome:'',targets:{...(last?.targets||{})}}];})} className="text-xs text-[#D7193F] font-semibold">+ Thêm giai đoạn</button></div>
+            <div className="max-h-64 overflow-y-auto space-y-2">{vRoadmap.map((phase,index)=><div key={index} className="grid grid-cols-12 gap-2 items-center text-xs">
+              <input type="number" min={1} aria-label={`Từ tuần giai đoạn ${index+1}`} value={phase.weekFrom} onChange={e=>setVRoadmap(prev=>prev.map((p,i)=>i===index?{...p,weekFrom:Number(e.target.value)}:p))} className="col-span-2 px-2 py-1.5 rounded border" />
+              <input type="number" min={1} aria-label={`Đến tuần giai đoạn ${index+1}`} value={phase.weekTo} onChange={e=>setVRoadmap(prev=>prev.map((p,i)=>i===index?{...p,weekTo:Number(e.target.value)}:p))} className="col-span-2 px-2 py-1.5 rounded border" />
+              <input aria-label={`Tên giai đoạn ${index+1}`} value={phase.title} onChange={e=>setVRoadmap(prev=>prev.map((p,i)=>i===index?{...p,title:e.target.value}:p))} className="col-span-3 px-2 py-1.5 rounded border" />
+              <input aria-label={`Kết quả giai đoạn ${index+1}`} value={phase.targetOutcome} onChange={e=>setVRoadmap(prev=>prev.map((p,i)=>i===index?{...p,targetOutcome:e.target.value}:p))} className="col-span-4 px-2 py-1.5 rounded border" />
+              <button type="button" disabled={vRoadmap.length<=1} onClick={()=>setVRoadmap(prev=>prev.filter((_,i)=>i!==index))} className="col-span-1 text-[#D7193F] disabled:opacity-30" aria-label={`Bỏ giai đoạn ${index+1}`}>×</button>
+            </div>)}</div>
+          </div>
           <div>
             <label htmlFor="prog-v-note" className="block text-xs font-semibold text-[#24334B] mb-1">
               Ghi chú phiên bản

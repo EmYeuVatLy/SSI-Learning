@@ -908,6 +908,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"mentor_work_tasks": {
+                  Row: {
+                    "assigned_by": string,"course_id": string,"created_at": string,"description": string,"due_at": string,"evidence_text": string,"id": string,"intake_id": string,"mentor_id": string,"review_note": string,"reviewed_at": string | null,"status": string,"submitted_at": string | null,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assigned_by": string,"course_id": string,"created_at"?: string,"description"?: string,"due_at": string,"evidence_text"?: string,"id"?: string,"intake_id": string,"mentor_id": string,"review_note"?: string,"reviewed_at"?: string | null,"status"?: string,"submitted_at"?: string | null,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "assigned_by"?: string,"course_id"?: string,"created_at"?: string,"description"?: string,"due_at"?: string,"evidence_text"?: string,"id"?: string,"intake_id"?: string,"mentor_id"?: string,"review_note"?: string,"reviewed_at"?: string | null,"status"?: string,"submitted_at"?: string | null,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mentor_work_tasks_assigned_by_fkey"
+      columns: ["assigned_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mentor_work_tasks_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mentor_work_tasks_intake_id_fkey"
+      columns: ["intake_id"]
+isOneToOne: false
+      referencedRelation: "intakes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mentor_work_tasks_mentor_id_fkey"
+      columns: ["mentor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"mentoring_meetings": {
                   Row: {
                     "course_id": string | null,"created_at": string,"id": string,"intake_id": string,"learner_id": string,"meeting_at": string,"mentor_id": string,"next_actions": string,"shared_summary": string,"title": string
@@ -1084,14 +1122,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "account_status": string,"code": string,"created_at": string,"department": string,"display_email": string | null,"full_name": string,"id": string,"must_change_password": boolean,"role": string,"updated_at": string
+                    "account_status": string,"archived_at": string | null,"code": string,"created_at": string,"department": string,"display_email": string | null,"full_name": string,"id": string,"must_change_password": boolean,"role": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_status"?: string,"code": string,"created_at"?: string,"department"?: string,"display_email"?: string | null,"full_name": string,"id": string,"must_change_password"?: boolean,"role": string,"updated_at"?: string
+                    "account_status"?: string,"archived_at"?: string | null,"code": string,"created_at"?: string,"department"?: string,"display_email"?: string | null,"full_name": string,"id": string,"must_change_password"?: boolean,"role": string,"updated_at"?: string
                   }
                   Update: {
-                    "account_status"?: string,"code"?: string,"created_at"?: string,"department"?: string,"display_email"?: string | null,"full_name"?: string,"id"?: string,"must_change_password"?: boolean,"role"?: string,"updated_at"?: string
+                    "account_status"?: string,"archived_at"?: string | null,"code"?: string,"created_at"?: string,"department"?: string,"display_email"?: string | null,"full_name"?: string,"id"?: string,"must_change_password"?: boolean,"role"?: string,"updated_at"?: string
                   }
                   Relationships: [
 
@@ -1656,6 +1694,37 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rpc_admin_create_journal":
+{ Args: { "p_course_id": string | null,"p_label": string | null,"p_learner_id": string | null,"p_period": string | null }; Returns: {
+              "blockers_summary": string,
+"course_id": string,
+"created_at": string,
+"due_at": string,
+"evidence_links": NonNullable<Json>,
+"id": string,
+"kpi_metrics": NonNullable<Json>,
+"kpi_published": boolean,
+"kpi_summary": NonNullable<Json>,
+"learner_id": string,
+"membership_id": string,
+"next_plan": string,
+"period_code": string,
+"period_label": string,
+"results_summary": string,
+"reviewed_at": string | null,
+"reviewed_by": string | null,
+"revision": number,
+"roadmap_phase": string,
+"status": string,
+"updated_at": string,
+"work_summary": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "weekly_journals"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "rpc_archive_attendance":
 { Args: { "p_archived": boolean | null,"p_expected_revision": number | null,"p_reason": string | null,"p_record_id": string | null }; Returns: {
               "archived": boolean,
@@ -1775,6 +1844,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rpc_clone_intake":
+{ Args: { "p_code": string | null,"p_end": string | null,"p_name": string | null,"p_source": string | null,"p_start": string | null }; Returns: Json
+                           },
 "rpc_consume_login_attempt":
 { Args: { "p_key": string | null,"p_limit": number | null }; Returns: boolean
                            },
@@ -1837,37 +1909,6 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "courses"
-        isOneToOne: true
-        isSetofReturn: false
-      } },
-"rpc_admin_create_journal":
-{ Args: { "p_course_id": string | null,"p_label": string | null,"p_learner_id": string | null,"p_period": string | null }; Returns: {
-              "blockers_summary": string,
-"course_id": string,
-"created_at": string,
-"due_at": string,
-"evidence_links": NonNullable<Json>,
-"id": string,
-"kpi_metrics": NonNullable<Json>,
-"kpi_published": boolean,
-"kpi_summary": NonNullable<Json>,
-"learner_id": string,
-"membership_id": string,
-"next_plan": string,
-"period_code": string,
-"period_label": string,
-"results_summary": string,
-"reviewed_at": string | null,
-"reviewed_by": string | null,
-"revision": number,
-"roadmap_phase": string,
-"status": string,
-"updated_at": string,
-"work_summary": string
-            }
-                          SetofOptions: {
-        from: "*"
-        to: "weekly_journals"
         isOneToOne: true
         isSetofReturn: false
       } },

@@ -32,6 +32,23 @@ test('Admin creates an intake and course, learner opens assigned course in anoth
  await admin.screenshot({path:'.review/admin-courses.png',fullPage:true});await learner.screenshot({path:'.review/learner-course.png',fullPage:true});expect(errors).toEqual([]);
  }finally{if(createdIntake){await rootDb.from('courses').delete().eq('intake_id',createdIntake);await rootDb.from('intakes').delete().eq('id',createdIntake);}await a.close();await b.close();}
 });
+test('Admin configures assignment checklist and assigns mentor work from the course screen',async({browser})=>{
+ const context=await browser.newContext();const admin=await context.newPage();
+ try{
+  await login(admin,f.admin);
+  const newTabPromise=context.waitForEvent('page');
+  await admin.getByRole('navigation',{name:'Điều hướng chính'}).getByRole('button',{name:'Khóa học & đợt',exact:true}).click({modifiers:['Control']});
+  const second=await newTabPromise;await second.waitForLoadState();await expect(second).toHaveURL(/quan-tri/);await second.close();
+  await admin.getByRole('button',{name:'Khóa học & đợt',exact:true}).click();
+  await admin.getByRole('button',{name:'Sửa cấu hình',exact:true}).first().click();
+  const form=admin.getByRole('dialog',{name:/Sửa khóa học/});await form.getByLabel('Kiểu checklist').selectOption('assignment_count');await form.getByLabel('Số bài cần hoàn thành').fill('2');
+  await form.getByRole('button',{name:'Lưu thay đổi',exact:true}).click();await expect(form).toHaveCount(0);
+  await admin.getByRole('button',{name:'Mở khóa học',exact:true}).first().click();await admin.getByRole('tab',{name:'Checklist',exact:true}).click();await expect(admin.getByText('Checklist theo bài tập được chấm')).toBeVisible();
+  await admin.getByRole('tab',{name:'Kèm cặp',exact:true}).click();
+  await admin.getByLabel('Mentor nhận việc').selectOption(f.mentor.id);await admin.getByLabel('Tên việc mentor').fill('Đối chiếu nhật ký QA');await admin.getByLabel('Mô tả việc mentor').fill('Phản hồi nhật ký thực tập');await admin.getByLabel('Hạn việc mentor').fill('2027-12-01T10:00');
+  const taskResponse=admin.waitForResponse(r=>r.url().endsWith('/api/practice/mentoring/mentor-work')&&r.request().method()==='POST');await admin.getByRole('button',{name:'Giao nhiệm vụ',exact:true}).click();expect((await taskResponse).status()).toBe(201);await expect(admin.getByText('Đối chiếu nhật ký QA',{exact:true})).toBeVisible();
+ }finally{await context.close();}
+});
 test('Clock-in notifies admin, checkout persists after reload without approving itself',async({browser})=>{
  const a=await browser.newContext(),b=await browser.newContext();const admin=await a.newPage(),learner=await b.newPage();
  try{

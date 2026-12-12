@@ -15,6 +15,15 @@ export class ApiError extends Error {
   }
 }
 
+export interface QuizQuestionInput {
+  questionType:'single_choice'|'multi_choice'|'essay';
+  prompt:string;
+  options:string[];
+  points:number;
+  correctIndices:number[];
+  rubricNote:string;
+}
+
 function readCookie(name: string): string | null {
   if (typeof document === 'undefined') return null;
   const parts = document.cookie.split(';');
@@ -262,6 +271,10 @@ export const apiClient = {
       body: JSON.stringify({ accountStatus, reason }),
     }),
 
+  archiveUser: (userId:string,reason:string) => apiFetch<{ok:boolean}>(`/api/admin/users/${userId}/archive`,{method:'POST',body:JSON.stringify({reason})}),
+  restoreUser: (userId:string,reason:string) => apiFetch<{ok:boolean}>(`/api/admin/users/${userId}/restore`,{method:'POST',body:JSON.stringify({reason})}),
+  removeLearnerFromCourse: (courseId:string,learnerId:string,reason:string) => apiFetch<{ok:boolean}>(`/api/courses/${courseId}/remove-learner`,{method:'POST',body:JSON.stringify({learnerId,reason})}),
+
   resetUserPassword: (userId: string, newPassword: string, reason: string) =>
     apiFetch<{ ok: boolean }>(`/api/admin/users/${userId}/reset-password`, {
       method: 'POST',
@@ -347,6 +360,8 @@ export const apiClient = {
       body: JSON.stringify(payload),
     }),
 
+  cloneIntake: (sourceId:string,payload:{code:string;name:string;startDate:string;endDate:string}) => apiFetch<{result:{intakeId:string;courses:number;fileMaterialsNeedReupload:number}}>(`/api/intakes/${sourceId}/clone`,{method:'POST',body:JSON.stringify(payload)}),
+
   updateIntake: (id:string,payload:{code:string;name:string;programVersionId:string;startDate:string;endDate:string;status:string;mentorId?:string|null}) =>
     apiFetch<{intake:unknown}>(`/api/intakes/${id}`,{method:'PATCH',body:JSON.stringify(payload)}),
 
@@ -358,7 +373,7 @@ export const apiClient = {
     startDate: string;
     endDate: string;
     passScore: number;
-    completionCriteria?: {minMaterialPercent:number;minAttendancePercent:number;requireChecklistApproved:boolean};
+    completionCriteria?: {minMaterialPercent:number;minAttendancePercent:number;requireChecklistApproved:boolean;checklistMode:'standard'|'assignment_count';requiredAssignmentCount:number};
     status?: 'Nháp' | 'Đang mở' | 'Đã đóng' | 'Lưu trữ';
     artworkVariant?: 'crimson-grid' | 'navy-arc' | 'prism-red' | 'slate-bars';
   }) =>
@@ -376,7 +391,7 @@ export const apiClient = {
       startDate?: string;
       endDate?: string;
       passScore?: number;
-      completionCriteria?: {minMaterialPercent:number;minAttendancePercent:number;requireChecklistApproved:boolean};
+      completionCriteria?: {minMaterialPercent:number;minAttendancePercent:number;requireChecklistApproved:boolean;checklistMode:'standard'|'assignment_count';requiredAssignmentCount:number};
       status?: 'Nháp' | 'Đang mở' | 'Đã đóng' | 'Lưu trữ';
     }
   ) =>
@@ -459,20 +474,18 @@ export const apiClient = {
       weight: number;
       isHiddenScore: boolean;
       allowReviewAnswers: boolean;
-      questions: Array<{
-        questionType: 'single_choice' | 'multi_choice' | 'essay';
-        prompt: string;
-        options: string[];
-        points: number;
-        correctIndices: number[];
-        rubricNote: string;
-      }>;
+      questions: QuizQuestionInput[];
     }
   ) =>
     apiFetch<{ quiz: unknown }>(`/api/courses/${courseId}/quizzes`, {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  importQuizPreview: (courseId:string,file:File) => {
+    const body=new FormData();body.append('file',file);
+    return apiFetch<{questions:QuizQuestionInput[];count:number}>(`/api/courses/${courseId}/quizzes/import-preview`,{method:'POST',body});
+  },
 
   startQuizAttempt: (quizId: string) =>
     apiFetch<{ attempt: unknown; answers: unknown[] }>(`/api/quizzes/${quizId}/start`, {
@@ -594,6 +607,10 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  createMentorWorkTask: (payload:{courseId:string;mentorId:string;title:string;description:string;dueAt:string})=>apiFetch<{task:unknown}>('/api/practice/mentoring/mentor-work',{method:'POST',body:JSON.stringify(payload)}),
+  reportMentorWorkTask: (id:string,evidenceText:string)=>apiFetch<{task:unknown}>(`/api/practice/mentoring/mentor-work/${id}/report`,{method:'POST',body:JSON.stringify({evidenceText})}),
+  reviewMentorWorkTask: (id:string,status:'Đã duyệt'|'Yêu cầu sửa',reviewNote:string)=>apiFetch<{task:unknown}>(`/api/practice/mentoring/mentor-work/${id}/review`,{method:'POST',body:JSON.stringify({status,reviewNote})}),
 
   updateMentoringTask: (
     taskId: string,

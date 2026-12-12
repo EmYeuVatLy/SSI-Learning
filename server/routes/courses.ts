@@ -9,6 +9,7 @@ import { TEMPLATE_TRAINING_SESSIONS } from '../../shared/templates.ts';
 import { requireAuth, requireConfiguredBackend, requireRoles, verifyOriginAndCsrf, type AppHonoEnv } from '../middleware/auth.ts';
 import { appendAuditLog, createAdminClient, createUserClient } from '../supabase.ts';
 import { ensureLearnerCourseChecklistAndSessions } from './admin.ts';
+import { importQuizFile } from '../quiz-import.ts';
 
 export const courseRoutes = new Hono<AppHonoEnv>();
 
@@ -51,8 +52,17 @@ courseRoutes.patch('/intakes/:id',requireRoles('admin'),async c=>{
  return c.json({intake:saved.data});
 });
 
+courseRoutes.post('/intakes/:id/clone',requireRoles('admin'),async c=>{
+ const parsed=z.object({code:z.string().trim().min(3).max(30).regex(/^[a-zA-Z0-9_-]+$/),name:z.string().trim().min(3).max(160),startDate:z.iso.date(),endDate:z.iso.date()}).safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success||parsed.data.endDate<parsed.data.startDate)return c.json({error:'VALIDATION_ERROR',message:'Cần mã, tên và khoảng ngày hợp lệ cho đợt mới.'},400);
+ const db=createUserClient(c.get('env'),c.get('user').accessToken);
+ const result=await db.rpc('rpc_clone_intake',{p_source:c.req.param('id')!,p_code:parsed.data.code,p_name:parsed.data.name,p_start:parsed.data.startDate,p_end:parsed.data.endDate});
+ if(result.error)return c.json({error:'CLONE_FAILED',message:result.error.message},400);
+ return c.json({result:result.data},201);
+});
+
 const courseSchema = z.object({
-  completionCriteria: z.object({minMaterialPercent:z.number().min(0).max(100),minAttendancePercent:z.number().min(0).max(100),requireChecklistApproved:z.boolean()}).optional(),
+  completionCriteria: z.object({minMaterialPercent:z.number().min(0).max(100),minAttendancePercent:z.number().min(0).max(100),requireChecklistApproved:z.boolean(),checklistMode:z.enum(['standard','assignment_count']).default('standard'),requiredAssignmentCount:z.number().int().min(1).max(100).default(1)}).optional(),
   code: z.string().trim().min(3).max(40).regex(/^[a-zA-Z0-9_-]+$/, 'Mã khóa học chỉ gồm chữ, số, - hoặc _'),
   name: z.string().trim().min(3).max(160),
   intakeId: z.string().uuid(),
@@ -226,6 +236,20 @@ courseRoutes.post('/courses/:id/enroll-bulk', requireRoles('admin'), async (c) =
   }
 
   return c.json({ ok: true, result: rpcRes });
+});
+
+courseRoutes.post('/courses/:id/remove-learner', requireRoles('admin'), async c => {
+  const parsed=z.object({learnerId:z.string().uuid(),reason:z.string().trim().min(3)}).safeParse(await c.req.json().catch(()=>null));
+  if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Cần học viên và lý do gỡ khỏi khóa học.'},400);
+  const actor=c.get('user'),env=c.get('env'),courseId=c.req.param('id')!;
+  const db=createUserClient(env,actor.accessToken);
+  const found=await db.from('course_enrollments').select('id,status,course_id,user_id').eq('course_id',courseId).eq('user_id',parsed.data.learnerId).maybeSingle();
+  if(!found.data)return c.json({error:'NOT_ENROLLED',message:'Học viên chưa được ghi danh vào khóa này.'},404);
+  if(found.data.status==='suspended')return c.json({error:'ALREADY_REMOVED',message:'Học viên đã được gỡ khỏi khóa.'},409);
+  const updated=await db.from('course_enrollments').update({status:'suspended'}).eq('id',found.data.id).neq('status','suspended').select('id').maybeSingle();
+  if(updated.error||!updated.data)return c.json({error:'REMOVE_FAILED',message:updated.error?.message||'Không thể gỡ học viên khỏi khóa.'},400);
+  await appendAuditLog(env,{actorId:actor.id,action:'REMOVE_LEARNER_FROM_COURSE',entityType:'course_enrollment',entityId:found.data.id,beforeData:found.data,afterData:{...found.data,status:'suspended'},reason:parsed.data.reason});
+  return c.json({ok:true});
 });
 
 courseRoutes.post('/materials/:materialId/toggle', async (c) => {
@@ -481,6 +505,24 @@ courseRoutes.post('/courses/:courseId/materials', requireRoles('admin', 'mentor'
 
   if (error) return c.json({ error: 'MATERIAL_CREATE_FAILED', message: error.message }, 400);
   return c.json({ material: data }, 201);
+});
+
+courseRoutes.post('/courses/:courseId/quizzes/import-preview', requireRoles('admin','mentor'), async c => {
+  const courseId=c.req.param('courseId')!;
+  const db=createUserClient(c.get('env'),c.get('user').accessToken);
+  const permission=await db.rpc('app_can_review_course',{target_course_id:courseId});
+  if(permission.error||!permission.data)return c.json({error:'FORBIDDEN',message:'Không có quyền nhập đề cho khóa này.'},403);
+  let form:FormData;
+  try {form=await c.req.raw.formData();} catch {return c.json({error:'INVALID_FILE',message:'Cần chọn tệp Word hoặc Excel.'},400);}
+  const file=form.get('file');
+  if(!(file instanceof File))return c.json({error:'INVALID_FILE',message:'Cần chọn tệp Word hoặc Excel.'},400);
+  if(file.size>2_000_000)return c.json({error:'FILE_TOO_LARGE',message:'Tệp đề không được vượt 2 MB.'},413);
+  try {
+    const questions=await importQuizFile(file.name,Buffer.from(await file.arrayBuffer()));
+    return c.json({questions,count:questions.length});
+  } catch(error) {
+    return c.json({error:'IMPORT_INVALID',message:error instanceof Error?error.message:'Không đọc được tệp đề.'},400);
+  }
 });
 
 courseRoutes.post('/courses/:courseId/quizzes', requireRoles('admin', 'mentor'), async (c) => {

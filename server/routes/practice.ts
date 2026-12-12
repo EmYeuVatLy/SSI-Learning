@@ -264,6 +264,16 @@ practiceRoutes.post('/baselines', requireRoles('admin', 'mentor'), async (c) => 
   if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Dữ liệu hiện trạng ban đầu không hợp lệ.' }, 400);
 
   const db = createUserClient(env, actor.accessToken);
+  const membership = await db.from('intake_memberships').select('user_id,intake_id,status').eq('id', parsed.data.membershipId).maybeSingle();
+  if (!membership.data || membership.data.user_id !== parsed.data.learnerId || membership.data.status !== 'Đang tham gia') {
+    return c.json({ error: 'INVALID_MEMBERSHIP', message: 'Học viên không có hồ sơ đang tham gia phù hợp.' }, 400);
+  }
+  if (parsed.data.courseId) {
+    const course = await db.from('courses').select('intake_id').eq('id', parsed.data.courseId).maybeSingle();
+    if (!course.data || course.data.intake_id !== membership.data.intake_id) {
+      return c.json({ error: 'INVALID_COURSE', message: 'Khóa học không thuộc đợt của học viên.' }, 400);
+    }
+  }
   const { data, error } = await db
     .from('baseline_snapshots')
     .insert({
@@ -351,4 +361,37 @@ practiceRoutes.post('/mentoring/tasks/:id/update', async (c) => {
   const { data: updated, error } = await db.from('mentoring_tasks').update(patch).eq('id', id).select().single();
   if (error) return c.json({ error: 'TASK_UPDATE_FAILED', message: error.message }, 400);
   return c.json({ task: updated });
+});
+
+practiceRoutes.post('/mentoring/mentor-work', requireRoles('admin'), async c=>{
+  const parsed=z.object({courseId:z.string().uuid(),mentorId:z.string().uuid(),title:z.string().trim().min(2).max(160),description:z.string().max(5000).default(''),dueAt:z.iso.datetime({offset:true})}).safeParse(await c.req.json().catch(()=>null));
+  if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Thông tin giao việc mentor chưa hợp lệ.'},400);
+  const actor=c.get('user'),db=createUserClient(c.get('env'),actor.accessToken);
+  const {data:course}=await db.from('courses').select('intake_id').eq('id',parsed.data.courseId).single();
+  if(!course)return c.json({error:'NOT_FOUND',message:'Không tìm thấy khóa học.'},404);
+  const {data,error}=await db.from('mentor_work_tasks').insert({intake_id:course.intake_id,course_id:parsed.data.courseId,mentor_id:parsed.data.mentorId,assigned_by:actor.id,title:parsed.data.title,description:parsed.data.description,due_at:parsed.data.dueAt}).select().single();
+  if(error)return c.json({error:'MENTOR_TASK_CREATE_FAILED',message:error.message},400);
+  return c.json({task:data},201);
+});
+
+practiceRoutes.post('/mentoring/mentor-work/:id/report',requireRoles('mentor'),async c=>{
+  const parsed=z.object({evidenceText:z.string().trim().min(2).max(10000)}).safeParse(await c.req.json().catch(()=>null));
+  if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Cần nội dung báo cáo công việc.'},400);
+  const actor=c.get('user'),db=createUserClient(c.get('env'),actor.accessToken);
+  const {data:task}=await db.from('mentor_work_tasks').select('status').eq('id',c.req.param('id')!).eq('mentor_id',actor.id).single();
+  if(!task||!['Đã giao','Yêu cầu sửa'].includes(task.status))return c.json({error:'INVALID_STATE',message:'Công việc không thể gửi báo cáo ở trạng thái này.'},409);
+  const {data,error}=await db.from('mentor_work_tasks').update({status:'Đã báo cáo',evidence_text:parsed.data.evidenceText}).eq('id',c.req.param('id')!).eq('mentor_id',actor.id).select().single();
+  if(error)return c.json({error:'MENTOR_TASK_REPORT_FAILED',message:error.message},400);
+  return c.json({task:data});
+});
+
+practiceRoutes.post('/mentoring/mentor-work/:id/review',requireRoles('admin'),async c=>{
+  const parsed=z.object({status:z.enum(['Đã duyệt','Yêu cầu sửa']),reviewNote:z.string().trim().max(5000).default('')}).safeParse(await c.req.json().catch(()=>null));
+  if(!parsed.success||parsed.data.status==='Yêu cầu sửa'&&!parsed.data.reviewNote)return c.json({error:'VALIDATION_ERROR',message:'Cần trạng thái và nhận xét hợp lệ.'},400);
+  const db=createUserClient(c.get('env'),c.get('user').accessToken);
+  const {data:before}=await db.from('mentor_work_tasks').select('status').eq('id',c.req.param('id')!).single();
+  if(!before||before.status!=='Đã báo cáo')return c.json({error:'INVALID_STATE',message:'Chỉ duyệt công việc mentor đã báo cáo.'},409);
+  const {data,error}=await db.from('mentor_work_tasks').update({status:parsed.data.status,review_note:parsed.data.reviewNote,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',c.req.param('id')!).select().single();
+  if(error)return c.json({error:'MENTOR_TASK_REVIEW_FAILED',message:error.message},400);
+  return c.json({task:data});
 });

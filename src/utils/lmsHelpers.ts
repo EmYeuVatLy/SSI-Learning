@@ -337,7 +337,7 @@ export function deriveCalendarEvents(state: LmsStoreState, learnerId: string): C
         date: dateStr,
         timeLabel: q.dueDate.slice(11, 16) || '23:59',
         type: 'Kiểm tra',
-        targetTab: 'training',
+        targetTab: 'exam',
         targetItemId: q.id,
       });
     }

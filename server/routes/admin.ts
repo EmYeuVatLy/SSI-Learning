@@ -131,8 +131,9 @@ adminRoutes.patch('/users/:id/status', async (c) => {
   }
 
   const admin = createAdminClient(env);
-  const { data: before } = await admin.from('profiles').select('account_status').eq('id', targetId).single();
+  const { data: before } = await admin.from('profiles').select('account_status,archived_at').eq('id', targetId).single();
   if(!before)return c.json({error:'NOT_FOUND',message:'Không tìm thấy tài khoản.'},404);
+  if(before.archived_at)return c.json({error:'ARCHIVED_ACCOUNT',message:'Tài khoản đã ẩn. Khôi phục tài khoản trước khi thay đổi trạng thái.'},400);
   const changed=await admin.from('profiles').update({ account_status: parsed.data.accountStatus, updated_at: new Date().toISOString() }).eq('id', targetId);
   if(changed.error)return c.json({error:'UPDATE_FAILED',message:'Không đổi được trạng thái.'},500);
   if(parsed.data.accountStatus==='locked'){const revoked=await admin.rpc('rpc_revoke_user_sessions',{p_user_id:targetId});if(revoked.error)return c.json({error:'REVOKE_FAILED',message:'Đã khóa tài khoản nhưng chưa thu hồi được phiên; vui lòng thử lại.'},503);}
@@ -148,6 +149,37 @@ adminRoutes.patch('/users/:id/status', async (c) => {
   });
 
   return c.json({ ok: true });
+});
+
+adminRoutes.post('/users/:id/archive', async c => {
+  const env=c.get('env'),actor=c.get('user'),targetId=c.req.param('id')!;
+  const parsed=z.object({reason:z.string().trim().min(3)}).safeParse(await c.req.json().catch(()=>null));
+  if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Cần ghi lý do ẩn tài khoản.'},400);
+  if(targetId===actor.id)return c.json({error:'SELF_ARCHIVE_BLOCKED',message:'Không thể tự ẩn tài khoản quản trị đang dùng.'},400);
+  const admin=createAdminClient(env);
+  const before=await admin.from('profiles').select('id,role,account_status,archived_at').eq('id',targetId).maybeSingle();
+  if(!before.data)return c.json({error:'NOT_FOUND',message:'Không tìm thấy tài khoản.'},404);
+  if(before.data.archived_at)return c.json({error:'ALREADY_ARCHIVED',message:'Tài khoản đã được ẩn.'},409);
+  const now=new Date().toISOString();
+  const changed=await admin.from('profiles').update({account_status:'locked',archived_at:now,updated_at:now}).eq('id',targetId).is('archived_at',null);
+  if(changed.error)return c.json({error:'ARCHIVE_FAILED',message:changed.error.message},400);
+  const revoked=await admin.rpc('rpc_revoke_user_sessions',{p_user_id:targetId});
+  if(revoked.error)return c.json({error:'REVOKE_FAILED',message:'Đã khóa tài khoản nhưng chưa thu hồi được phiên; vui lòng thử lại.'},503);
+  await appendAuditLog(env,{actorId:actor.id,action:'ARCHIVE_USER',entityType:'profile',entityId:targetId,beforeData:before.data,afterData:{account_status:'locked',archived_at:now},reason:parsed.data.reason});
+  return c.json({ok:true});
+});
+
+adminRoutes.post('/users/:id/restore', async c => {
+  const env=c.get('env'),actor=c.get('user'),targetId=c.req.param('id')!;
+  const parsed=z.object({reason:z.string().trim().min(3)}).safeParse(await c.req.json().catch(()=>null));
+  if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Cần ghi lý do khôi phục tài khoản.'},400);
+  const admin=createAdminClient(env);
+  const before=await admin.from('profiles').select('id,account_status,archived_at').eq('id',targetId).maybeSingle();
+  if(!before.data?.archived_at)return c.json({error:'NOT_ARCHIVED',message:'Tài khoản chưa được ẩn.'},400);
+  const changed=await admin.from('profiles').update({archived_at:null,updated_at:new Date().toISOString()}).eq('id',targetId);
+  if(changed.error)return c.json({error:'RESTORE_FAILED',message:changed.error.message},400);
+  await appendAuditLog(env,{actorId:actor.id,action:'RESTORE_USER',entityType:'profile',entityId:targetId,beforeData:before.data,afterData:{account_status:'locked',archived_at:null},reason:parsed.data.reason});
+  return c.json({ok:true});
 });
 
 adminRoutes.post('/users/:id/reset-password', async (c) => {

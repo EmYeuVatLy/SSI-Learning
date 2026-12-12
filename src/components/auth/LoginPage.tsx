@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { AlertCircle, ArrowRight, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import type { BackendHealthStatus } from '../../types/lms';
 import { ApiError, apiClient } from '../../services/apiClient';
-import { SsiLogoMark } from '../common/BrandArtwork';
 import { Panel } from '../common/UiPrimitives';
 
 interface LoginPageProps {
@@ -61,23 +60,24 @@ export const LoginPage: React.FC<LoginPageProps> = ({ health, onLoggedIn }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F6FA] flex items-center justify-center p-6 text-[#24334B]">
-      <div className="w-full max-w-md space-y-5">
-        <div className="flex items-center justify-center gap-3">
-          <SsiLogoMark className="w-10 h-10 shrink-0" />
-          <div>
-            <div className="text-xl font-bold tracking-tight text-[#24334B]">SSI Training</div>
-            <div className="text-xs text-[#5B6B84]">
-              Hệ thống Đào tạo &amp; Quản lý Thực tập Chi nhánh
-            </div>
+    <main className="min-h-screen bg-[#c8102e] flex items-center justify-center p-4 sm:p-7 text-[#24334B]">
+      <div className="w-full max-w-6xl grid lg:grid-cols-[1.05fr_0.95fr] overflow-hidden rounded-[28px] bg-white shadow-[0_24px_80px_rgba(70,0,17,0.32)]">
+        <div className="relative min-h-48 lg:min-h-[680px] bg-[#df1427] overflow-hidden" aria-label="SSI Training">
+          <img src="/ssi-login-hero.png" alt="Logo SSI" className="absolute inset-0 w-full h-full object-cover object-center" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#8f0d29]/80 via-transparent to-transparent" />
+          <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-9 text-white">
+            <div className="text-xs font-bold uppercase tracking-[0.3em] text-white/80">SSI Training</div>
+            <h2 className="mt-2 text-xl sm:text-2xl font-bold leading-tight">Không gian đào tạo và thực tập</h2>
+            <p className="mt-2 text-sm text-white/85">Học tập, theo dõi tiến độ và phối hợp cùng người hướng dẫn trên nhiều thiết bị.</p>
           </div>
         </div>
 
-        <Panel className="p-7 space-y-5">
+        <Panel className="p-6 sm:p-10 lg:p-12 space-y-5 border-0 rounded-none shadow-none flex flex-col justify-center">
           <div>
-            <h1 className="text-xl font-bold text-[#24334B]">Đăng nhập hệ thống</h1>
-            <p className="text-xs text-[#5B6B84] mt-1">
-              Sử dụng tài khoản nội bộ được Quản trị đào tạo chi nhánh cấp phát.
+            <div className="text-sm font-extrabold tracking-[0.16em] text-[#D7193F] mb-5">SSI TRAINING</div>
+            <h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-[#24334B]">Chào mừng trở lại</h1>
+            <p className="text-sm text-[#5B6B84] mt-2">
+              Đăng nhập bằng tài khoản được Quản trị đào tạo cấp.
             </p>
           </div>
 
@@ -179,6 +179,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ health, onLoggedIn }) => {
           </div>
         </Panel>
       </div>
-    </div>
+    </main>
   );
 };

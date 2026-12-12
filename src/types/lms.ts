@@ -31,6 +31,7 @@ export type MoodleGroupKey = 'hoc_lieu' | 'thuc_hanh' | 'bai_tap' | 'kem_cap';
 export type CourseTabKey =
   | 'overview'
   | 'training'
+  | 'exam'
   | 'roadmap'
   | 'journal_kpi'
   | 'checklist'
@@ -84,6 +85,7 @@ export interface UserProfile {
   role: UserRole;
   roleLabel: string;
   accountStatus: 'active' | 'locked';
+  archivedAt?: string | null;
   mustChangePassword: boolean;
   department: string;
   membershipId?: string;
@@ -292,6 +294,8 @@ export interface Course {
     minMaterialPercent: number;
     minAttendancePercent: number;
     requireChecklistApproved: boolean;
+    checklistMode: 'standard' | 'assignment_count';
+    requiredAssignmentCount: number;
   };
   mentorName: string;
   enrolledUserIds: string[];
@@ -525,6 +529,22 @@ export interface MentoringTaskRow {
   reviewNote: string;
 }
 
+export interface MentorWorkTaskRow {
+  id: string;
+  intakeId: string;
+  courseId: string;
+  mentorId: string;
+  assignedBy: string;
+  title: string;
+  description: string;
+  dueAt: string;
+  status: 'Đã giao' | 'Đã báo cáo' | 'Yêu cầu sửa' | 'Đã duyệt';
+  evidenceText: string;
+  reviewNote: string;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+}
+
 export interface MentoringPrivateNoteRow {
   id: string;
   meetingId: string;
@@ -612,6 +632,8 @@ export interface LmsStoreState {
   makeupLinks: MakeupLinkRow[];
   mentoringMeetings: MentoringMeetingRow[];
   mentoringTasks: MentoringTaskRow[];
+  mentorWorkTasks: MentorWorkTaskRow[];
+  mentorReviewCounts: Record<string, number>;
   mentoringPrivateNotes: MentoringPrivateNoteRow[];
   fileObjects: FileObjectRow[];
   auditLogs: AuditLogRow[];
