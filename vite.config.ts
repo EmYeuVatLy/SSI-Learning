@@ -3,10 +3,12 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {pwaBuild} from './scripts/pwa-build';
 
 export default defineConfig(() => {
   return {
     plugins: [
+      pwaBuild(),
       react(),
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like
@@ -28,6 +30,7 @@ export default defineConfig(() => {
         },
       },
     ],
+    build:{outDir:process.env.SSI_NATIVE_BUILD==='1'?'dist-native':'dist'},
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),

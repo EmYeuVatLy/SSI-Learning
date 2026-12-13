@@ -60,6 +60,10 @@
 /* Keep the original desktop layout; small screens use a navigation drawer. */
 .ssi-mobile-toggle,.ssi-mobile-title,.ssi-mobile-close,.ssi-menu-backdrop {display:none}
 .ssi-main,.ssi-main>* {min-width:0}
+.ssi-shell {padding-bottom:env(safe-area-inset-bottom)}
+.ssi-topbar {padding-top:env(safe-area-inset-top)}
+.ssi-dialog {padding-bottom:max(8px,env(safe-area-inset-bottom))}
+textarea,input {scroll-margin-block:96px}
 .ssi-main input,.ssi-main textarea,.ssi-main select {max-width:100%;min-width:0}
 .ssi-dialog>div {max-height:calc(100dvh - 32px);min-width:0}
 .ssi-dialog>div>div:last-child {overscroll-behavior:contain;min-height:0}

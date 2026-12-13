@@ -13,3 +13,9 @@ coverage
 *.log
 supabase/.temp
 supabase/.branches
+
+dist-native
+android
+artifacts
+*.jks
+*.keystore

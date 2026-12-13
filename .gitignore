@@ -15,3 +15,11 @@ backups/
 *.log
 .vercel/
 .wrangler-preview/
+
+dist-native/
+android/.gradle/
+android/**/build/
+android/local.properties
+*.jks
+*.keystore
+artifacts/

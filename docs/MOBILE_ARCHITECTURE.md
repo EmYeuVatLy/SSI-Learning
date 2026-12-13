@@ -11,7 +11,7 @@ Header `X-Server-Time` neo đồng hồ hiển thị vào thời gian server c�
 ## Các đầu ra theo giai đoạn
 
 1. Reliability và hồi quy.
-2. Backup key portable + runbook/job vận hành không tính phí.
+2. Theo điều chỉnh mới của người dùng: dùng Git commit/tag làm mốc quay mã nguồn; chưa mở rộng portable backup key hay đặt lịch backup. Git không thay thế backup dữ liệu; công cụ backup cũ vẫn dùng trước migration.
 3. Đo polling/load, mobile safe-area và trạng thái mạng.
 4. PWA với cache allowlist, không cache dữ liệu cá nhân, cập nhật có kiểm soát và kill-switch worker.
 5. Android đóng gói asset, chứng minh auth trước khi nghiệm thu build.

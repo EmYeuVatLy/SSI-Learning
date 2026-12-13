@@ -11,5 +11,10 @@ import '@fontsource/be-vietnam-pro/500-italic.css';
 import '@fontsource/be-vietnam-pro/600-italic.css';
 import '@fontsource/be-vietnam-pro/700-italic.css';
 import './index.css';
+import {setupPwa} from './services/pwa';
+import {PwaControls} from './components/common/PwaControls';
+import {setupNative} from './services/native';
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<><App /><PwaControls /></>);
+void setupPwa().catch(()=>{});
+void setupNative().catch(()=>{});

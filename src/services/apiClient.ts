@@ -2,6 +2,9 @@ import type { KpiMetricsInput } from '../../shared/kpi';
 import {reportQuery,type ReportFilters,type ReportSummary} from '../../shared/reports';
 import type { BackendHealthStatus, LifecycleStatus, UserProfile } from '../types/lms';
 import {observeServerTime} from './serverClock';
+import {trackWrite} from './activity';
+import {isNative,nativeFetch,nativeHasSession} from './native';
+const request=(path:string,options?:RequestInit)=>isNative()?nativeFetch(path,options):fetch(path,options);
 
 export class ApiError extends Error {
   status: number;
@@ -42,7 +45,7 @@ let workspaceInFlight:Promise<Record<string,unknown>>|null=null;
 
 async function tryRefreshSession(): Promise<boolean> {
   if (!refreshInFlight) {
-    refreshInFlight = fetch('/api/auth/refresh', {
+    refreshInFlight = request('/api/auth/refresh', {
       method: 'POST',
       credentials: 'include',
       signal:AbortSignal.timeout(15000),
@@ -78,18 +81,19 @@ export async function apiFetch<T>(
 
   let res:Response;
   const started=performance.now();
-  try{res = await fetch(path, {
+  const writing=!['GET','HEAD'].includes(method);if(writing)trackWrite(1);
+  try{res = await request(path, {
     ...options,
     credentials: 'include',
     headers,
     signal:options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(30000)]):AbortSignal.timeout(30000),
   });
-  }catch{throw new ApiError(0,'NETWORK_UNAVAILABLE','Kết nối bị gián đoạn hoặc phản hồi quá lâu. Hãy tải lại dữ liệu để kiểm tra kết quả trước khi thực hiện lại thao tác.');}
+  }catch{throw new ApiError(0,'NETWORK_UNAVAILABLE','Kết nối bị gián đoạn hoặc phản hồi quá lâu. Hãy tải lại dữ liệu để kiểm tra kết quả trước khi thực hiện lại thao tác.');}finally{if(writing)trackWrite(-1);}
   observeServerTime(res.headers.get('x-server-time'),started);
 
   if (
     res.status === 401 &&
-    Boolean(readCookie('ssi_csrf')) &&
+    (Boolean(readCookie('ssi_csrf'))||isNative()&&nativeHasSession()) &&
     allowRetry &&
     !path.startsWith('/api/auth/login') &&
     !path.startsWith('/api/auth/refresh') &&

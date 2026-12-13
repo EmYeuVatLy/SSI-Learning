@@ -10,6 +10,8 @@ import type {
   WorkspaceSpace,
 } from './types/lms';
 import { ApiError, apiClient } from './services/apiClient';
+import {clearDirtyForm,hasDirtyForm} from './services/activity';
+import {isNative,nativeIsForeground} from './services/native';
 import { mapWorkspacePayload } from './services/workspaceMapper';
 import {
   buildAdminPath,
@@ -185,7 +187,7 @@ export default function App() {
   const loadWorkspace = useCallback(async () => {
     setBootError(null);
     try {
-      if((window.location.pathname==='/'||window.location.pathname==='/login')&&!document.cookie.split(';').some(c=>c.trim().startsWith('ssi_csrf='))){
+      if(!isNative()&&(window.location.pathname==='/'||window.location.pathname==='/login')&&!document.cookie.split(';').some(c=>c.trim().startsWith('ssi_csrf='))){
         setHealth(await apiClient.getHealth());setActor(null);setState(null);return;
       }
       const raw = await apiClient.getWorkspace();
@@ -230,23 +232,26 @@ export default function App() {
     if (!actor?.id){refreshActor.current=null;return;}
     const justLoadedSession=refreshActor.current!==actor.id;
     refreshActor.current=actor.id;
-    let stopped=false, busy=false;
+    let stopped=false, busy=false,failures=0;
     const refresh = async (navigation=false) => {
-      if (busy || endingSession.current || document.visibilityState !== 'visible' || document.querySelector('[role="dialog"]')) return;
+      if (busy || endingSession.current || !navigator.onLine || !nativeIsForeground() || document.visibilityState !== 'visible' || document.querySelector('[role="dialog"]')) return;
       busy=true;const revision=workspaceRevision.current;
       try {
         if(!navigation&&Date.now()-workspaceRefreshedAt.current<10000){await apiClient.getMe();return;}
-        if(workspaceSyncToken.current){const updates=await apiClient.getWorkspaceUpdates(workspaceSyncToken.current);if(!updates.changed){if(!stopped)setState(s=>s?{...s,serverVnNow:updates.serverVnNow}:s);return;}}
+        if(workspaceSyncToken.current){const updates=await apiClient.getWorkspaceUpdates(workspaceSyncToken.current);failures=0;if(!updates.changed){if(!stopped)setState(s=>s?{...s,serverVnNow:updates.serverVnNow}:s);return;}}
         const raw=await apiClient.getWorkspace();const mapped=mapWorkspacePayload(raw);
+        failures=0;
         if(!stopped&&!endingSession.current&&revision===workspaceRevision.current){workspaceSyncToken.current=String(raw.syncToken||'');workspaceRefreshedAt.current=Date.now();setState(mapped.state);setActor(mapped.actor);}
       } catch(error) {
+        failures=Math.min(4,failures+1);
         if(!stopped && error instanceof ApiError && (error.status===401||error.status===403&&error.code==='ACCOUNT_LOCKED'))void endSession();
       } finally {busy=false;}
     };
     if(!justLoadedSession)void refresh(true);
-    const interval=setInterval(()=>void refresh(),15000);
+    let timer:ReturnType<typeof setTimeout>;const schedule=()=>{timer=setTimeout(async()=>{await refresh();if(!stopped)schedule();},15000*2**failures+Math.random()*1500);};schedule();
     const focus=()=>void refresh();window.addEventListener('focus',focus);
-    return ()=>{stopped=true;clearInterval(interval);window.removeEventListener('focus',focus);};
+    const visible=()=>{if(document.visibilityState==='visible')void refresh();};document.addEventListener('visibilitychange',visible);window.addEventListener('online',focus);
+    return ()=>{stopped=true;clearTimeout(timer);window.removeEventListener('focus',focus);window.removeEventListener('online',focus);document.removeEventListener('visibilitychange',visible);};
   }, [actor?.id, learnerNav, adminNav,endSession]);
 
   useEffect(() => {
@@ -262,6 +267,7 @@ export default function App() {
       if(endingSession.current)return false;
       try {
         await fn();
+        clearDirtyForm();
         workspaceRevision.current+=1;
         const raw = await apiClient.getWorkspace(true);
         workspaceSyncToken.current=String(raw.syncToken||'');
@@ -298,6 +304,7 @@ export default function App() {
 
   const handleSelectLearnerNav = useCallback(
     (nav: LearnerNavKey) => {
+      if(hasDirtyForm()&&!window.confirm('Có nội dung chưa lưu. Rời trang và bỏ phần chưa lưu?'))return;clearDirtyForm();
       if (actor?.mustChangePassword && nav !== 'profile') {
         showToast('info', 'Vui lòng hoàn tất đổi mật khẩu bắt buộc trước khi truy cập mục khác.');
         return;
@@ -314,6 +321,7 @@ export default function App() {
 
   const handleSelectAdminNav = useCallback(
     (nav: AdminNavKey) => {
+      if(hasDirtyForm()&&!window.confirm('Có nội dung chưa lưu. Rời trang và bỏ phần chưa lưu?'))return;clearDirtyForm();
       if (!actor) return;
       if (actor.mustChangePassword && nav !== 'profile') {
         showToast('info', 'Vui lòng hoàn tất đổi mật khẩu bắt buộc trước khi truy cập mục khác.');

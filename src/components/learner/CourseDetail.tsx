@@ -41,6 +41,7 @@ import {
 import { apiClient } from '../../services/apiClient';
 import {QuizSaveQueue,type SaveStatus} from '../../services/quizSaveQueue';
 import {remainingSeconds} from '../../services/serverClock';
+import {setActivity} from '../../services/activity';
 import {
   computeCourseProgress,
   formatVnDate,
@@ -349,6 +350,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     (a) => a.id === activeAttemptId && a.learnerId === actor.id
   );
   const isAttemptRunning = activeAttempt?.status === 'Đang làm';
+  useEffect(()=>{setActivity('quiz-running',isAttemptRunning);return()=>setActivity('quiz-running',false);},[isAttemptRunning]);
 
   useEffect(()=>{
     setSaveStatuses({});
@@ -1738,7 +1740,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                       Array.isArray(q.correctIndices);
 
                     return (
-                      <div key={q.id} className="p-4 rounded-xl border border-[#E4E8F0] space-y-2.5">
+                      <div key={q.id} data-quiz-answer className="p-4 rounded-xl border border-[#E4E8F0] space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="text-sm font-semibold text-[#24334B]">
                             Câu {qIdx + 1}. {q.prompt}

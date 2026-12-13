@@ -28,10 +28,13 @@
     "backup:cloud": "tsx scripts/backup-cloud.ts",
     "restore:cloud:verify": "tsx scripts/verify-cloud-restore.ts",
     "test:cleanup": "tsx scripts/cleanup-qa.ts",
-    "check:operations": "tsx scripts/check-operations.ts"
+    "check:operations": "tsx scripts/check-operations.ts",
+    "build:native": "tsx scripts/build-native.ts",
+    "android:sync": "npm run build:native && cap sync android"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@capacitor/cli": "9.2.0",
     "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "4.3.5",
     "@types/express": "4.17.25",
@@ -48,6 +51,10 @@
     "wrangler": "4.173.1"
   },
   "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/browser": "9.0.2",
+    "@capacitor/core": "9.2.0",
     "@fontsource/be-vietnam-pro": "5.3.1",
     "@hono/node-server": "2.1.11",
     "@supabase/supabase-js": "2.120.0",

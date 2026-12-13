@@ -1,0 +1,20 @@
+import {readdir,readFile,writeFile} from 'node:fs/promises';import path from 'node:path';import {createHash} from 'node:crypto';import type {Plugin} from 'vite';
+export function pwaBuild():Plugin{return{name:'ssi-private-safe-pwa',apply:'build',async closeBundle(){
+ const native=process.env.SSI_NATIVE_BUILD==='1';const root=path.resolve(native?'dist-native':'dist');
+ if(native)return;
+ const files=(await readdir(root,{recursive:true})).map(n=>n.replaceAll('\\','/')).filter(n=>n==='index.html'||n==='offline.html'||n==='manifest.webmanifest'||n.startsWith('assets/')&&/\.(js|css|woff2)$/.test(n)||n.startsWith('icons/')&&/\.(png|svg)$/.test(n));
+ const hash=createHash('sha256');for(const f of files.sort())hash.update(await readFile(path.join(root,f)));const version=hash.digest('hex').slice(0,16),urls=files.map(n=>'/'+n);
+ const index=path.join(root,'index.html');await writeFile(index,(await readFile(index,'utf8')).replace('</head>',`<meta name="ssi-build" content="${version}" /></head>`));
+ const source=`const VERSION=${JSON.stringify(version)},PREFIX='ssi-training-static-',CACHE=PREFIX+VERSION,FILES=${JSON.stringify(urls)},ALLOW=new Set(FILES);const checks=new Map();let retiring=false;
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES))));
+ self.addEventListener('activate',event=>event.waitUntil((async()=>{await self.clients.claim();for(const client of await self.clients.matchAll({type:'window'}))client.postMessage({type:'REQUEST_CLIENT_VERSION'});})()));
+async function retire(){retiring=true;await self.registration.unregister();for(const key of await caches.keys())if(key.startsWith(PREFIX))await caches.delete(key);}
+self.addEventListener('fetch',event=>{const req=event.request,url=new URL(req.url);if(retiring||req.method!=='GET'||url.origin!==location.origin||url.pathname.startsWith('/api/')||url.search||url.pathname.includes('/storage/'))return;
+ if(req.mode==='navigate'){event.respondWith((async()=>{try{const config=await fetch('/pwa-config.json',{cache:'no-store'});const json=config.headers.get('content-type')?.includes('application/json')?await config.json():{enabled:false};if(json.enabled===false){await retire();return fetch(req,{cache:'no-store'});}}catch{}const cache=await caches.open(CACHE);return await cache.match('/index.html')||await cache.match('/offline.html')||fetch(req);})());return;}
+ if(ALLOW.has(url.pathname)||/^\\/assets\\/[^/]+\\.(js|css|woff2)$/.test(url.pathname))event.respondWith((async()=>{for(const name of (await caches.keys()).filter(n=>n.startsWith(PREFIX))){const cached=await(await caches.open(name)).match(url.pathname);if(cached)return cached;}return fetch(req);})());
+});
+const clientVersions=new Map();self.addEventListener('message',event=>{if(event.data?.type==='CLIENT_VERSION'){clientVersions.set(event.source.id,event.data.version);event.waitUntil((async()=>{const clients=await self.clients.matchAll({type:'window'});if(clients.length&&clients.every(c=>clientVersions.get(c.id)===VERSION))for(const key of await caches.keys())if(key.startsWith(PREFIX)&&key!==CACHE)await caches.delete(key);})());return;}if(event.data?.type==='UPDATE_SAFETY'){checks.get(event.data.id)?.(event.source.id,event.data.safe===true);return;}
+ if(event.data?.type==='ACTIVATE_SAFELY')event.waitUntil((async()=>{const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});const id=crypto.randomUUID();const safe=await new Promise(resolve=>{const pending=new Set(clients.map(c=>c.id));let ok=true;const timer=setTimeout(()=>{checks.delete(id);resolve(false);},4000);checks.set(id,(clientId,value)=>{if(!pending.delete(clientId))return;ok=ok&&value;if(!pending.size){clearTimeout(timer);checks.delete(id);resolve(ok);}});for(const c of clients)c.postMessage({type:'CHECK_UPDATE_SAFETY',id});if(!clients.length){clearTimeout(timer);checks.delete(id);resolve(true);}});if(safe)await self.skipWaiting();else event.source?.postMessage({type:'UPDATE_BLOCKED'});})());
+});`;
+ await writeFile(path.join(root,'sw.js'),source);await writeFile(path.join(root,'pwa-build.json'),JSON.stringify({version,staticAssets:urls.length}));
+}};}
