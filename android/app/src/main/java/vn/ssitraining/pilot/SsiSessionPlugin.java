@@ -9,6 +9,8 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.ActivityCallback;
+import androidx.activity.result.ActivityResult;
 import org.json.JSONObject;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
@@ -91,14 +93,21 @@ public class SsiSessionPlugin extends Plugin {
             android.net.Uri uri=androidx.core.content.FileProvider.getUriForFile(getContext(),getContext().getPackageName()+".fileprovider",file);
             android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_SEND);intent.setType("text/csv");intent.putExtra(android.content.Intent.EXTRA_STREAM,uri);intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
             intent.setClipData(android.content.ClipData.newRawUri("SSI Training report",uri));
-            getActivity().runOnUiThread(()->{try{getActivity().startActivity(android.content.Intent.createChooser(intent,"Lưu / chia sẻ báo cáo SSI Training"));call.resolve();}catch(Exception e){call.reject("Report share unavailable");}});
+            getActivity().runOnUiThread(()->{try{startActivityForResult(call,android.content.Intent.createChooser(intent,"Lưu / chia sẻ báo cáo SSI Training"),"reportShared");}catch(Exception e){call.reject("Report share unavailable");}});
         }catch(Exception e){call.reject("Report file unavailable");}});
     }
+    @ActivityCallback private void reportShared(PluginCall call, ActivityResult result){if(call!=null)call.resolve();}
     @PluginMethod public void printReport(PluginCall call) {
         getActivity().runOnUiThread(()->{try{
             android.print.PrintManager manager=(android.print.PrintManager)getActivity().getSystemService(android.content.Context.PRINT_SERVICE);
             if(manager==null)throw new Exception();
-            manager.print("SSI Training - Hieu suat",getBridge().getWebView().createPrintDocumentAdapter("SSI Training"),new android.print.PrintAttributes.Builder().build());call.resolve();
+            android.print.PrintDocumentAdapter delegate=getBridge().getWebView().createPrintDocumentAdapter("SSI Training");
+            manager.print("SSI Training - Hieu suat",new android.print.PrintDocumentAdapter(){
+                @Override public void onStart(){delegate.onStart();}
+                @Override public void onLayout(android.print.PrintAttributes oldAttributes,android.print.PrintAttributes newAttributes,android.os.CancellationSignal signal,LayoutResultCallback callback,android.os.Bundle extras){delegate.onLayout(oldAttributes,newAttributes,signal,callback,extras);}
+                @Override public void onWrite(android.print.PageRange[] pages,android.os.ParcelFileDescriptor destination,android.os.CancellationSignal signal,WriteResultCallback callback){delegate.onWrite(pages,destination,signal,callback);}
+                @Override public void onFinish(){delegate.onFinish();call.resolve();}
+            },new android.print.PrintAttributes.Builder().build());
         }catch(Exception e){call.reject("Printing unavailable");}});
     }
     @PluginMethod

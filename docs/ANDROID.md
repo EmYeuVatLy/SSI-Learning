@@ -1,5 +1,7 @@
 # Android thử nghiệm SSI Training
 
+Bản dashboard hiện tại **0.3.0 / versionCode2**: xem [PERFORMANCE_RELEASE.md](PERFORMANCE_RELEASE.md) cho APK checksum và test thực tế. Các mốc 0.2.0 dưới đây được giữ làm lịch sử; artifact rollback lưu riêng, không ghi đè APK cũ đã giữ.
+
 Ứng dụng Capacitor 9.2 đóng gói asset React/Vite tại chỗ. App ID `vn.ssitraining.pilot`, phiên bản 0.2.0, min SDK 26, target SDK 37. Chưa phát hành store. APK debug dành cho phát triển nội bộ, WebView inspection chỉ bật khi BuildConfig.DEBUG; release tắt.
 
 ## Build và artifact

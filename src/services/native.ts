@@ -1,5 +1,5 @@
 import {Capacitor,registerPlugin} from '@capacitor/core';
-import {clearDirtyForm,hasDirtyForm} from './activity';
+import {clearDirtyForm,hasDirtyForm,isActivityActive} from './activity';
 type NativeResponse={status:number;headers:Record<string,string>;body:string;hasSession:boolean};
 const bridge=registerPlugin<{request:(options:{path:string;method:string;body?:string})=>Promise<NativeResponse>}>('SsiSession');
 export const isNative=()=>import.meta.env.MODE==='native'&&Capacitor.isNativePlatform();
@@ -19,7 +19,7 @@ export async function setupNative(){
  if(!isNative())return;
  const {App}=await import('@capacitor/app');
  await App.addListener('appStateChange',({isActive})=>{foreground=isActive;if(isActive)window.dispatchEvent(new Event('focus'));});
- await App.addListener('backButton',({canGoBack})=>{if(document.querySelector('[role="dialog"]')){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return;}if(hasDirtyForm()&&!confirm('Có nội dung chưa lưu. Rời trang?'))return;clearDirtyForm();if(canGoBack)history.back();else void App.minimizeApp();});
+ await App.addListener('backButton',({canGoBack})=>{if(isActivityActive('report-export'))return;if(document.querySelector('[role="dialog"]')){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return;}if(hasDirtyForm()&&!confirm('Có nội dung chưa lưu. Rời trang?'))return;clearDirtyForm();if(canGoBack)history.back();else void App.minimizeApp();});
  const {Browser}=await import('@capacitor/browser');
  document.addEventListener('click',event=>{const target=(event.target as Element)?.closest?.('a[href]') as HTMLAnchorElement|null;if(target&&target.origin!==location.origin){event.preventDefault();if(target.protocol==='https:')void Browser.open({url:target.href});}});
 }

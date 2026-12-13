@@ -1,5 +1,6 @@
 const active=new Set<string>();const dirtyScopes=new Set<Element>();let writes=0;
 export function setActivity(key:string,value:boolean){value?active.add(key):active.delete(key);}
+export const isActivityActive=(key:string)=>active.has(key);
 export function trackWrite(delta:number){writes=Math.max(0,writes+delta);}
 export function clearDirtyForm(scope?:Element){if(scope)dirtyScopes.delete(scope);else dirtyScopes.clear();}
 export function hasDirtyForm(scope?:Element){return [...dirtyScopes].some(el=>el.isConnected&&(!scope||el===scope||scope.contains(el)));}

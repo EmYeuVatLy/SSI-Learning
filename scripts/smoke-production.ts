@@ -60,6 +60,19 @@ try{
    const workspace=await context.request.get(origin+'/api/workspace');assert.equal(workspace.status(),200);const body=await workspace.json();assert(body.syncToken);
    if(role==='learner'){assert.equal(body.users.length,1);assert.equal(body.users[0].id,id);}
    const samples:Record<string,unknown>={role,login:true,workspace:true,layout:true};
+   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+   const dashboard=await context.request.get(origin+'/api/performance?from='+today+'&to='+today);
+   assert.equal(dashboard.status(),role==='manager'?403:200);
+   assert(dashboard.headers()['cache-control']?.includes('no-store'));
+   if(role!=='manager'){
+    const view=await dashboard.json();assert.equal(view.role,role);assert(view.trackingSince);
+    if(role==='learner'||role==='mentor'){assert.equal(view.total,0);assert.equal(view.intakes.length,0);assert.equal(view.mentors.length,0);}
+    await page.goto(origin+(role==='learner'?'/hoc-vien':'/quan-tri')+'/hieu-suat');
+    await page.getByRole('heading',{name:role==='learner'?'Dashboard của tôi':role==='mentor'?'Hiệu suất nhóm phụ trách':'Dashboard hiệu suất',exact:true}).waitFor();
+    await page.locator('.perf-stats').first().waitFor();
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+    samples.dashboard={api:true,ui:true,scope:true};
+   }
    const operations=await context.request.get(origin+'/api/admin/operations');
    assert.equal(operations.status(),role==='admin'?200:403);
    if(role==='admin'){

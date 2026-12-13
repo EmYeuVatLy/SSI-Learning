@@ -41,13 +41,16 @@ try{
    await expect(page.locator('.perf-stats').first()).toBeVisible();
    if(role==='learner'){
     await page.getByRole('button',{name:'CSV trang này',exact:true}).click();
-    await expect.poll(async()=>String(await device.shell('dumpsys activity activities'))).toMatch(/ChooserActivity|ResolverActivity/);
-    await device.shell('input keyevent 4');await device.shell('am start -n '+pkg+'/.MainActivity');
+    await expect.poll(async()=>String(await device.shell('dumpsys activity activities'))).toMatch(/(?:topResumedActivity|ResumedActivity)[=:][^\n]*(?:ChooserActivity|ResolverActivity)/);
+    await expect.poll(async()=>String(await device.shell('dumpsys window'))).toMatch(/mCurrentFocus=[^\n]*(?:Chooser|Resolver)/);
+    await device.shell('input keyevent 4');
+    await expect.poll(async()=>String(await device.shell('dumpsys window'))).toMatch(/mCurrentFocus=[^\n]*MainActivity/);
+    assert.equal(page.url(),'https://localhost/hoc-vien/hieu-suat');
     await expect(page.getByRole('button',{name:'In / lưu PDF',exact:true})).toBeEnabled();
     await page.getByRole('button',{name:'In / lưu PDF',exact:true}).click();
-    await expect.poll(async()=>String(await device.shell('dumpsys activity activities'))).toContain('com.android.printspooler');
+    await expect.poll(async()=>String(await device.shell('dumpsys activity activities'))).toMatch(/(?:topResumedActivity|ResumedActivity)[=:][^\n]*com.android.printspooler/);
     assert((await page.locator('.performance-dashboard').textContent())?.includes('Chốt số liệu:'),'Printing must retain the report DOM while the system dialog is open');
-    await device.shell('input keyevent 4');await device.shell('am start -n '+pkg+'/.MainActivity');
+    await device.shell('input keyevent 4');
     report.dashboardCsvChooser=true;report.dashboardNativePrint=true;
    }
   }

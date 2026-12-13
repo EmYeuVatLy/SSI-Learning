@@ -1,5 +1,7 @@
 # Bản thử Vercel + Supabase
 
+Dashboard hiệu suất và schema **61**: [PERFORMANCE_RELEASE.md](PERFORMANCE_RELEASE.md). Giữ origin, CSRF và các headers như trước; không dùng BI có phí.
+
 Cập nhật mobile/PWA/Android và migration 60: [MOBILE_RELEASE.md](MOBILE_RELEASE.md). Các mốc 58/42 bên dưới là lịch sử trước mobile.
 
 ## 1. Phạm vi
