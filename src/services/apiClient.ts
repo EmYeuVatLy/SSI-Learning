@@ -1,6 +1,7 @@
 import type { KpiMetricsInput } from '../../shared/kpi';
 import {reportQuery,type ReportFilters,type ReportSummary} from '../../shared/reports';
 import type { BackendHealthStatus, LifecycleStatus, UserProfile } from '../types/lms';
+import {observeServerTime} from './serverClock';
 
 export class ApiError extends Error {
   status: number;
@@ -44,12 +45,13 @@ async function tryRefreshSession(): Promise<boolean> {
     refreshInFlight = fetch('/api/auth/refresh', {
       method: 'POST',
       credentials: 'include',
+      signal:AbortSignal.timeout(15000),
       headers: {
         'x-csrf-token': readCookie('ssi_csrf') ?? '',
       },
     })
-      .then((res) => res.ok)
-      .catch(() => false)
+      .then((res) => {if(res.status>=500)throw new ApiError(503,'AUTH_UNAVAILABLE','Chưa kiểm tra được phiên. Hãy thử lại khi kết nối ổn định.');return res.ok;})
+      .catch((error) => {if(error instanceof ApiError)throw error;throw new ApiError(0,'NETWORK_UNAVAILABLE','Kết nối gián đoạn khi kiểm tra phiên; hãy thử lại.');})
       .finally(() => {
         refreshInFlight = null;
       });
@@ -75,6 +77,7 @@ export async function apiFetch<T>(
   }
 
   let res:Response;
+  const started=performance.now();
   try{res = await fetch(path, {
     ...options,
     credentials: 'include',
@@ -82,6 +85,7 @@ export async function apiFetch<T>(
     signal:options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(30000)]):AbortSignal.timeout(30000),
   });
   }catch{throw new ApiError(0,'NETWORK_UNAVAILABLE','Kết nối bị gián đoạn hoặc phản hồi quá lâu. Hãy tải lại dữ liệu để kiểm tra kết quả trước khi thực hiện lại thao tác.');}
+  observeServerTime(res.headers.get('x-server-time'),started);
 
   if (
     res.status === 401 &&
@@ -113,6 +117,7 @@ export async function apiFetch<T>(
 }
 
 export const apiClient = {
+  getServerTime:()=>apiFetch<{serverUtcIso:string}>('/api/time'),
   getWorkspaceUpdates:(since:string)=>apiFetch<{changed:boolean;syncToken:string;serverVnNow:{date:string;time:string;isoUtc:string}}>(`/api/workspace/updates?since=${encodeURIComponent(since)}`),
   requestWorkException:(payload:{membershipId:string;date:string;reason:string})=>apiFetch('/api/attendance/work-exceptions',{method:'POST',body:JSON.stringify(payload)}),
   decideWorkException:(id:string,payload:{expectedRevision:number;status:'approved'|'rejected'|'withdrawn';note:string})=>apiFetch(`/api/attendance/work-exceptions/${id}/decision`,{method:'POST',body:JSON.stringify(payload)}),
@@ -523,9 +528,9 @@ export const apiClient = {
 
   saveQuizAnswer: (
     attemptId: string,
-    payload: { questionId: string; selectedIndices: number[]; essayText: string }
+    payload: { questionId: string; selectedIndices: number[]; essayText: string;expectedRevision?:number;requestId?:string }
   ) =>
-    apiFetch<{ answer: unknown }>(`/api/quiz-attempts/${attemptId}/answer`, {
+    apiFetch<{ answer: {revision:number} }>(`/api/quiz-attempts/${attemptId}/answer`, {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

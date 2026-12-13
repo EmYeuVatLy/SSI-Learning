@@ -1254,14 +1254,14 @@ isOneToOne: true
                   ]
                 },"quiz_answers": {
                   Row: {
-                    "attempt_id": string,"awarded_points": number | null,"essay_text": string,"grader_feedback": string,"id": string,"question_id": string,"selected_indices": NonNullable<Json>,"updated_at": string
+                    "attempt_id": string,"awarded_points": number | null,"essay_text": string,"grader_feedback": string,"id": string,"question_id": string,"request_id": string | null,"revision": number,"selected_indices": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempt_id": string,"awarded_points"?: number | null,"essay_text"?: string,"grader_feedback"?: string,"id"?: string,"question_id": string,"selected_indices"?: NonNullable<Json>,"updated_at"?: string
+                    "attempt_id": string,"awarded_points"?: number | null,"essay_text"?: string,"grader_feedback"?: string,"id"?: string,"question_id": string,"request_id"?: string | null,"revision"?: number,"selected_indices"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "attempt_id"?: string,"awarded_points"?: number | null,"essay_text"?: string,"grader_feedback"?: string,"id"?: string,"question_id"?: string,"selected_indices"?: NonNullable<Json>,"updated_at"?: string
+                    "attempt_id"?: string,"awarded_points"?: number | null,"essay_text"?: string,"grader_feedback"?: string,"id"?: string,"question_id"?: string,"request_id"?: string | null,"revision"?: number,"selected_indices"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -2259,6 +2259,8 @@ isOneToOne: false
 "grader_feedback": string,
 "id": string,
 "question_id": string,
+"request_id": string | null,
+"revision": number,
 "selected_indices": NonNullable<Json>,
 "updated_at": string
             }[]
@@ -2466,6 +2468,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rpc_save_quiz_answer":
+{ Args: { "p_attempt": string | null,"p_essay": string | null,"p_question": string | null,"p_request": string | null,"p_revision": number | null,"p_selected": (number)[] }; Returns: Json
+                           },
 "rpc_save_submission":
 { Args: { "p_assignment": string | null,"p_input": Json }; Returns: string
                            },

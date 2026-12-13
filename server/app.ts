@@ -15,7 +15,7 @@ import { planningRoutes } from './routes/planning.ts';
 
 export const apiApp = new Hono<AppHonoEnv>().basePath('/api');
 apiApp.use('*',secureHeaders(),bodyLimit({maxSize:2*1024*1024,onError:c=>c.json({error:'BODY_TOO_LARGE',message:'Nội dung yêu cầu vượt quá 2 MB.'},413)}));
-apiApp.use('*',async(c,next)=>{await next();c.header('Cache-Control','no-store');});
+apiApp.use('*',async(c,next)=>{await next();c.header('Cache-Control','no-store');c.header('X-Server-Time',new Date().toISOString());});
 apiApp.use('*',async(c,next)=>{const started=performance.now(),requestId=crypto.randomUUID();await next();const duration=Math.round(performance.now()-started);c.header('X-Request-Id',requestId);c.header('Server-Timing',`api;dur=${duration}`);if(c.res.status>=500)console.error(JSON.stringify({event:'api_failure',requestId,method:c.req.method,path:c.req.path,status:c.res.status,durationMs:duration}));});
 
 apiApp.route('/', healthRoutes);

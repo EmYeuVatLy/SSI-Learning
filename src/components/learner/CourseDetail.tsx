@@ -1,7 +1,7 @@
 import { DiscussionEditor, DiscussionContent } from '../common/DiscussionEditor';
 import { CourseRoadmap } from './CourseRoadmap';
 import {stableShuffle} from '../../../shared/shuffle';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState,useRef } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -39,6 +39,8 @@ import {
   WeeklyJournalRow,
 } from '../../types/lms';
 import { apiClient } from '../../services/apiClient';
+import {QuizSaveQueue,type SaveStatus} from '../../services/quizSaveQueue';
+import {remainingSeconds} from '../../services/serverClock';
 import {
   computeCourseProgress,
   formatVnDate,
@@ -136,6 +138,10 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const [quizEssays, setQuizEssays] = useState<Record<string, string>>({});
   const [quizSeconds, setQuizSeconds] = useState(0);
   const [quizAutoSubmitted, setQuizAutoSubmitted] = useState(false);
+  const [saveStatuses,setSaveStatuses]=useState<SaveStatus>({});
+  const [quizMessage,setQuizMessage]=useState('');
+  const [quizSubmitting,setQuizSubmitting]=useState(false);
+  const saveQueue=useRef<QuizSaveQueue|null>(null),submitLock=useRef(false);
   const [quizSchedules,setQuizSchedules]=useState<Record<string,string>>({});
   const [quizOpenSchedules,setQuizOpenSchedules]=useState<Record<string,string>>({});
 
@@ -275,6 +281,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   };
 
   const openQuizModal = async (qz: CourseQuiz) => {
+    setQuizMessage('');await apiClient.getServerTime().catch(()=>{});
     setActiveQuiz(qz);
     setQuizAutoSubmitted(false);
     const inProgress = qz.attempts.find(
@@ -289,7 +296,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       setQuizAnswers(inProgress.answers || {});
       setQuizEssays(inProgress.essayAnswers || {});
       const rem = inProgress.expiresAt
-        ? Math.max(0, Math.floor((Date.parse(inProgress.expiresAt) - Date.now()) / 1000))
+        ? remainingSeconds(inProgress.expiresAt)
         : inProgress.remainingSeconds;
       setQuizSeconds(rem);
       return;
@@ -343,24 +350,46 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   );
   const isAttemptRunning = activeAttempt?.status === 'Đang làm';
 
+  useEffect(()=>{
+    setSaveStatuses({});
+    if(!activeAttemptId||!activeAttempt||activeAttempt.status!=='Đang làm')return;
+    const queue=new QuizSaveQueue(async value=>(await apiClient.saveQuizAnswer(activeAttemptId,value)).answer,setSaveStatuses,activeAttempt.answerRows);
+    saveQueue.current=queue;
+    const leaving=(event:BeforeUnloadEvent)=>{if(queue.hasUnconfirmed()){event.preventDefault();event.returnValue='';}};
+    window.addEventListener('beforeunload',leaving);
+    return()=>{queue.dispose();if(saveQueue.current===queue)saveQueue.current=null;window.removeEventListener('beforeunload',leaving);};
+  },[activeAttempt?.id,activeAttempt?.status]);
+
+  const submitQuiz=async(auto=false)=>{
+    if(!activeAttempt||submitLock.current)return;
+    submitLock.current=true;setQuizSubmitting(true);setQuizMessage('');
+    try{
+      if(!auto)await saveQueue.current?.flush();
+      else if(saveQueue.current?.hasUnconfirmed())setQuizMessage('Đã hết giờ. Chỉ đáp án máy chủ nhận kịp hạn được tính; phần chưa lưu không được tự gửi lại.');
+      const ok=await onRunMutation(()=>apiClient.submitQuizAttempt(activeAttempt.id),auto?'Đã đối chiếu bài hết giờ với máy chủ.':'Đã nộp bài kiểm tra.');
+      if(!ok)setQuizMessage('Chưa xác nhận được trạng thái nộp. Hãy kiểm tra kết nối rồi đối chiếu máy chủ; không bắt đầu lượt khác.');
+    }catch(error){setQuizMessage(error instanceof Error?error.message:'Chưa lưu hết đáp án.');}
+    finally{submitLock.current=false;setQuizSubmitting(false);}
+  };
+  const closeQuiz=()=>{if(saveQueue.current?.hasUnconfirmed()&&isAttemptRunning){setQuizMessage('Còn đáp án chưa lưu. Hãy thử lưu lại hoặc tải lại để đối chiếu; tải lại sẽ bỏ phần chưa được máy chủ nhận.');return;}setActiveQuiz(null);};
+
   // Server-anchored countdown timer for active quiz attempt
   useEffect(() => {
     if (!refreshedQuiz || !activeAttempt || activeAttempt.status !== 'Đang làm') return;
     const calcRem = () =>
-      Math.max(0, Math.floor((Date.parse(activeAttempt.expiresAt) - Date.now()) / 1000));
+      remainingSeconds(activeAttempt.expiresAt);
     setQuizSeconds(calcRem());
     const timer = window.setInterval(() => {
       const next = calcRem();
       setQuizSeconds(next);
       if (next <= 0 && !quizAutoSubmitted) {
         setQuizAutoSubmitted(true);
-        void onRunMutation(
-          () => apiClient.submitQuizAttempt(activeAttempt.id),
-          'Hết thời gian làm bài — hệ thống đã tự động chốt bài.'
-        );
+        void submitQuiz(true);
       }
     }, 1000);
-    return () => window.clearInterval(timer);
+    const resume=()=>{if(document.visibilityState==='visible')void apiClient.getServerTime().then(()=>setQuizSeconds(calcRem())).catch(()=>setQuizMessage('Chưa đồng bộ lại giờ máy chủ; thời hạn bài thi không thay đổi.'));};
+    window.addEventListener('focus',resume);document.addEventListener('visibilitychange',resume);
+    return () => {window.clearInterval(timer);window.removeEventListener('focus',resume);document.removeEventListener('visibilitychange',resume);};
   }, [refreshedQuiz, activeAttempt, quizAutoSubmitted, onRunMutation]);
 
   const handleStartQuizAttempt = async (qz: CourseQuiz) => {
@@ -390,7 +419,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       setQuizEssays(essayMap);
       const exp = started.expiresAt ?? started.expires_at;
       setQuizSeconds(
-        exp ? Math.max(0, Math.floor((Date.parse(exp) - Date.now()) / 1000)) : qz.durationMinutes * 60
+        exp ? remainingSeconds(exp) : qz.durationMinutes * 60
       );
       setQuizAutoSubmitted(false);
     });
@@ -407,11 +436,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     selectedIndices: number[],
     essayText: string
   ) => {
-    try {
-      await apiClient.saveQuizAnswer(attemptId, { questionId, selectedIndices, essayText });
-    } catch {
-      // Non-blocking save; final submit enforces server consistency
-    }
+    if(attemptId===activeAttemptId&&remainingSeconds(activeAttempt!.expiresAt)>0)saveQueue.current?.set(questionId,{selectedIndices,essayText});
   };
 
   const openJournalEditor = (journal: WeeklyJournalRow) => {
@@ -1624,7 +1649,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       {/* QUIZ MODAL (Server timer, auto-save answers, MCQ + Multi + Essay) */}
       <Modal
         open={Boolean(refreshedQuiz)}
-        onClose={() => setActiveQuiz(null)}
+        onClose={closeQuiz}
         title={refreshedQuiz?.title || 'Kiểm tra'}
         subtitle={
           refreshedQuiz
@@ -1727,17 +1752,14 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                           <div className="space-y-2">
                             <textarea
                               rows={3}
-                              disabled={!isAttemptRunning && !isStaffPreview}
+                              disabled={(!isAttemptRunning && !isStaffPreview)||quizSubmitting||isAttemptRunning&&quizSeconds<=0}
                               value={essayVal}
                               onChange={(e) => {
                                 const val = e.target.value;
                                 setQuizEssays((prev) => ({ ...prev, [q.id]: val }));
+                                if(isAttemptRunning&&activeAttempt)void handleSaveQuizAnswer(activeAttempt.id,q.id,[],val);
                               }}
-                              onBlur={() => {
-                                if (isAttemptRunning && activeAttempt) {
-                                  void handleSaveQuizAnswer(activeAttempt.id, q.id, [], essayVal);
-                                }
-                              }}
+                              aria-label={`Câu trả lời tự luận ${qIdx+1}`}
                               placeholder="Nhập câu trả lời tự luận..."
                               className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-xs"
                             />
@@ -1771,7 +1793,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                                   <input
                                     type={q.questionType === 'multi_choice' ? 'checkbox' : 'radio'}
                                     name={`quiz-${q.id}`}
-                                    disabled={!isAttemptRunning && !isStaffPreview}
+                                    disabled={(!isAttemptRunning && !isStaffPreview)||quizSubmitting||isAttemptRunning&&quizSeconds<=0}
                                     checked={isSelected}
                                     onChange={() => {
                                       if (!isStaffPreview && (!isAttemptRunning || !activeAttempt)) return;
@@ -1798,7 +1820,13 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                 </div>
               )}
 
-              <div className="flex items-center justify-between pt-2 border-t border-[#E4E8F0]">
+              {isAttemptRunning&&<div role="status" aria-live="polite" className="text-sm text-[#56657A]">
+                {Object.values(saveStatuses).some(s=>s.status==='error')?'Lưu thất bại — còn đáp án chưa được máy chủ xác nhận.':Object.values(saveStatuses).some(s=>s.status==='saving')?'Đang lưu đáp án…':'Đã lưu đáp án trên máy chủ.'}
+                {Object.values(saveStatuses).some(s=>s.status==='error')&&<button type="button" className="ml-2 underline text-[#B91335]" onClick={()=>void saveQueue.current?.flush().catch(e=>setQuizMessage(e.message))}>Thử lưu lại</button>}
+              </div>}
+              {quizMessage&&<p role="alert" className="text-sm text-[#B91335]">{quizMessage}</p>}
+              {isAttemptRunning&&quizSeconds<=0&&<button type="button" disabled={quizSubmitting} className="text-sm underline" onClick={()=>void submitQuiz(true)}>Kiểm tra trạng thái bài trên máy chủ</button>}
+              <div className="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-[#E4E8F0]">
                 <span className="text-xs text-[#5B6B84]">
                   {isAttemptRunning
                     ? 'Đáp án tự động lưu vào máy chủ khi bạn chọn.'
@@ -1807,7 +1835,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setActiveQuiz(null)}
+                    onClick={closeQuiz}
                     className="px-4 py-2 rounded-xl border border-[#E4E8F0] text-sm font-medium"
                   >
                     Đóng
@@ -1824,12 +1852,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                   {isAttemptRunning && activeAttempt && (
                     <button
                       type="button"
-                      onClick={() =>
-                        void onRunMutation(
-                          () => apiClient.submitQuizAttempt(activeAttempt.id),
-                          'Đã nộp bài kiểm tra.'
-                        )
-                      }
+                      disabled={quizSubmitting||quizSeconds<=0}
+                      onClick={() => void submitQuiz()}
                       className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335]"
                     >
                       Nộp bài kiểm tra

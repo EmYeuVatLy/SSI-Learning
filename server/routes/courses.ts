@@ -420,11 +420,19 @@ courseRoutes.post('/quiz-attempts/:attemptId/answer', async (c) => {
     questionId: z.string().uuid(),
     selectedIndices: z.array(z.number().int().min(0)).default([]),
     essayText: z.string().default(''),
+    expectedRevision:z.number().int().min(0).optional(),
+    requestId:z.string().uuid().optional(),
   }).safeParse(body);
 
   if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Câu trả lời không hợp lệ.' }, 400);
 
   const db = createUserClient(env, actor.accessToken);
+  if(parsed.data.expectedRevision!==undefined||parsed.data.requestId!==undefined){
+    if(parsed.data.expectedRevision===undefined||!parsed.data.requestId)return c.json({error:'VALIDATION_ERROR',message:'Thiếu phiên bản hoặc mã lưu đáp án.'},400);
+    const saved=await db.rpc('rpc_save_quiz_answer',{p_attempt:attemptId,p_question:parsed.data.questionId,p_selected:parsed.data.selectedIndices,p_essay:parsed.data.essayText,p_revision:parsed.data.expectedRevision,p_request:parsed.data.requestId});
+    if(saved.error)return c.json({error:saved.error.message.includes('CONFLICT')?'ANSWER_CONFLICT':saved.error.message.includes('ATTEMPT_CLOSED')?'ATTEMPT_CLOSED':'SAVE_ANSWER_FAILED',message:saved.error.message},saved.error.message.includes('CONFLICT')||saved.error.message.includes('ATTEMPT_CLOSED')?409:400);
+    return c.json({answer:saved.data});
+  }
   const { data: attempt } = await readQuizAttempts(db).eq('id', attemptId).single();
   if (!attempt || attempt.learner_id !== actor.id) {
     return c.json({ error: 'FORBIDDEN', message: 'Không tìm thấy lượt làm bài hợp lệ.' }, 403);

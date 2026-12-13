@@ -185,6 +185,7 @@ export interface QuizQuestion {
 }
 
 export interface QuizAnswerRow {
+  revision:number;
   id: string;
   attemptId: string;
   questionId: string;

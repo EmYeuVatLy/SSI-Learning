@@ -334,6 +334,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
               answers: answersMap,
               essayAnswers: essayMap,
               answerRows: atAns.map((an) => ({
+                revision:Number(an.revision||1),
                 id: String(an.id),
                 attemptId: atId,
                 questionId: String(an.question_id),
