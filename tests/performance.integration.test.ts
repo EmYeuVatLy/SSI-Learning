@@ -59,3 +59,40 @@ test('dashboard rejects malformed periods and gates locked/password-required pri
  await row(rootDb.from('profiles').update({must_change_password:false,account_status:'locked'}).eq('id',f.learner.id).select());assert.equal((await api(f.learner,query())).status,403);
  }finally{await f.cleanup()}
 });
+
+test('current ISO week KPI stays visible before its deadline and pending quiz is explicit for all scoped roles',async()=>{
+ const f=await createFixture();try{
+ const d=dates().from,periodCode=computeRoadmapWeekInfo(d,d).calendarWeekCode;
+ const made=await api(f.learner,'/practice/journals','POST',{courseId:f.courseId,periodCode,periodLabel:'QA kỳ hiện tại'});const {journal}=await made.json();assert.equal(made.status,201);
+ await row(rootDb.from('weekly_journals').update({due_at:new Date(Date.now()+5*86400000).toISOString(),status:'Đã duyệt',kpi_published:true}).eq('id',journal.id).select());
+ await row(rootDb.from('kpi_snapshots').insert({journal_id:journal.id,program_version_id:f.versionId,learner_id:f.learner.id,period_code:periodCode,overall_percent:78.89,classification:'Cần cải thiện',breakdown:{overallPercent:78.89,classification:'Cần cải thiện',metrics:[],missingKeys:[],demo:true},published:true}).select());
+ const quiz:any=await row(rootDb.from('quizzes').insert({course_id:f.courseId,title:'QA tự luận chờ chấm',due_at:new Date(Date.now()+86400000).toISOString()}).select().single());
+ await row(rootDb.from('quiz_attempts').insert({quiz_id:quiz.id,learner_id:f.learner.id,attempt_number:1,started_at:new Date().toISOString(),expires_at:new Date(Date.now()+600000).toISOString(),submitted_at:new Date().toISOString(),status:'Đã nộp'}).select());
+ for(const actor of [f.admin,f.mentor,f.learner]){
+  const r=await report(actor,{intakeId:f.intakeId,learnerId:f.learner.id});assert.equal(r.detail?.learner.kpi,78.89,'A published current-week KPI must not disappear behind a future due_at');assert.equal(r.detail?.periodCode,periodCode);assert.equal(r.detail?.courseName,'Khóa kiểm thử tự động');assert.equal(r.detail?.quizzes[0]?.status,'Đã nộp');assert.equal(r.detail?.quizzes[0]?.total_score,null);assert.equal(r.summary.pending,1);assert.equal(r.detail?.kpiDemo,true);
+ }
+ const next=new Date(d+'T00:00:00Z');next.setUTCDate(next.getUTCDate()+14);const later=next.toISOString().slice(0,10);
+ const other=await report(f.learner,{from:later,to:later});assert.equal(other.detail?.learner.kpi,null);assert.equal(other.detail?.outsidePeriod?.published,1);
+ }finally{await f.cleanup()}
+});
+
+test('ISO week crosses year and month boundaries without treating deadline as reporting period',async()=>{
+ const f=await createFixture();try{
+ await row(rootDb.from('intake_memberships').update({internship_start_date:'2025-01-01',roadmap_start_date:'2025-01-01'}).eq('id',f.memberships[0].id).select());
+ const j:any=await row(rootDb.from('weekly_journals').insert({membership_id:f.memberships[0].id,course_id:f.courseId,learner_id:f.learner.id,period_code:'2026-W01',period_label:'QA giao năm',due_at:'2026-01-09T13:00:00Z',status:'Đã duyệt',kpi_published:true}).select().single());
+ await row(rootDb.from('kpi_snapshots').insert({journal_id:j.id,program_version_id:f.versionId,learner_id:f.learner.id,period_code:'2026-W01',overall_percent:0,classification:'Cần hỗ trợ',breakdown:{overallPercent:0,classification:'Cần hỗ trợ',metrics:[],missingKeys:[]},published:true}).select());
+ for(const [day,expected] of [['2025-12-28',null],['2025-12-29',0],['2025-12-31',0],['2026-01-01',0],['2026-01-04',0],['2026-01-05',null]] as const){const r=await report(f.learner,{from:day,to:day});assert.equal(r.detail?.learner.kpi,expected,day);if(expected===0){assert.equal(r.detail?.periodStart,'2025-12-29');assert.equal(r.detail?.periodEnd,'2026-01-04');}}
+ }finally{await f.cleanup()}
+});
+
+test('hidden grades stay private while submitted assignments and quiz statuses stay visible',async()=>{
+ const f=await createFixture();try{
+ const due=new Date().toISOString();
+ const a:any=await row(rootDb.from('assignments').insert({course_id:f.courseId,title:'QA điểm ẩn',due_at:due,is_hidden_score:true}).select().single());
+ await row(rootDb.from('assignment_submissions').insert({assignment_id:a.id,learner_id:f.learner.id,status:'Đã chấm',score:91,feedback:'PRIVATE_GRADE_FEEDBACK',graded_at:due,submitted_at:due}).select());
+ const q:any=await row(rootDb.from('quizzes').insert({course_id:f.courseId,title:'QA thi ẩn',due_at:due,is_hidden_score:true}).select().single());
+ await row(rootDb.from('quiz_attempts').insert({quiz_id:q.id,learner_id:f.learner.id,started_at:due,expires_at:due,submitted_at:due,status:'Đã chấm',total_score:93,attempt_number:1}).select());
+ const r=await report(f.learner);assert.equal(r.detail?.assignments?.[0].score,null);assert.equal(r.detail?.assignments?.[0].score_hidden,true);assert.equal(r.detail?.quizzes[0].total_score,null);assert.equal(r.detail?.quizzes[0].status,'Đã chấm');assert(!JSON.stringify(r).includes('PRIVATE_GRADE_FEEDBACK'));
+ const peer=await report(f.peer);assert.equal(peer.detail?.quizzes.length,0);assert.equal(peer.detail?.assignments?.[0].status,'Chưa nộp');
+ }finally{await f.cleanup()}
+});

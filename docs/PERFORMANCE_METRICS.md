@@ -12,6 +12,10 @@ API `GET /api/performance` dùng user client và RPC **SECURITY INVOKER**. RLS v
 
 Khoảng `from`–`to` gồm hai ngày theo Asia/Ho_Chi_Minh, nội bộ `[from 00:00+07, to+1 00:00+07)`, tối đa 366 ngày. Membership giao thời gian thực tập với kỳ được chọn. Phân công là quyền **hiện tại**; không dựng quyền hay trạng thái quá khứ từ trạng thái hiện tại. Đợt/khóa, ID mentor (admin), ID TTS, trạng thái KPI và phân trang được áp dụng ở database.
 
+Từ migration **0062**, KPI và nhật ký thuộc **tuần ISO báo cáo**, chọn khi tuần đó giao khoảng ngày; không dùng `due_at` làm ngày báo cáo. Ví dụ tuần 2026-W50 (07–13/12) có hạn nộp 18/12 vẫn xuất hiện khi xem đến 13/12 nếu KPI đã công bố. Hạn nộp và dữ liệu gốc được giữ nguyên. Tuần giao hai tháng có thể xuất hiện trong cả hai báo cáo tháng; không cộng các báo cáo tháng với nhau để suy tổng năm. Kỳ mới nhất được chọn bằng ngày bắt đầu tuần, không theo hạn nộp thay đổi.
+
+Quiz theo ngày nộp, hiển thị cả lượt chờ chấm tự luận; điểm tổng kết còn null không biến thành 0. Điểm ẩn và phản hồi đi kèm vẫn được che. Chi tiết bài tập hiển thị tối đa 30 bài theo hạn, bao gồm chưa nộp/chờ chấm/đã chấm và nộp muộn. Quiz tối đa 20 lượt gần nhất. Khoảng không có KPI có giải thích theo trạng thái nhật ký hoặc nút xem kỳ KPI gần nhất trong đúng quyền; không tự đưa KPI kỳ khác vào mẫu số hiện tại.
+
 Danh sách TTS đếm người duy nhất. Bộ lọc trạng thái áp dụng cho tổng và danh sách; biểu đồ trạng thái cố ý giữ phân bố của phạm vi đợt/khóa trước bộ lọc trạng thái để có thể đổi lựa chọn. Trend dùng người phù hợp bộ lọc và có n riêng từng kỳ. Mentor có tổng toàn phạm vi và danh sách phân trang; biểu đồ hiển thị tối đa 12 mentor của trang hiện tại, ghi rõ nhãn.
 
 ## Từ điển chỉ số
@@ -19,7 +23,7 @@ Danh sách TTS đếm người duy nhất. Bộ lọc trạng thái áp dụng c
 | Chỉ số | Nguồn và cách tính | Giới hạn |
 |---|---|---|
 | Số TTS | DISTINCT profiles.id từ membership được đọc, giao ngày và bộ lọc | Không đếm enrollment hoặc nhân đôi theo mentor/khóa. Bao gồm hồ sơ thuộc kỳ, không tự gọi tất cả là đang hoạt động. |
-| KPI công bố | `kpi_snapshots.published`, overall_percent không null; journal có hạn trong kỳ | Một snapshot/người/period_code, chọn công bố mới nhất khi nhiều khóa; số tổng hiện tại dùng kỳ gần nhất mỗi người. Không cộng trùng KPI kênh dùng chung. |
+| KPI công bố | `kpi_snapshots.published`, overall_percent không null; tuần ISO của journal giao kỳ đã chọn | Một snapshot/người/period_code, chọn công bố mới nhất khi nhiều khóa; số tổng hiện tại dùng kỳ gần nhất mỗi người. Không cộng trùng KPI kênh dùng chung. |
 | KPI bình quân | AVG một điểm công bố gần nhất/người đủ điều kiện | Hiện n/N; null không thành 0. Không cộng raw lượt xem/follower giữa các người có thể dùng chung kênh. |
 | Trạng thái KPI | Classification của snapshot; nếu chưa có: Đã gửi → Chờ duyệt, còn lại → Thiếu dữ liệu | Không tự đổi ngưỡng chương trình; không xếp hạng công khai. |
 | KPI 11 chỉ số | `snapshot.breakdown.metrics` đã được DB tính và công bố | Giữ đúng target, đơn vị, flow/stock/weighted_avg/ratio/checklist và >100% thực. Không tính lại từ draft hay cộng đơn vị khác nhau. |
@@ -29,7 +33,7 @@ Danh sách TTS đếm người duy nhất. Bộ lọc trạng thái áp dụng c
 | Bài/nhiệm vụ quá hạn | Assignment đã đến hạn chưa có submitted_at; mentoring task đến hạn Chưa nộp/Nháp/Yêu cầu sửa | Tách khỏi Đã gửi/Đã nộp chờ staff. Đổi hạn sẽ đổi số hiện tại, không viết lại lịch sử. |
 | Công xác nhận | Bản ghi không archived, ngày trong kỳ, cả vào/ra Đã xác nhận | Không tính số ngày lẽ ra có công, không quy ca thiếu/chờ duyệt thành vắng. Lịch/ngày nghỉ/ngoại lệ vẫn do guard hiện hành quyết định. |
 | Công chờ xử lý | Bản ghi có ít nhất một đầu ca Chờ duyệt | Một bản ghi tính một lần, khác điểm danh buổi đào tạo. |
-| Hồ sơ chờ xử lý | Nhật ký Đã gửi + bài Đã nộp + công chờ + lịch pending + ngoại lệ pending trong phạm vi | Lịch/ngoại lệ là trạng thái pending hiện tại; không suy SLA hay kết luận chậm từ tổng này. |
+| Hồ sơ chờ xử lý | Nhật ký Đã gửi + bài tập Đã nộp + quiz đã nộp còn chờ điểm tổng + công chờ + lịch pending + ngoại lệ pending trong phạm vi | Quiz theo ngày nộp, bài tập theo hạn; lịch/ngoại lệ là trạng thái pending hiện tại. Không suy SLA hay kết luận chậm từ tổng này. |
 | Việc cần làm cá nhân | Bài chưa ở trạng thái đã nộp/chấm và task chưa nộp/cần sửa, hạn trong kỳ | Tối đa 20 mục, có link mở khóa được phép; không hứa là toàn bộ backlog. |
 | Mentor đã giao/đến hạn | `mentor_work_tasks`, due_at trong kỳ; đến hạn dùng `< min(now,end)` | Lọc đúng đợt/khóa/mentor; nhiệm vụ tương lai tách khỏi mẫu số đúng hạn. |
 | Báo cáo mentor hiện tại đúng hạn | Trong nhiệm vụ đến hạn, submitted_at hiện hành <= due_at | Tách khỏi admin duyệt. Không gọi là chất lượng hoặc lần gửi đầu; bản sửa/đổi hạn có giới hạn lịch sử rõ ràng. |
