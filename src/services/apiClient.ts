@@ -121,6 +121,7 @@ export async function apiFetch<T>(
 }
 
 export const apiClient = {
+  getOperations:()=>apiFetch<{readiness:{ok:boolean};metrics:{databaseBytes:number;storageBytes:number;storageObjects:number;cron:{active:boolean;schedule:string;lastStatus:string;lastFinishedAt:string}|null};api:{failures:number;lastFailureAt:string|null;scope:string}}>('/api/admin/operations'),
   getServerTime:()=>apiFetch<{serverUtcIso:string}>('/api/time'),
   getWorkspaceUpdates:(since:string)=>apiFetch<{changed:boolean;syncToken:string;serverVnNow:{date:string;time:string;isoUtc:string}}>(`/api/workspace/updates?since=${encodeURIComponent(since)}`),
   requestWorkException:(payload:{membershipId:string;date:string;reason:string})=>apiFetch('/api/attendance/work-exceptions',{method:'POST',body:JSON.stringify(payload)}),

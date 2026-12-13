@@ -1,4 +1,5 @@
 import React, { useEffect,useRef } from 'react';
+import {hasDirtyForm,clearDirtyForm} from '../../services/activity';
 import {
   AlertCircle,
   CheckCircle2,
@@ -110,7 +111,8 @@ export const Modal: React.FC<{
   maxWidth?: string;
   children: React.ReactNode;
 }> = ({ open, onClose, title, subtitle, maxWidth = 'max-w-2xl', children }) => {
-  const dialogRef=useRef<HTMLDivElement>(null),closeRef=useRef(onClose);closeRef.current=onClose;
+  const dialogRef=useRef<HTMLDivElement>(null),closeRef=useRef(onClose);
+  const requestClose=()=>{const element=dialogRef.current;if(element&&hasDirtyForm(element)){if(!window.confirm('Có nội dung chưa lưu. Đóng và bỏ phần chưa lưu?'))return;clearDirtyForm(element);}onClose();};closeRef.current=requestClose;
   useEffect(() => {
     if (!open) return;
     const previous=document.activeElement as HTMLElement|null,element=dialogRef.current;
@@ -140,7 +142,7 @@ export const Modal: React.FC<{
       aria-modal="true"
       aria-label={title}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) requestClose();
       }}
     >
       <div
@@ -153,7 +155,7 @@ export const Modal: React.FC<{
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             className="p-1.5 rounded-lg text-[#5B6B84] hover:text-[#24334B] hover:bg-[#F5F6FA] transition-colors"
             aria-label="Đóng cửa sổ"
           >

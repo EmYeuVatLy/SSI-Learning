@@ -5,10 +5,13 @@ import { z } from 'zod';
 import { DEFAULT_PROGRAM_CONFIG, TEMPLATE_CHECKLIST_ITEMS } from '../../shared/templates.ts';
 import { requireAuth, requireConfiguredBackend, requireRoles, verifyOriginAndCsrf, type AppHonoEnv } from '../middleware/auth.ts';
 import { appendAuditLog, createAdminClient, createUserClient } from '../supabase.ts';
+import {checkReadiness} from '../readiness.ts';
+import {instanceObservability} from '../observability.ts';
 
 export const adminRoutes = new Hono<AppHonoEnv>();
 
 adminRoutes.use('*', requireConfiguredBackend, verifyOriginAndCsrf, requireAuth, requireRoles('admin'));
+adminRoutes.get('/operations',async c=>{const env=c.get('env');const [readiness,result]=await Promise.all([checkReadiness(env),createAdminClient(env).rpc('rpc_operator_health')]);if(result.error)return c.json({error:'OPERATIONS_UNAVAILABLE',message:'Chưa đọc được trạng thái vận hành. Kiểm tra kết nối và migration.'},503);return c.json({readiness,metrics:result.data,api:instanceObservability()});});
 
 const createUserSchema = z.object({
   username: z.string().trim().min(3).max(64).regex(/^[a-zA-Z0-9._@-]+$/),

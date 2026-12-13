@@ -19,7 +19,7 @@ test("learner votes a weekly schedule; admin approves, mentor rejects a change a
     await page.locator("#login-username").fill(u.username);
     await page.locator("#login-password").fill(u.password);
     await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
-    await expect(page.locator("aside")).toBeVisible();
+    await expect(page.locator(".ssi-shell")).toBeVisible();
   }
   const today = getVnNow().date,
     weekday = new Date(today + "T00:00:00Z").getUTCDay() || 7;

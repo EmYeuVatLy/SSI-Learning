@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState,useEffect } from 'react';
+import {apiClient} from '../../services/apiClient';
 import { BellRing, Clock, History, Save, Server, ShieldCheck } from 'lucide-react';
 import { DEFAULT_SHIFT_CONFIG } from '../../../shared/time';
 import { WEEK_DAYS } from '../../../shared/internship-policy';
@@ -46,6 +47,9 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
   const [saving, setSaving] = useState(false);
   const [managerId, setManagerId] = useState('');
   const [intakeId, setIntakeId] = useState('');
+  const [operations,setOperations]=useState<Awaited<ReturnType<typeof apiClient.getOperations>>|null>(null),[opsError,setOpsError]=useState('');
+  const refreshOperations=()=>{void apiClient.getOperations().then(value=>{setOperations(value);setOpsError('');}).catch(()=>setOpsError('Chưa đọc được trạng thái vận hành. Hãy kiểm tra lại kết nối.'));};
+  useEffect(refreshOperations,[]);
 
   const handleSaveSettings = async () => {
     setSaving(true);
@@ -90,6 +94,18 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
         </button>
       </div>
 
+      <Panel className="p-5 space-y-3">
+        <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">Kiểm tra vận hành thực tế</h2><button type="button" onClick={refreshOperations} className="text-sm underline">Kiểm tra lại trạng thái</button></div>
+        {opsError&&<p role="alert" className="text-sm text-[#B91335]">{opsError}</p>}
+        {operations&&<div className="grid grid-cols-3 gap-4 text-sm">
+          <p>DB/Storage: <strong>{operations.readiness.ok?'Sẵn sàng':'Cần kiểm tra'}</strong></p>
+          <p>Database: {(operations.metrics.databaseBytes/1e6).toFixed(2)} MB</p>
+          <p>Storage: {(operations.metrics.storageBytes/1e6).toFixed(2)} MB · {operations.metrics.storageObjects} tệp</p>
+          <p>Cron: <strong>{operations.metrics.cron?.active&&operations.metrics.cron.lastStatus==='succeeded'&&Date.now()-Date.parse(operations.metrics.cron.lastFinishedAt)<15*60000?'Hoạt động':'Chưa xác nhận / quá hạn'}</strong></p>
+          <p>API 5xx trong instance hiện tại: {operations.api.failures}</p>
+        </div>}
+        <p className="text-xs text-[#56657A]">Số lỗi API chỉ thuộc instance đang trả lời, có thể về 0 khi restart/cold start. Đây là kiểm tra tại thời điểm mở trang, chưa phải giám sát liên tục. Egress và hạn mức tháng cần xem Usage dashboard của nhà cung cấp.</p>
+      </Panel>
       {/* Live Infrastructure Status */}
       <Panel className="p-5">
         <div className="flex items-center gap-2 mb-3">

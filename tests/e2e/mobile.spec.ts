@@ -79,6 +79,7 @@ for (const width of [360, 390, 414, 768, 1440]) {
     await expect(dialog).toBeVisible();
     await fits(page);
     await dialog.locator("#course-name").fill("QA form mobile chưa lưu");
+    page.once('dialog',async dialog=>{expect(dialog.message()).toContain('chưa lưu');await dialog.accept();});
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
   });

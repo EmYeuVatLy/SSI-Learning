@@ -1,0 +1,44 @@
+# Android thử nghiệm SSI Training
+
+Ứng dụng Capacitor 9.2 đóng gói asset React/Vite tại chỗ. App ID `vn.ssitraining.pilot`, phiên bản 0.2.0, min SDK 26, target SDK 37. Chưa phát hành store. APK debug dành cho phát triển nội bộ, WebView inspection chỉ bật khi BuildConfig.DEBUG; release tắt.
+
+## Build và artifact
+
+```powershell
+npm ci
+npm run android:debug
+```
+
+Cần JDK 21 và Android SDK/platform 37.0/build-tools 37 trên máy. Đặt JAVA_HOME và ANDROID_HOME theo máy; script có fallback bộ công cụ operator ở `D:\SSI-Mobile-Toolchain`. Build Windows dùng junction ASCII `D:\SSI-Mobile-Toolchain\project` trỏ đúng checkout, kiểm chứng trước khi dùng để tránh lỗi launcher Java với tên thư mục Unicode. Không ghi SDK path hoặc keystore vào Git. Java dùng trust store Windows để xác minh tải Gradle; không tắt TLS.
+
+Kết quả: `artifacts/ssi-training-debug.apk`, `artifacts/android-build.json` có SHA-256, kích thước, phiên bản. Hai file bị loại khỏi Git/Vercel. Build chạy unit test chính sách fixed-origin API, không tính test mẫu 2+2 là bằng chứng.
+
+```powershell
+adb install -r artifacts/ssi-training-debug.apk
+```
+
+Lệnh trên cần adb/thiết bị đã cấu hình và được phép; không hứa mọi thiết bị cài APK vô điều kiện. Không có cloud build, OTA hoặc store account trả phí.
+
+## Phiên đăng nhập và bảo vệ
+
+- Bridge native chỉ gọi `/api/` trên đúng HTTPS origin Production; chặn URL ngoài, traversal, encoded slash và redirect tự động.
+- Giữ backend cookie HttpOnly, CSRF, live principal và RLS. Cookie access/refresh không chuyển vào document.cookie, Preferences hoặc localStorage. Không thêm bearer bypass/CORS wildcard.
+- Cookie jar được AES-GCM bảo vệ bởi khóa AndroidKeyStore không xuất được, lưu trong private SharedPreferences. Android backup bị tắt; ciphertext không mở được thì bỏ phiên, không fallback plaintext.
+- Origin/CSRF được native gửi theo cookie jar; Origin tự nó không phải danh tính. Server vẫn xác minh cookie hợp lệ và trạng thái hiện hành của người dùng.
+- Capacitor method-data logging tắt cả debug/release trước khi điền mật khẩu. Không log request body hoặc cookie. Debug WebView inspector vẫn là quyền phát triển; không phân phối debug APK như bản production.
+- Link ngoài dùng browser; native bundle không có service worker. HTTP/mixed content và SSL bypass bị tắt. FileProvider chỉ cho app-specific Pictures/cached preview, không mở toàn external storage. Ảnh capture JPEG tạm quá 24h hoặc lúc logout được dọn trong vùng riêng của app.
+- File do người dùng chủ động tải/mở bằng trình duyệt ngoài tuân theo ứng dụng đích; SSI Training không thể xóa bản người dùng đã lưu ngoài app.
+
+## Bằng chứng và giới hạn
+
+Đã build APK, cài và chạy trên emulator Android 17 API37 x86_64 headless, serial `emulator-5556`. Native smoke qua learner/mentor/manager/admin login/workspace/refresh/logout; background/resume, cold reopen giữ phiên mã hóa, account lock, reset/bắt đổi mật khẩu, chặn URL ngoài, không có auth cookie trong WebView hoặc SW, logcat không chứa mật khẩu QA. QA nguồn được dọn và số lượng hồ sơ/công/tệp thật giữ nguyên. Script `npx tsx scripts/smoke-android.ts` chỉ dùng emulator QA cố định và identity QA mới có registry; không phải bộ test ghi nghiệp vụ production.
+
+Máy operator có Avast HTTPS inspection: emulator ban đầu báo TLS_TRUST vì chưa tin public CA của Avast đã được Windows tin cậy. CA chỉ được thêm vào trust store tạm của emulator lab qua mount namespace, không nằm trong APK, không tắt antivirus hay kiểm tra chứng chỉ. Lần boot lab mới có thể cần cấu hình CA lại; đây không phải cấu hình để yêu cầu người dùng cuối bỏ kiểm tra SSL.
+
+Chưa nghiệm thu điện thoại Android/iPhone thật; iOS native cần macOS/Xcode và signing riêng. Camera, picker, keyboard và các điều kiện phần cứng phải báo theo test plan thực tế, không suy từ build hoặc Chrome giả lập. Các luồng nghiệp vụ đã có E2E web; không coi chúng tự động là E2E native phần cứng.
+
+## Rollback
+
+Web: deployment/commit quay lại tag baseline, giữ migrations và dữ liệu mới, làm đúng runbook PWA. Android: cài lại APK debug trước được giữ riêng; version tương thích backend phải được kiểm tra. Không downgrade database để làm ứng dụng cũ chạy. Đổi signing key có thể buộc uninstall, mất dữ liệu/phiên cục bộ; lưu key ngoài Git và không tự thay khi build tiếp.
+
+Nguồn: https://capacitorjs.com/docs/config ; https://developer.android.com/privacy-and-security/keystore .

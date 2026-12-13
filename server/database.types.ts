@@ -2251,6 +2251,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rpc_operator_health":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "rpc_read_quiz_answers":
 { Args: Record<PropertyKey, never>; Returns: {
               "attempt_id": string,

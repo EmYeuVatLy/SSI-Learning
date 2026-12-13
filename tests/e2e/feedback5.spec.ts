@@ -13,7 +13,7 @@ async function login(page: Page, user: QaUser) {
   await page.locator("#login-username").fill(user.username);
   await page.locator("#login-password").fill(user.password);
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
-  await expect(page.locator("aside")).toBeVisible();
+  await expect(page.locator(".ssi-shell")).toBeVisible();
 }
 async function course(page: Page, staff = false) {
   await openQaCourse(page,f,staff);

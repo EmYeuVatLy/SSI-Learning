@@ -171,7 +171,10 @@ export async function requireAuth(c: Context<AppHonoEnv>, next: Next) {
   }
 
   if (!authUserId || !accessToken) {
-    clearAuthCookies(c);
+    // The refresh cookie is intentionally scoped to /api/auth, so normal API
+    // calls cannot see it. Keep it and CSRF intact for the refresh round-trip.
+    // Revoked/locked/principal failures below still clear every cookie.
+    deleteCookie(c, COOKIE_ACCESS, { path: '/' });
     return c.json({ error: 'SESSION_EXPIRED', message: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' }, 401);
   }
 
