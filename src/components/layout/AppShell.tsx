@@ -56,6 +56,7 @@ const LEARNER_MENU: Array<{
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
+  {key:'performance',label:'Dashboard hiệu suất',icon:LayoutDashboard},
   { key: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
   { key: 'courses', label: 'Khóa học & thực tập', icon: BookOpen },
   { key: 'attendance', label: 'Chấm công', icon: Clock },
@@ -69,6 +70,7 @@ const ADMIN_MENU: Array<{
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
+  {key:'performance',label:'Dashboard hiệu suất',icon:LayoutDashboard},
   { key: 'dashboard', label: 'Tổng quan quản trị', icon: LayoutDashboard },
   { key: 'courses', label: 'Khóa học & đợt', icon: BookOpen },
   { key: 'people', label: 'Nhân sự & ghi danh', icon: Users },

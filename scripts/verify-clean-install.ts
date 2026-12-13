@@ -20,7 +20,9 @@ try{
   assert((await fetch(upload.signedUrl,{method:'PUT',headers:{'content-type':'text/plain'},body:'fresh'})).ok);assert.equal((await api(f.learner,`/files/${upload.file.id}/complete`,'POST')).status,200);
   const sent=await api(f.learner,`/assignments/${assignment.id}/submit`,'POST',{text:'Bài nộp trên cài đặt mới',attachments:[{fileId:upload.file.id,name:'fresh.txt'}]});const submitted=await sent.json();assert.equal(sent.status,200,JSON.stringify(submitted));
   const graded=await api(f.mentor,`/submissions/${submitted.submission.id}/grade`,'POST',{score:0,feedback:'QA cài mới'});assert.equal(graded.status,200,JSON.stringify(await graded.json()));
+  const today=(await import('../shared/time.ts')).getVnNow().date;
+  const perf=await api(f.learner,'/performance?from='+today+'&to='+today);const perfBody=await perf.json();assert.equal(perf.status,200,JSON.stringify(perfBody));assert.equal(perfBody.detail.learner.id,f.learner.id);assert(perfBody.trackingSince);
   const history=await exec('docker',['exec','supabase_db_'+project,'psql','-U','postgres','-d','postgres','-Atc','SELECT count(*) FROM supabase_migrations.schema_migrations']);assert.equal(Number(history.stdout.trim()),migrationCount);
-  const result={verifiedAt:new Date().toISOString(),freshStack:true,migrationsApplied:migrationCount,realAuth:true,rlsIsolation:true,privateStorageUpload:true,submissionAndGrading:true};await writeFile('.review/clean-install-result.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+  const result={verifiedAt:new Date().toISOString(),freshStack:true,migrationsApplied:migrationCount,realAuth:true,rlsIsolation:true,privateStorageUpload:true,submissionAndGrading:true,performanceReport:true};await writeFile('.review/clean-install-result.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));
  }finally{await f.cleanup();}
 }finally{await exec(cli,['stop','--workdir',lab]);}

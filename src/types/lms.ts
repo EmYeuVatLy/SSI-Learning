@@ -7,6 +7,7 @@ export type DemoRole = UserRole;
 export type WorkspaceSpace = 'learner' | 'admin';
 
 export type LearnerNavKey =
+  | 'performance'
   | 'overview'
   | 'courses'
   | 'attendance'
@@ -16,6 +17,7 @@ export type LearnerNavKey =
   | 'profile';
 
 export type AdminNavKey =
+  | 'performance'
   | 'dashboard'
   | 'courses'
   | 'people'

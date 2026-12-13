@@ -11,6 +11,7 @@ export interface ParsedRoute {
 
 export function buildLearnerPath(nav: LearnerNavKey, courseId?: string | null): string {
   switch (nav) {
+    case 'performance': return '/hoc-vien/hieu-suat';
     case 'overview':
       return '/hoc-vien';
     case 'courses':
@@ -30,6 +31,7 @@ export function buildLearnerPath(nav: LearnerNavKey, courseId?: string | null): 
 
 export function buildAdminPath(nav: AdminNavKey,courseId?:string|null): string {
   switch (nav) {
+    case 'performance': return '/quan-tri/hieu-suat';
     case 'dashboard':
       return '/quan-tri';
     case 'courses':
@@ -76,6 +78,7 @@ export function parsePathname(pathname: string, role?: UserRole | null): ParsedR
       const courseId = sub.slice('/khoa-hoc/'.length).split('/')[0] || null;
       return { space: 'learner', learnerNav: 'courses', adminNav: 'dashboard', courseId, isChangePassword: false };
     }
+    if(sub==='/hieu-suat')return {space:'learner',learnerNav:'performance',adminNav:'dashboard',courseId:null,isChangePassword:false};
     if (sub === '/khoa-hoc') return { space: 'learner', learnerNav: 'courses', adminNav: 'dashboard', courseId: null, isChangePassword: false };
     if (sub === '/cham-cong') return { space: 'learner', learnerNav: 'attendance', adminNav: 'dashboard', courseId: null, isChangePassword: false };
     if (sub === '/lich-hoc') return { space: 'learner', learnerNav: 'calendar', adminNav: 'dashboard', courseId: null, isChangePassword: false };
@@ -91,6 +94,7 @@ export function parsePathname(pathname: string, role?: UserRole | null): ParsedR
     if(sub.startsWith('/khoa-hoc/'))return {space:'admin',learnerNav:'overview',adminNav:'courses',courseId:sub.slice('/khoa-hoc/'.length).split('/')[0]||null,isChangePassword:false};
     let adminNav: AdminNavKey = 'dashboard';
     if (sub === '/khoa-hoc') adminNav = 'courses';
+    else if(sub==='/hieu-suat')adminNav='performance';
     else if (sub === '/nhan-su') adminNav = 'people';
     else if (sub === '/cham-cong') adminNav = 'attendance';
     else if (sub === '/duyet') adminNav = 'approvals';

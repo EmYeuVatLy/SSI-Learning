@@ -41,9 +41,11 @@ const AdminAttendance = lazy(() => import('./components/admin/AdminAttendance').
 const AdminApprovals = lazy(() => import('./components/admin/AdminApprovals').then(m => ({default:m.AdminApprovals})));
 const AdminProgram = lazy(() => import('./components/admin/AdminProgram').then(m => ({default:m.AdminProgram})));
 const AdminReports = lazy(() => import('./components/admin/AdminReports').then(m => ({default:m.AdminReports})));
+const PerformanceDashboard=lazy(()=>import('./components/performance/PerformanceDashboard').then(m=>({default:m.PerformanceDashboard})));
 const AdminSettings = lazy(() => import('./components/admin/AdminSettings').then(m => ({default:m.AdminSettings})));
 
 const LEARNER_BREADCRUMB_MAP: Record<LearnerNavKey, string> = {
+  performance:'Dashboard hiệu suất',
   overview: 'Tổng quan',
   courses: 'Khóa học & thực tập',
   attendance: 'Chấm công',
@@ -54,6 +56,7 @@ const LEARNER_BREADCRUMB_MAP: Record<LearnerNavKey, string> = {
 };
 
 const ADMIN_BREADCRUMB_MAP: Record<AdminNavKey, string> = {
+  performance:'Dashboard hiệu suất',
   dashboard: 'Tổng quan quản trị',
   courses: 'Khóa học & đợt',
   people: 'Nhân sự & ghi danh',
@@ -495,6 +498,7 @@ export default function App() {
           <ProfileSettingsView actor={actor} onPasswordChanged={onPasswordChanged} onNotify={(type,message)=>showToast(type,message,'left')} />
         ) : space === 'learner' ? (
           <>
+            {learnerNav==='performance'&&<PerformanceDashboard key={actor.id+':'+actor.role} actor={actor}/>}
             {learnerNav === 'overview' && (
               <LearnerOverview
                 state={state}
@@ -583,6 +587,7 @@ export default function App() {
           </>
         ) : (
           <>
+            {adminNav==='performance'&&actor.role!=='manager'&&<PerformanceDashboard key={actor.id+':'+actor.role} actor={actor}/>}
             {adminNav === 'dashboard' && (
               <AdminDashboard
                 state={state}

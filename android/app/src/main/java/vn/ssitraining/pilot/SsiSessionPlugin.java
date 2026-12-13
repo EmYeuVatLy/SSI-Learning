@@ -46,9 +46,14 @@ public class SsiSessionPlugin extends Plugin {
         return generator.generateKey();
     }
     private SharedPreferences prefs(){return getContext().getSharedPreferences("ssi-session-v1",0);}
+    private void cleanupReports(boolean logout) {
+        java.io.File dir=new java.io.File(getContext().getCacheDir(),"private-previews");
+        java.io.File[] files=dir.listFiles();if(files==null)return;
+        for(java.io.File f:files)if(f.isFile()&&f.getName().startsWith("SSI-hieu-suat-")&&f.getName().endsWith(".csv")&&(logout||System.currentTimeMillis()-f.lastModified()>86400000L))f.delete();
+    }
     private void cleanupCaptures(boolean logout) throws Exception {
         java.io.File directory=getContext().getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES);
-        if(directory==null)return;java.io.File[] files=directory.listFiles();if(files==null)return;
+        cleanupReports(logout);if(directory==null)return;java.io.File[] files=directory.listFiles();if(files==null)return;
         for(java.io.File file:files)if(file.isFile()&&file.getCanonicalFile().getParentFile().equals(directory.getCanonicalFile())&&file.getName().startsWith("JPEG_")&&file.getName().endsWith(".jpg")&&(logout||System.currentTimeMillis()-file.lastModified()>86400000L))file.delete();
     }
     private void loadCookies() throws Exception {
@@ -75,6 +80,26 @@ public class SsiSessionPlugin extends Plugin {
     static URI apiUri(String path) {
         if(path==null||!path.startsWith("/api/")||path.contains("..")||path.contains("\\")||path.toLowerCase().contains("%2f")||path.toLowerCase().contains("%5c"))throw new IllegalArgumentException("Invalid API path");
         URI uri=URI.create(ORIGIN+path);if(!"https".equals(uri.getScheme())||!"ssi-training.vercel.app".equals(uri.getHost())||!uri.getPath().startsWith("/api/"))throw new IllegalArgumentException("Invalid API origin");return uri;
+    }
+    @PluginMethod public void shareReport(PluginCall call) {
+        String name=call.getString("filename"),content=call.getString("content");
+        if(name==null||!name.matches("SSI-hieu-suat-[0-9a-zA-Z-]{1,100}\\.csv")||content==null||content.length()>2*1024*1024){call.reject("Invalid report");return;}
+        executor.execute(()->{try{
+            cleanupReports(false);java.io.File dir=new java.io.File(getContext().getCacheDir(),"private-previews");if(!dir.exists()&&!dir.mkdirs())throw new Exception();
+            java.io.File file=new java.io.File(dir,name);if(!file.getCanonicalFile().getParentFile().equals(dir.getCanonicalFile()))throw new Exception();
+            try(java.io.FileOutputStream out=new java.io.FileOutputStream(file)){out.write(content.getBytes(StandardCharsets.UTF_8));}
+            android.net.Uri uri=androidx.core.content.FileProvider.getUriForFile(getContext(),getContext().getPackageName()+".fileprovider",file);
+            android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_SEND);intent.setType("text/csv");intent.putExtra(android.content.Intent.EXTRA_STREAM,uri);intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            intent.setClipData(android.content.ClipData.newRawUri("SSI Training report",uri));
+            getActivity().runOnUiThread(()->{try{getActivity().startActivity(android.content.Intent.createChooser(intent,"Lưu / chia sẻ báo cáo SSI Training"));call.resolve();}catch(Exception e){call.reject("Report share unavailable");}});
+        }catch(Exception e){call.reject("Report file unavailable");}});
+    }
+    @PluginMethod public void printReport(PluginCall call) {
+        getActivity().runOnUiThread(()->{try{
+            android.print.PrintManager manager=(android.print.PrintManager)getActivity().getSystemService(android.content.Context.PRINT_SERVICE);
+            if(manager==null)throw new Exception();
+            manager.print("SSI Training - Hieu suat",getBridge().getWebView().createPrintDocumentAdapter("SSI Training"),new android.print.PrintAttributes.Builder().build());call.resolve();
+        }catch(Exception e){call.reject("Printing unavailable");}});
     }
     @PluginMethod
     public void request(PluginCall call) {
