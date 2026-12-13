@@ -22,7 +22,29 @@ Android tăng 0.3.1/versionCode 3, asset đóng gói, chữ ký debug cũ. Khôn
 - Cloud: backup trước migration, chỉ áp dụng migration mới sau dry-run; smoke nhẹ đọc tài khoản mô phỏng đã được chủ hệ thống yêu cầu. Không chạy load/bộ fixture ghi trên hosted, không sửa học viên thật để làm test đẹp.
 - Native: build/unit Gradle, signature/checksum, cài cập nhật và smoke read-only ssi-bot trên emulator khi có. Không gọi emulator là máy thật; không tuyên bố iPhone/Android thật đã nghiệm thu.
 
-Kết quả thực chạy được bổ sung khi hoàn tất cổng kiểm thử.
+## Kết quả thực chạy 13/12/2026
+
+| Môi trường / phép thử | Kết quả |
+|---|---|
+| Local typecheck/build | Qua |
+| Unit / integration / Vercel adapter | 26 / 58 / 3 qua |
+| E2E toàn bộ local | 44 qua trong khoảng 5 phút, gồm Chrome và WebKit giả lập |
+| Dashboard có dữ liệu | Admin modal, mentor và learner qua; 360/390/414/768/1440px, axe AA, CSV, ngoài kỳ/reset, response về muộn qua |
+| CI trên checkout sạch | [49125710689](https://github.com/EmYeuVatLy/SSI-Learning/actions/runs/49125710689) success tại source commit `6669a4c2991d799aaeab8145de8ca8a627a1733f` |
+| Production trước sửa | Bộ lọc 01–13/12: KPI null, danh sách quiz rỗng, backlog 1 |
+| Production sau sửa | Cùng ssi-bot và bộ lọc: KPI 78,89%, quiz Đã nộp/chờ chấm tự luận, backlog 2 (1 bài tập + 1 quiz); desktop và 390px, CSV đúng snapshot, API no-store và cache không chứa dữ liệu riêng tư |
+| Android 0.3.1/API37 emulator | Cài cập nhật cùng chữ ký; KPI mặc định, bài tự luận chờ chấm, meter, không tràn ngang, refresh/logout, CSV chooser, native print giữ DOM, background/resume và force-stop/reopen qua |
+| Android/iPhone thật | Chưa có thiết bị để nghiệm thu; không suy pass từ browser/emulator |
+
+Production deploy code: `ssi-training-dwx4lx30i-ssi-learning1.vercel.app`, Ready và alias `ssi-training.vercel.app`. Cloud có 62 migration; report vẫn SECURITY INVOKER, anon không gọi dashboard, anon không có SECURITY DEFINER EXECUTE, authenticated không ghi performance event trực tiếp. Không còn identity/profile QA trên cloud; 0 công, 7 Storage object được giữ nguyên. Các test fixture ghi và ngày nghỉ chạy local tuần tự; production chỉ smoke đọc ssi-bot, đăng nhập/refresh/logout, không ghi nghiệp vụ.
+
+Backup trước migration: archive local riêng tư `cloud-2026-12-13T15-02-11-444Z`, 64 bảng và byte 7 Storage object, mã hóa, hoàn thành 52 giây. Không upload archive hoặc khóa lên GitHub. Bản sao ngoài máy vẫn chờ operator chỉ định như bàn giao trước.
+
+APK: [GitHub Release android-v0.3.1](https://github.com/EmYeuVatLy/SSI-Learning/releases/tag/android-v0.3.1), asset `SSI-Training-0.3.1-android.apk`, 6.415.434 byte; SHA-256 `5bc1941571356614e5a55efc134726e3201407e8c4b348ba9a16ff755792b894`. Đã tải công khai không xác thực và đối chiếu byte/checksum. VersionCode 3, min26/target37, debug nội bộ; không phải bản store. Giữ nguyên asset/tag 0.3.0, không thay file dưới link cũ. APK/keystore vẫn ngoài Git và bundle Vercel.
+
+Emulator cold boot cần mount lại CA lab do Avast HTTPS inspection, theo ANDROID.md. Sau cấu hình CA riêng cho lab, native live200 và các smoke trên qua. Không thêm CA vào APK, không sửa SSL/CSP/CSRF/Auth hay yêu cầu người dùng bỏ kiểm tra chứng chỉ.
+
+Bằng chứng riêng tư của lượt chạy nằm trong `.review/dashboard-*`: test logs, before/after JSON, screenshot web/native, build/signature và public-download verification. Đây là test chức năng, không phải load/cold-start benchmark hoặc chứng nhận sức tải cloud. Không phát sinh phí.
 
 ## Rollback
 

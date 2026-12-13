@@ -1,6 +1,6 @@
 # Triển khai bản thử và bàn giao
 
-Dashboard web/Android 0.3.0, schema **61**, định nghĩa KPI và checkpoint: [PERFORMANCE_RELEASE.md](PERFORMANCE_RELEASE.md), [PERFORMANCE_METRICS.md](PERFORMANCE_METRICS.md).
+Dashboard web/Android **0.3.1**, schema **62**, sửa kỳ báo cáo và trạng thái chờ chấm: [DASHBOARD_RELIABILITY.md](DASHBOARD_RELIABILITY.md). Mốc dashboard 0.3.0 được giữ tại [PERFORMANCE_RELEASE.md](PERFORMANCE_RELEASE.md); định nghĩa hiện hành: [PERFORMANCE_METRICS.md](PERFORMANCE_METRICS.md).
 
 Trạng thái mobile mới nhất và quy trình rollback PWA: [MOBILE_RELEASE.md](MOBILE_RELEASE.md), schema hiện 60 migration. Các số 58/42 bên dưới là mốc trước mobile được giữ để đối chiếu.
 
