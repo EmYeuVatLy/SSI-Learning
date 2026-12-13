@@ -33,7 +33,14 @@ export function CourseRoadmap({
   const staff = actor.role === "admin" || actor.role === "mentor";
   const download = async (id: string) => {
     const result = await apiClient.getFileDownloadUrl(id);
-    window.open(result.downloadUrl, "_blank", "noopener,noreferrer");
+    const link = document.createElement("a");
+    link.href = result.downloadUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.download = result.originalName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   };
   return (
     <Panel className="p-6 space-y-4">

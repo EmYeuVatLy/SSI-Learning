@@ -17,12 +17,12 @@ Header `X-Server-Time` neo đồng hồ hiển thị vào thời gian server c�
 5. Android đóng gói asset, chứng minh auth trước khi nghiệm thu build.
 6. CI/test/backup/migration/deploy/smoke/rollback và bàn giao.
 
-## Quyết định auth native dự kiến — cần spike
+## Quyết định auth native đã qua spike
 
-Ưu tiên giữ nguyên backend cookie HttpOnly + CSRF và principal/RLS. Android có thể dùng bridge HTTP native riêng chỉ nhận đường dẫn `/api/` tới đúng origin cấu hình, quản lý cookie ở lớp native được AndroidKeyStore bảo vệ, tự gửi Origin/CSRF chính xác. JavaScript không được đọc access/refresh cookie. Như vậy không cần thêm bearer endpoint hoặc nới CORS/CSRF để chạy WebView; Origin tự nó không phải xác thực, session hợp lệ vẫn bắt buộc.
+Giữ nguyên backend cookie HttpOnly + CSRF và principal/RLS. Android dùng bridge HTTP native riêng chỉ nhận đường dẫn `/api/` tới đúng origin cấu hình, quản lý cookie ở lớp native được AndroidKeyStore bảo vệ, tự gửi Origin/CSRF chính xác. JavaScript không được đọc access/refresh cookie. Không thêm bearer endpoint hoặc nới CORS/CSRF; Origin tự nó không phải xác thực, session hợp lệ vẫn bắt buộc.
 
-Chỉ chốt sau khi kiểm tra login/refresh/logout, khóa/reset/bắt đổi mật khẩu, scope, cookie path và các request ghi. Không dùng remote `server.url`, cleartext, wildcard navigation hay service worker PWA trong native build. Nếu spike không qua thì chưa gọi Android là hoạt động đầy đủ; web/PWA vẫn giữ nguyên.
+Emulator đã kiểm tra login/refresh/logout bốn vai trò, khóa/reset/bắt đổi mật khẩu, cookie path và cold reopen. Hồi quy web/local tiếp tục kiểm tra scope và quyền thu hồi; smoke native QA rỗng không thay nghiệm thu mọi nghiệp vụ. Không dùng remote `server.url`, cleartext, wildcard navigation hay service worker PWA trong native build.
 
 ## Giới hạn hạ tầng
 
-Windows operator; không có macOS/Xcode hay điện thoại thật được xác nhận. Cần chuẩn bị Android command line toolchain trên D và kiểm tra tài nguyên trước emulator. Không mua store account, cloud build, domain hoặc nâng hosting. PWA iPhone và native Android phải báo riêng giả lập/build/thiết bị thật; không cam kết fullscreen hay push nền.
+Windows operator; không có macOS/Xcode hay điện thoại thật được xác nhận. JDK/SDK đã cài trên D sau kiểm tra dung lượng; Android debug APK đã build và chạy trên emulator API37. Không mua store account, cloud build, domain hoặc nâng hosting. PWA iPhone và native Android báo riêng giả lập/build/thiết bị thật; không cam kết fullscreen hay push nền.

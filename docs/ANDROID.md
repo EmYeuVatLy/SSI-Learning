@@ -35,7 +35,7 @@ Lệnh trên cần adb/thiết bị đã cấu hình và được phép; không 
 
 Máy operator có Avast HTTPS inspection: emulator ban đầu báo TLS_TRUST vì chưa tin public CA của Avast đã được Windows tin cậy. CA chỉ được thêm vào trust store tạm của emulator lab qua mount namespace, không nằm trong APK, không tắt antivirus hay kiểm tra chứng chỉ. Lần boot lab mới có thể cần cấu hình CA lại; đây không phải cấu hình để yêu cầu người dùng cuối bỏ kiểm tra SSL.
 
-Chưa nghiệm thu điện thoại Android/iPhone thật; iOS native cần macOS/Xcode và signing riêng. Camera, picker, keyboard và các điều kiện phần cứng phải báo theo test plan thực tế, không suy từ build hoặc Chrome giả lập. Các luồng nghiệp vụ đã có E2E web; không coi chúng tự động là E2E native phần cứng.
+IME không che mật khẩu, xoay portrait/landscape và DocumentsUI picker đã kiểm tra trên emulator, gồm đối chiếu byte tệp QA và cleanup. Chưa nghiệm thu camera hay điện thoại Android/iPhone thật; iOS native cần macOS/Xcode và signing riêng. Các luồng nghiệp vụ có E2E web không tự động được tính là E2E native phần cứng.
 
 ## Rollback
 
