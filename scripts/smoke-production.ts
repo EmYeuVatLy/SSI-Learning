@@ -68,6 +68,26 @@ try{
     samples.operations={checked:true,cronActive:true,egressMeasured:false};
    }
    if(role==='learner'){
+    assert(workspace.headers()['cache-control']?.includes('no-store'));
+    await page.evaluate(()=>navigator.serviceWorker.ready);
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    const persisted=await page.evaluate(async()=>({
+     localKeys:Object.keys(localStorage),sessionKeys:Object.keys(sessionStorage),
+     databases:(await indexedDB.databases()).map(d=>d.name),
+     cachedPaths:(await Promise.all((await caches.keys()).map(async name=>{
+      const keys=await(await caches.open(name)).keys();return keys.map(k=>new URL(k.url).pathname);
+     }))).flat(),
+    }));
+    assert(persisted.localKeys.every(k=>k==='ssi-sidebar-collapsed'));
+    assert.equal(persisted.sessionKeys.length,0);assert.equal(persisted.databases.length,0);
+    assert(persisted.cachedPaths.includes('/index.html'));
+    assert(persisted.cachedPaths.every(p=>p==='/index.html'||p==='/offline.html'||p==='/manifest.webmanifest'||p.startsWith('/assets/')||p.startsWith('/icons/')));
+    const cdp=await context.newCDPSession(page);await cdp.send('Network.enable');
+    const apiCacheFlags:boolean[]=[];
+    cdp.on('Network.responseReceived',({response})=>{if(response.url===origin+'/api/workspace')apiCacheFlags.push(!!response.fromDiskCache||!!response.fromServiceWorker);});
+    for(let n=0;n<2;n++)assert.equal(await page.evaluate(async()=>{const r=await fetch('/api/workspace');await r.arrayBuffer();return r.status;}),200);
+    assert.equal(apiCacheFlags.length,2);assert(apiCacheFlags.every(cached=>!cached));await cdp.detach();
+    samples.persistence={staticCacheOnly:true,noTokenInLocalStorageOrIndexedDB:true,apiNotServedByHttpCacheOrWorker:true};
     for(const [label,path] of [['full','/api/workspace'],['idle','/api/workspace/updates?since='+body.syncToken]]){
      const times:number[]=[],sizes:number[]=[];
      for(let n=0;n<5;n++){const t=performance.now(),r=await context.request.get(origin+path);assert.equal(r.status(),200);const b=await r.body();times.push(performance.now()-t);sizes.push(b.length);}
@@ -78,6 +98,12 @@ try{
    const csrf=(await context.cookies()).find(c=>c.name==='ssi_csrf')?.value;assert(csrf);
    const logout=await context.request.post(origin+'/api/auth/logout',{headers:{origin,'x-csrf-token':csrf}});assert.equal(logout.status(),200);
    assert.equal((await context.request.get(origin+'/api/workspace')).status(),401);assert.deepEqual(errors,[]);
+   if(role==='learner'){
+    await context.setOffline(true);await page.goto(origin+'/login');
+    await page.getByText(/Không thể kết nối|Kết nối bị gián đoạn|Mất kết nối/).first().waitFor();
+    assert.equal(await page.locator('.ssi-shell').count(),0);samples.offlineShellWithoutWorkspace=true;
+    await context.setOffline(false);
+   }
    roles.push(samples);
   }finally{await browser.close();}
  }

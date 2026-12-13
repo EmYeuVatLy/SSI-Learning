@@ -14,7 +14,7 @@ Auth native giữ cookie/CSRF server, cookie jar mã hóa bằng AndroidKeyStore
 
 ## Database và vận hành
 
-Trước migration đã chạy công cụ backup cũ, SQL/Auth và 5 byte-object Storage được mã hóa và giải mã/checksum kiểm tra; archive riêng tư `cloud-2026-12-13T10-15-08-919Z`, 62 bảng, 46 giây. Không gửi archive/khóa lên GitHub. Sau đó áp dụng đúng 0059 và 0060 lên cloud, hiện 60 migration. Không reset hoặc sửa dữ liệu thật để test.
+Trước migration đã chạy công cụ backup cũ, SQL/Auth và đầy đủ nội dung 5 object Storage được mã hóa và giải mã/checksum kiểm tra; archive riêng tư `cloud-2026-12-13T10-15-08-919Z`, 62 bảng, 46 giây. Không gửi archive/khóa lên GitHub. Sau đó áp dụng đúng 0059 và 0060 lên cloud, hiện 60 migration. Không reset hoặc sửa dữ liệu thật để test.
 
 Kiểm tra cloud: anon không EXECUTE SECURITY DEFINER public; 54 hàm authenticated có chủ đích (thêm RPC quiz đã kiểm tra live owner/scope/deadline/CAS); operator health chỉ service_role. Cron mỗi 5 phút active, lần 17:20 UTC+7 succeeded. Snapshot database 17954483 byte, Storage 8496436 byte/5 objects. SQL không đo egress tháng. Admin có màn hình đọc readiness/cron/usage và 5xx theo instance; không phải giám sát 24/7 hoặc số tổng toàn Vercel.
 
@@ -47,3 +47,17 @@ iOS native cần macOS/Xcode, thiết bị và signing. Apple Account Personal T
 Push chỉ là lộ trình: opt-in khi người dùng hiểu mục đích, đăng ký token gắn tài khoản/thiết bị và thu hồi khi logout/khóa; dedupe theo event ID; lockscreen không lộ điểm/nhật ký/tệp; coi background delivery là best-effort. Chưa triển khai push, sinh trắc học, GPS, thi/chấm công offline, store hoặc OTA.
 
 Chi phí dịch vụ mới **0**: giữ Supabase Free/Vercel Hobby theo mục đích cá nhân phi thương mại, build Android trên máy operator, CI chỉ standard runner repo public, không cache/artifact trả phí. Hạn mức Free vẫn áp dụng, không thêm thẻ hoặc nâng gói. [Vercel Hobby](https://vercel.com/docs/plans/hobby), [Supabase limits](https://supabase.com/pricing), [GitHub public runners](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+
+## Xác nhận Production
+
+Ứng dụng commit `0ce5a4329443dfb6d3cda448614179a0be1b61de` được Vercel Git triển khai Ready tại `ssi-training-6zyf9rn98-ssi-learning1.vercel.app`, deployment `dpl_ACtgY1YZcHHSAWXf1vr2exuwQ5Xt`, alias [ssi-training.vercel.app](https://ssi-training.vercel.app). PWA build `d490fc82c5089809`, allowlist 60 asset. Manifest/sw/config/build trả đúng MIME, HTTP200 và no-store. Function tiếp tục cấu hình Singapore sin1.
+
+Smoke online bốn vai trò qua login/workspace/logout; admin đọc operations thành công, ba vai trò khác 403. Live/ready200, anonymous workspace401, headers bảo vệ và Be Vietnam Pro đúng; learner390px không tràn. CacheStorage chỉ asset tĩnh; localStorage chỉ tùy chọn sidebar, sessionStorage/IndexedDB rỗng; CDP kiểm chứng hai workspace request không từ HTTP cache hoặc worker. Sau logout/offline không hiển thị workspace.
+
+CI nhánh Production tại đúng commit ứng dụng `0ce5a43` đã qua toàn bộ: [run 49098048293](https://github.com/EmYeuVatLy/SSI-Learning/actions/runs/49098048293). Commit bàn giao kế tiếp chỉ ghi tài liệu và tăng smoke privacy đã chạy thật online; typecheck qua, không thay mã ứng dụng hoặc bỏ kiểm thử của ứng dụng.
+
+Learner QA chưa ghi danh, 5 request/route: full p50/p95 **437/469 ms**, body chưa nén **10268 byte**; idle **209/222 ms**, **219 byte**, 0 lỗi. Baseline lịch sử cùng dạng smoke 407/1021 ms và 239/356 ms với body10264/217 byte chỉ để tham chiếu; ít mẫu, điều kiện không kiểm soát, không suy cải thiện sức tải cloud. Chưa có số đo byte truyền nén hoặc cold start hosted đáng tin cậy.
+
+Cleanup: 8 hồ sơ thật, 0 bản ghi công, 3 metadata uploaded và 5 Storage object giữ nguyên trước/sau. QA mới của lượt web/native đã dọn đúng ID. Bản APK cuối đã smoke lại sau migration với cùng checksum nêu trên. Những commit bàn giao chỉ thay tài liệu/harness không đổi application bundle này.
+
+PWA có thể cài từ website bằng menu trình duyệt hỗ trợ hoặc nút cài khi hiện. iPhone dùng Safari → Chia sẻ → Thêm vào Màn hình chính; chưa xác nhận trên iPhone thật. APK là file riêng trên máy operator, chưa upload store hoặc public release.
