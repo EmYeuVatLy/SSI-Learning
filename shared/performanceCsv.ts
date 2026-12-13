@@ -1,0 +1,6 @@
+import{buildSafeCsv}from'./csv';import type{PerformanceFilters,PerformanceReport}from'./performance';
+export function performanceCsv(r:PerformanceReport,filters:PerformanceFilters,kind:'learners'|'mentors'='learners'){
+ const meta:unknown[][]=[['Kỳ',r.from+' – '+r.to],['Chốt lúc',r.asOf],['Phạm vi','Phân công hiện hành theo đợt; dữ liệu trang '+r.page],['Bộ lọc',JSON.stringify(filters)],['Độ phủ KPI',r.summary.published+'/'+r.summary.learners],['Giới hạn','Trạng thái hiện tại trong khoảng ngày, không tái dựng quá khứ; sự kiện phản hồi chỉ từ khi bật dashboard.']];
+ if(kind==='mentors')return buildSafeCsv(['Loại','Mã','Tên / giá trị','TTS','Đã giao','Đến hạn','Báo cáo hiện tại đúng hạn','Đã duyệt','Chờ admin','Quá hạn chưa báo cáo','Lượt phản hồi / duyệt mới','Buổi kèm cặp'],[...meta,...r.mentors.map(m=>['Mentor',m.code,m.name,m.learners,m.assigned,m.due,m.reported_on_time,m.approved,m.pending,m.overdue,m.reviews,m.meetings])]);
+ return buildSafeCsv(['Loại','Mã','Tên / giá trị','KPI công bố','Trạng thái','Checklist duyệt','Checklist áp dụng','Bài đến hạn','Bài nộp hiện tại đúng hạn','Việc quá hạn','Công xác nhận','Công chờ duyệt'],[...meta,...r.rows.map(p=>['TTS',p.code,p.name,p.kpi,p.status,p.checklist_done,p.checklist_total,p.assignments_due,p.assignments_on_time,p.assignments_overdue+p.tasks_overdue,p.attendance_confirmed,p.attendance_pending])]);
+}

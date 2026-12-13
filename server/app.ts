@@ -9,6 +9,7 @@ import { courseRoutes } from './routes/courses.ts';
 import { fileRoutes } from './routes/files.ts';
 import { healthRoutes } from './routes/health.ts';
 import { practiceRoutes } from './routes/practice.ts';
+import {performanceRoutes} from './routes/performance.ts';
 import { reportRoutes } from './routes/reports.ts';
 import { workspaceRoutes } from './routes/workspace.ts';
 import { planningRoutes } from './routes/planning.ts';
@@ -29,6 +30,7 @@ apiApp.route('/attendance', attendanceRoutes);
 apiApp.route('/practice', practiceRoutes);
 apiApp.route('/files', fileRoutes);
 apiApp.route('/reports', reportRoutes);
+apiApp.route('/performance',performanceRoutes);
 
 apiApp.notFound((c) => c.json({ error: 'NOT_FOUND', message: 'Endpoint API không tồn tại.' }, 404));
 

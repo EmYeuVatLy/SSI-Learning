@@ -1134,6 +1134,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"performance_events": {
+                  Row: {
+                    "action": string,"actor_id": string,"course_id": string | null,"due_at": string | null,"entity_id": string,"entity_table": string,"event_key": string,"id": number,"intake_id": string,"occurred_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id": string,"course_id"?: string | null,"due_at"?: string | null,"entity_id": string,"entity_table": string,"event_key": string,"id"?: never,"intake_id": string,"occurred_at"?: string
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string,"course_id"?: string | null,"due_at"?: string | null,"entity_id"?: string,"entity_table"?: string,"event_key"?: string,"id"?: never,"intake_id"?: string,"occurred_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "performance_events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "performance_events_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: false
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "performance_events_intake_id_fkey"
+      columns: ["intake_id"]
+isOneToOne: false
+      referencedRelation: "intakes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"performance_tracking_state": {
+                  Row: {
+                    "enabled_at": string,"singleton": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "enabled_at"?: string,"singleton"?: boolean
+                  }
+                  Update: {
+                    "enabled_at"?: string,"singleton"?: boolean
+                  }
+                  Relationships: [
+
+                  ]
                 },"practice_event_history": {
                   Row: {
                     "actor_id": string | null,"content": string,"course_id": string | null,"created_at": string,"entity_id": string,"entity_type": string,"id": string,"learner_id": string,"reason": string,"status": string
@@ -2253,6 +2299,9 @@ isOneToOne: false
       } },
 "rpc_operator_health":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"rpc_performance_dashboard":
+{ Args: { "p_course"?: string | null,"p_from": string | null,"p_intake"?: string | null,"p_learner"?: string | null,"p_mentor"?: string | null,"p_page"?: number | null,"p_size"?: number | null,"p_status"?: string | null,"p_to": string | null }; Returns: Json
                            },
 "rpc_read_quiz_answers":
 { Args: Record<PropertyKey, never>; Returns: {
