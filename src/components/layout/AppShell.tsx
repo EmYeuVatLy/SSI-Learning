@@ -4,6 +4,7 @@ import {
   Bell,
   BookOpen,
   CalendarDays,
+  ChartNoAxesCombined,
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
@@ -56,7 +57,7 @@ const LEARNER_MENU: Array<{
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  {key:'performance',label:'Dashboard hiệu suất',icon:LayoutDashboard},
+  {key:'performance',label:'Dashboard hiệu suất',icon:ChartNoAxesCombined},
   { key: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
   { key: 'courses', label: 'Khóa học & thực tập', icon: BookOpen },
   { key: 'attendance', label: 'Chấm công', icon: Clock },
@@ -70,7 +71,7 @@ const ADMIN_MENU: Array<{
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  {key:'performance',label:'Dashboard hiệu suất',icon:LayoutDashboard},
+  {key:'performance',label:'Dashboard hiệu suất',icon:ChartNoAxesCombined},
   { key: 'dashboard', label: 'Tổng quan quản trị', icon: LayoutDashboard },
   { key: 'courses', label: 'Khóa học & đợt', icon: BookOpen },
   { key: 'people', label: 'Nhân sự & ghi danh', icon: Users },
