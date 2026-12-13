@@ -28,6 +28,29 @@ try{
   assert(!(await page.evaluate(()=>document.cookie)).includes('ssi_access'));assert(!(await page.evaluate(()=>document.cookie)).includes('ssi_refresh'));
   assert.equal((await page.evaluate(()=>navigator.serviceWorker.getRegistrations())).length,0);
   assert.equal((await native('/api/auth/refresh','POST')).status,200);
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const performance=await native('/api/performance?from='+today+'&to='+today);
+  assert.equal(performance.status,role==='manager'?403:200);
+  if(role==='learner'||role==='mentor'){
+   const value=JSON.parse(performance.body);assert.equal(value.total,0);assert.equal(value.intakes.length,0);assert.equal(value.mentors.length,0);
+   assert.equal((await native('/api/performance?from='+today+'&to='+today+'&learnerId='+randomUUID())).status,403);
+  }
+  if(role!=='manager'){
+   await page.goto('https://localhost/'+(role==='learner'?'hoc-vien':'quan-tri')+'/hieu-suat');
+   await expect(page.getByRole('heading',{name:role==='learner'?'Dashboard của tôi':role==='mentor'?'Hiệu suất nhóm phụ trách':'Dashboard hiệu suất',exact:true})).toBeVisible();
+   await expect(page.locator('.perf-stats').first()).toBeVisible();
+   if(role==='learner'){
+    await page.getByRole('button',{name:'CSV trang này',exact:true}).click();
+    await expect.poll(async()=>String(await device.shell('dumpsys activity activities'))).toMatch(/ChooserActivity|ResolverActivity/);
+    await device.shell('input keyevent 4');await device.shell('am start -n '+pkg+'/.MainActivity');
+    await expect(page.getByRole('button',{name:'In / lưu PDF',exact:true})).toBeEnabled();
+    await page.getByRole('button',{name:'In / lưu PDF',exact:true}).click();
+    await expect.poll(async()=>String(await device.shell('dumpsys activity activities'))).toContain('com.android.printspooler');
+    assert((await page.locator('.performance-dashboard').textContent())?.includes('Chốt số liệu:'),'Printing must retain the report DOM while the system dialog is open');
+    await device.shell('input keyevent 4');await device.shell('am start -n '+pkg+'/.MainActivity');
+    report.dashboardCsvChooser=true;report.dashboardNativePrint=true;
+   }
+  }
   if(role==='learner'){
    await page.screenshot({path:'.review/android-emulator-learner.png'});
    await device.shell('input keyevent 3');await device.shell('am start -n '+pkg+'/.MainActivity');
