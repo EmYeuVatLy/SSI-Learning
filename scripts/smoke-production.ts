@@ -60,6 +60,13 @@ try{
    const workspace=await context.request.get(origin+'/api/workspace');assert.equal(workspace.status(),200);const body=await workspace.json();assert(body.syncToken);
    if(role==='learner'){assert.equal(body.users.length,1);assert.equal(body.users[0].id,id);}
    const samples:Record<string,unknown>={role,login:true,workspace:true,layout:true};
+   const operations=await context.request.get(origin+'/api/admin/operations');
+   assert.equal(operations.status(),role==='admin'?200:403);
+   if(role==='admin'){
+    const operation=await operations.json();assert.equal(operation.readiness.ok,true);
+    assert.equal(operation.metrics.egressMeasured,false);assert(operation.metrics.cron?.active);
+    samples.operations={checked:true,cronActive:true,egressMeasured:false};
+   }
    if(role==='learner'){
     for(const [label,path] of [['full','/api/workspace'],['idle','/api/workspace/updates?since='+body.syncToken]]){
      const times:number[]=[],sizes:number[]=[];

@@ -1,5 +1,7 @@
 # Bản thử Vercel + Supabase
 
+Cập nhật mobile/PWA/Android và migration 60: [MOBILE_RELEASE.md](MOBILE_RELEASE.md). Các mốc 58/42 bên dưới là lịch sử trước mobile.
+
 ## 1. Phạm vi
 
 Cập nhật 13/12/2026: xem [READINESS_RELEASE.md](READINESS_RELEASE.md) cho migration **58**, responsive và checklist triển khai hiện hành. Các mốc 42 migration/push `41871c0` dưới đây là lịch sử lần xuất bản đầu tiên. Readiness thực tế: `/api/live` (process), `/api/ready` (DB + Storage, timeout 4 giây, 200/503), không dùng health cấu hình cũ để kết luận dịch vụ sẵn sàng.

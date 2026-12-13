@@ -1,5 +1,7 @@
 # SSI Training — nghiệm thu 13/12/2026
 
+Bản tiếp theo mobile/PWA/Android và migration 60 được ghi riêng tại [MOBILE_RELEASE.md](MOBILE_RELEASE.md). Phần dưới giữ bằng chứng của baseline trước mobile, không phải trạng thái mới nhất.
+
 Checkpoint đã push trước khi sửa: `88d1385adcdc864f388d1a7f55eaf9dc94eb808b`, tag `checkpoint/pre-readiness-fixes-20261213`. Giữ giao diện desktop, nhận diện SSI, font Be Vietnam Pro; responsive web, không thêm PWA/native. Không nâng cấp gói hay thêm phương thức thanh toán.
 
 ## Thay đổi

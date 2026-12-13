@@ -1,5 +1,7 @@
 # Triển khai bản thử và bàn giao
 
+Trạng thái mobile mới nhất và quy trình rollback PWA: [MOBILE_RELEASE.md](MOBILE_RELEASE.md), schema hiện 60 migration. Các số 58/42 bên dưới là mốc trước mobile được giữ để đối chiếu.
+
 ## 1. Trạng thái
 
 Cập nhật ngày **13/12/2026**: bộ migration mới nhất là **58**, gồm quyền mentor xác nhận công, giới hạn thời gian/ngày nghỉ và ngoại lệ theo ngày, hardening RLS/RPC, token cập nhật workspace. Báo cáo hiện hành là [READINESS_RELEASE.md](READINESS_RELEASE.md); quy trình backup cloud/Auth/Storage và giới hạn phục hồi là [CLOUD_BACKUP.md](CLOUD_BACKUP.md). Các đoạn mô tả 42 migration và push `41871c0` dưới đây là lịch sử triển khai đầu tiên, không phải phiên bản hiện hành.
