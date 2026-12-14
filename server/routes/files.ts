@@ -32,6 +32,7 @@ const uploadIntentSchema = z.object({
     'journal_evidence',
     'task_evidence',
     'roadmap_evidence',
+    'discussion',
   ]),
   entityId: z.string().uuid(),
   courseId: z.string().uuid().optional().nullable(),
@@ -45,8 +46,9 @@ fileRoutes.post('/upload-url', async (c) => {
   if (!parsed.success) {
     return c.json({ error: 'VALIDATION_ERROR', message: parsed.error.issues[0]?.message || 'Tệp không hợp lệ.' }, 400);
   }
-  if (parsed.data.entityType !== 'roadmap_evidence' && !ALLOWED_MIME_TYPES.has(parsed.data.mimeType)) {
-    return c.json({ error: 'INVALID_MIME', message: 'Định dạng tệp không được phép (chỉ nhận PDF, Word, Excel, TXT, CSV, PNG, JPG).' }, 400);
+  const forumMedia=parsed.data.entityType==='discussion'&&['audio/mpeg','audio/mp4','audio/wav','audio/webm','audio/ogg','audio/x-m4a','video/mp4','video/webm','video/quicktime'].includes(parsed.data.mimeType);
+  if (!forumMedia && parsed.data.entityType !== 'roadmap_evidence' && !ALLOWED_MIME_TYPES.has(parsed.data.mimeType)) {
+    return c.json({ error: 'INVALID_MIME', message: parsed.data.entityType==='discussion'?'Định dạng không được hỗ trợ. Chọn tài liệu, PNG, JPG, MP3, M4A, WAV, WebM, MP4 hoặc MOV.':'Định dạng tệp không được phép (chỉ nhận PDF, Word, Excel, TXT, CSV, PNG, JPG).' }, 400);
   }
 
   const safeName = parsed.data.originalName.replace(/[^a-zA-Z0-9._-]/g, '_');

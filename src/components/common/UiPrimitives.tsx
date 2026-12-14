@@ -109,8 +109,9 @@ export const Modal: React.FC<{
   title: string;
   subtitle?: string;
   maxWidth?: string;
+  fullPage?: boolean;
   children: React.ReactNode;
-}> = ({ open, onClose, title, subtitle, maxWidth = 'max-w-2xl', children }) => {
+}> = ({ open, onClose, title, subtitle, maxWidth = 'max-w-2xl', fullPage=false, children }) => {
   const dialogRef=useRef<HTMLDivElement>(null),closeRef=useRef(onClose);
   const requestClose=()=>{const element=dialogRef.current;if(element&&hasDirtyForm(element)){if(!window.confirm('Có nội dung chưa lưu. Đóng và bỏ phần chưa lưu?'))return;clearDirtyForm(element);}onClose();};closeRef.current=requestClose;
   useEffect(() => {
@@ -137,6 +138,7 @@ export const Modal: React.FC<{
     <div
       ref={dialogRef}
       tabIndex={-1}
+      data-full-page={fullPage||undefined}
       className="ssi-dialog fixed inset-0 z-50 flex items-center justify-center bg-[#24334B]/45 backdrop-blur-[1px] p-4"
       role="dialog"
       aria-modal="true"

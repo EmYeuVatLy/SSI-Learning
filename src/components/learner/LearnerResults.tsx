@@ -155,7 +155,7 @@ export const LearnerResults: React.FC<LearnerResultsProps> = ({
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-sm">
+                  <table className="ssi-grades w-full text-left border-collapse text-sm">
                     <thead>
                       <tr className="border-b border-[#EEF1F6] text-xs font-semibold text-[#5B6B84]">
                         <th className="py-2.5 px-6">Thành phần</th>
@@ -177,12 +177,12 @@ export const LearnerResults: React.FC<LearnerResultsProps> = ({
                               </div>
                             )}
                           </td>
-                          <td className="py-3 px-4 text-xs text-[#5B6B84]">{row.kind}</td>
-                          <td className="py-3 px-4 text-right font-mono-num">{row.weight}%</td>
-                          <td className="py-3 px-4 text-right font-mono-num">
-                            {row.passThreshold}/{row.maxScore}
+                          <td data-label="Loại" className="py-3 px-4 text-xs text-[#5B6B84]">{row.kind}</td>
+                          <td data-label="Tỷ trọng trong khóa" className="py-3 px-4 text-right font-mono-num">{row.weight}%</td>
+                          <td data-label="Ngưỡng đạt" className="py-3 px-4 text-right font-mono-num">
+                            {String(row.passThreshold)+"/"+row.maxScore}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono-num font-semibold text-[#24334B]">
+                          <td data-label="Điểm / Thang" className="py-3 px-4 text-right font-mono-num font-semibold text-[#24334B]">
                             {row.isHidden ? (
                               <span className="text-xs font-normal text-[#5B6B84]">Đang ẩn</span>
                             ) : row.score === null ? (
@@ -195,7 +195,7 @@ export const LearnerResults: React.FC<LearnerResultsProps> = ({
                               </span>
                             )}
                           </td>
-                          <td className="py-3 px-6">
+                          <td data-label="Trạng thái" className="py-3 px-6">
                             <StatusTag label={row.status} tone={mapWorkflowTone(row.status)} />
                           </td>
                         </tr>

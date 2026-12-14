@@ -207,6 +207,7 @@ export interface QuizAttempt {
   answers: Record<string, number[]>;
   essayAnswers: Record<string, string>;
   answerRows: QuizAnswerRow[];
+  solutions?:Record<string,number[]>;
   remainingSeconds: number;
   status: 'Đang làm' | 'Đã nộp' | 'Hết giờ tự chốt' | 'Đã chấm';
   score: number | null;
@@ -600,6 +601,7 @@ export interface DiscussionThreadRow {
 }
 
 export interface DiscussionPostRow {
+  attachmentId?:string;
   id: string;
   threadId: string;
   authorId: string;

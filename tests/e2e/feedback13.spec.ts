@@ -107,6 +107,7 @@ test("forum creation uses a modal editor and safely renders formatting", async (
   await form
     .getByLabel("Nội dung diễn đàn")
     .fill("Một nội dung cần thảo luận QA");
+  await form.getByLabel("Nội dung diễn đàn").press("Control+a");
   await form.getByRole("button", { name: "In đậm", exact: true }).click();
   await form
     .getByRole("button", { name: "Gửi bài viết lên diễn đàn", exact: true })
@@ -116,7 +117,7 @@ test("forum creation uses a modal editor and safely renders formatting", async (
     page.getByText("Diễn đàn định dạng QA", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.locator("strong").filter({ hasText: "Nội dung" }),
+    page.locator("strong").filter({ hasText: "Một nội dung cần thảo luận QA" }),
   ).toBeVisible();
 });
 test("password mismatch and successful change show timed messages before leaving the profile", async ({

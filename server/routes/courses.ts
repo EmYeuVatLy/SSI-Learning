@@ -549,6 +549,7 @@ courseRoutes.post('/courses/:courseId/quizzes', requireRoles('admin', 'mentor'),
     weight: z.number().min(0).max(100).default(20),
     isHiddenScore: z.boolean().default(false),
     allowReviewAnswers: z.boolean().default(true),
+    reviewAttempts: z.array(z.number().int().min(1).max(10)).max(10).optional(),
     shuffleQuestions:z.boolean().default(false),
     questions: z.array(
       z.object({

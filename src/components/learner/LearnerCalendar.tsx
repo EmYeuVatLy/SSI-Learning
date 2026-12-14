@@ -13,7 +13,7 @@ import {
 } from "../../types/lms";
 import { apiClient } from "../../services/apiClient";
 import { getVnNow } from "../../../shared/time";
-import {isScheduledWorkday} from '../../../shared/work-schedule';
+import {officialHolidays} from '../../utils/holidays';
 import { deriveCalendarEvents, formatVnDate } from "../../utils/lmsHelpers";
 import { EmptyState, Modal, Panel } from "../common/UiPrimitives";
 
@@ -36,9 +36,6 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
   onRunMutation,
 }) => {
   const serverToday = state.serverVnNow.date;
-  const myCohort=state.cohorts.find(c=>c.id===actor.cohortId);
-  const workPeriodStart=myCohort&&myCohort.startDate>actor.joinDate?myCohort.startDate:actor.joinDate;
-  const workPeriodEnd=actor.endDate&&myCohort?([actor.endDate,myCohort.endDate].sort()[0]):actor.endDate||myCohort?.endDate;
   const initYear = Number(serverToday.slice(0, 4)) || new Date().getFullYear();
   const initMonth =
     (Number(serverToday.slice(5, 7)) || new Date().getMonth() + 1) - 1;
@@ -58,16 +55,7 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
   const holidays = useMemo(
     () => [
       ...(state.calendarHolidays || []),
-      ...Array.from({ length: 3 }, (_, i) => {
-        const y = year + i - 1;
-        return {
-          id: `newyear-${y}`,
-          title: "Tết dương lịch",
-          startsOn: `${y}-01-01`,
-          endsOn: `${y}-01-01`,
-          note: "Ngày 1 tháng 1 hằng năm.",
-        };
-      }),
+      ...officialHolidays(year).filter(h=>!state.calendarHolidays?.some(d=>d.startsOn<=h.startsOn&&d.endsOn>=h.endsOn)),
     ],
     [state.calendarHolidays, year],
   );
@@ -259,12 +247,16 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
 
       <div className="grid grid-cols-12 gap-6 items-start">
         <Panel className="col-span-7 p-5">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center flex-wrap gap-2 justify-between mb-4">
             <div className="flex items-center gap-2">
               <CalendarDays className="w-5 h-5 text-[#D7193F]" />
-              <h2 className="text-base font-semibold text-[#24334B]">
-                Tháng {month + 1}/{year}
-              </h2>
+              <h2 className="sr-only">Tháng {month + 1}/{year}</h2>
+              <select data-report-filter aria-label="Chọn tháng" className="rounded-lg border p-1.5" value={month} onChange={e=>{setMonth(Number(e.target.value));setSelectedDay(null)}}>
+                {Array.from({length:12},(_,m)=><option key={m} value={m}>Tháng {m+1}</option>)}
+              </select>
+              <select data-report-filter aria-label="Chọn năm" className="rounded-lg border p-1.5" value={year} onChange={e=>{setYear(Number(e.target.value));setSelectedDay(null)}}>
+                {Array.from({length:21},(_,i)=>year+i-10).map(y=><option key={y}>{y}</option>)}
+              </select>
             </div>
             <div className="flex items-center gap-1.5">
               {selectedDay && (
@@ -315,10 +307,9 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
               }
               const dayEvents = allEvents.filter(
                 (ev) =>
-                  ev.date === cell.dateStr &&
+                  ev.date === cell.dateStr && ev.type !== "Ngày nghỉ" &&
                   (selectedCourseId === "all" ||
-                    ev.courseId === selectedCourseId ||
-                    ev.type === "Ngày nghỉ"),
+                    ev.courseId === selectedCourseId),
               );
               const isSelected = selectedDay === cell.dateStr;
               const isToday = cell.dateStr === serverToday;
@@ -330,12 +321,12 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
                 <button
                   key={cell.dateStr}
                   type="button"
-                  aria-label={`${formatVnDate(cell.dateStr)}${dayHolidays.length ? " · " + dayHolidays.map((h) => h.title).join(", ") : ""}`}
+                  aria-label={`${formatVnDate(cell.dateStr)}${dayHolidays.length ? " · " + (dayHolidays.filter(h=>!h.id.startsWith("official-")).map(h=>h.title).join(", ")||dayHolidays[0].title) : ""}`}
                   data-holiday={dayHolidays.length ? "true" : undefined}
                   onClick={() =>
                     setSelectedDay(isSelected ? null : cell.dateStr)
                   }
-                  className={`h-20 p-2 rounded-xl border text-left flex flex-col justify-between transition-colors ${
+                  className={`min-h-20 gap-1.5 p-2 rounded-xl border text-left flex flex-col justify-between transition-colors ${
                     isSelected
                       ? "border-[#D7193F] bg-[#FDF2F4]/60"
                       : dayHolidays.length
@@ -352,19 +343,18 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
                   >
                     {cell.dayNum}
                   </span>
-                  {actor.role==='learner'&&cell.dateStr>=workPeriodStart&&(!workPeriodEnd||cell.dateStr<=workPeriodEnd)&&<span className="text-[10px] text-[#5B6B84]">{isScheduledWorkday(state.workSchedules||[],actor.id,actor.cohortId,cell.dateStr,state.calendarHolidays,state.workExceptions)?'Đi làm':'Nghỉ theo lịch'}</span>}
                   {dayHolidays.length > 0 && (
                     <span
-                      className="text-[10px] text-[#D7193F] truncate w-full"
+                      className="text-[10px] text-[#B91335] leading-snug w-full ssi-holiday"
                       title={dayHolidays.map((h) => h.title).join(", ")}
                     >
-                      {dayHolidays[0].title}
+                      {dayHolidays.filter(h=>!h.id.startsWith("official-")).map(h=>h.title).join(", ")||dayHolidays[0].title}
                     </span>
                   )}
                   {dayEvents.length > 0 && (
                     <div className="space-y-0.5 w-full">
                       <div className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#24334B] text-white truncate">
-                        {dayEvents.length} sự kiện
+                        {dayEvents.length}<span className="hidden sm:inline"> sự kiện</span>
                       </div>
                     </div>
                   )}
@@ -544,7 +534,7 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
             </p>
             <p className="whitespace-pre-wrap">{selectedHoliday.note}</p>
             {actor.role === "admin" &&
-              !selectedHoliday.id.startsWith("newyear-") && (
+              !selectedHoliday.id.startsWith("official-") && (
                 <button
                   type="button"
                   onClick={() =>
@@ -701,7 +691,7 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
           <div className="space-y-3 text-sm">
             <p>
               {getVnNow(new Date(selectedEntry.startsAt)).date}{" "}
-              {getVnNow(new Date(selectedEntry.startsAt)).time} (giờ Việt Nam)
+              {getVnNow(new Date(selectedEntry.startsAt)).time}
             </p>
             <p className="whitespace-pre-wrap">{selectedEntry.content}</p>
             <p>{selectedEntry.location}</p>

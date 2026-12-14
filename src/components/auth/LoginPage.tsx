@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, ArrowRight, KeyRound, Lock, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowRight, KeyRound, ShieldCheck } from 'lucide-react';
 import type { BackendHealthStatus } from '../../types/lms';
 import { ApiError, apiClient } from '../../services/apiClient';
 import { Panel } from '../common/UiPrimitives';
@@ -158,8 +158,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ health, onLoggedIn }) => {
             </button>
           </form>
 
-          <div className="pt-4 border-t border-[#E4E8F0] space-y-2.5">
-            {health?.googleOAuthConfigured && configured ? (
+          {health?.googleOAuthConfigured && configured && (
               <button
                 type="button"
                 onClick={() => window.location.assign('/api/auth/google/start')}
@@ -168,15 +167,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ health, onLoggedIn }) => {
                 <ShieldCheck className="w-4 h-4 text-[#D7193F]" />
                 Đăng nhập với Google / Gmail
               </button>
-            ) : (
-              <div className="p-3 rounded-xl bg-[#FAFBFD] border border-[#E4E8F0] text-xs text-[#5B6B84] flex items-start gap-2">
-                <Lock className="w-4 h-4 text-[#56657A] shrink-0 mt-0.5" />
-                <span>
-                  Đăng nhập Google chưa bật trên máy chủ và chỉ chấp nhận email đã được quản trị viên liên kết trước trong allowlist.
-                </span>
-              </div>
-            )}
-          </div>
+          )}
         </Panel>
       </div>
     </main>

@@ -6,6 +6,22 @@ import {createUserClient} from '../supabase.ts';
 import type {Database} from '../database.types.ts';
 import {getBackendStatus} from '../env.ts';
 type Row<K extends keyof Database['public']['Tables']> = Database['public']['Tables'][K]['Row'];
+// Give older APKs readable text alongside the optional structured editor document.
+function compatiblePost(post:Row<'discussion_posts'>){
+ if(!post.body.startsWith('SSI-RT1:'))return post;
+ function plain(nodes:unknown,level=0):string{
+   if(!Array.isArray(nodes)||level>25)throw Error('Invalid post');
+   return nodes.map(node=>{
+     if(typeof node==='string')return node;
+     if(!Array.isArray(node))throw Error('Invalid post');
+     return plain(node[1],level+1)+(['div','p','li','br','h2'].includes(node[0])?'\n':'');
+   }).join('');
+ }
+ try{
+   const body=plain(JSON.parse(post.body.slice('SSI-RT1:'.length))).trim();
+   return {...post,body,richBody:post.body};
+ }catch{return post}
+}
 export const workspaceRoutes=new Hono<AppHonoEnv>();
 workspaceRoutes.use('*',requireConfiguredBackend,verifyOriginAndCsrf,requireAuth);
 workspaceRoutes.get('/updates',async c=>{
@@ -18,6 +34,7 @@ workspaceRoutes.get('/',async c=>{
  const {data,error}=await db.rpc('rpc_workspace_bundle');
  if(error)throw new Error(error.message);
  const bundle=data as Record<string,unknown>;
+ if(Array.isArray(bundle.discussionPosts))bundle.discussionPosts=bundle.discussionPosts.map(compatiblePost);
  const courses=(bundle.courses || []) as Row<'courses'>[];
  const assignments=(bundle.assignments || []) as Row<'assignments'>[];
  const submissions=(bundle.submissions || []) as Row<'assignment_submissions'>[];

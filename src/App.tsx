@@ -118,10 +118,10 @@ export default function App() {
     []
   );
 
-  const endSession=useCallback(async()=>{
+  const endSession=useCallback(async(manual=false)=>{
     if(endingSession.current)return;
     endingSession.current=true;setSessionNotice(true);
-    showToast('error','Phiên đăng nhập kết thúc, hãy đăng nhập lại!','left');
+    showToast('error',manual?'Tài khoản đã được đăng xuất.':'Phiên đăng nhập kết thúc, hãy đăng nhập lại!','left');
     await new Promise(resolve=>window.setTimeout(resolve,5000));
     setActor(null);setState(null);setActiveCourseId(null);setSessionNotice(false);window.history.replaceState(null,'','/login');
     endingSession.current=false;
@@ -377,7 +377,7 @@ export default function App() {
     } catch {
       // Clear client state even if session already expired
     }
-    await endSession();
+    await endSession(true);
   }, [endSession]);
 
   const handleMarkNotificationRead = useCallback(

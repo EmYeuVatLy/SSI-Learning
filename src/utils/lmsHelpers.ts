@@ -127,7 +127,7 @@ export interface ComputedCourseGradeView {
   rows: Array<{
     id: string;
     title: string;
-    kind: 'Bài tập' | 'Kiểm tra' | 'Đầu điểm bổ sung';
+    kind: 'Bài tập' | 'Kiểm tra' | 'Bổ sung điểm';
     weight: number;
     maxScore: number;
     passThreshold: number;
@@ -223,7 +223,7 @@ export function computeLearnerResults(state: LmsStoreState, learnerId: string) {
             ? 'Bài tập'
             : comp.type === 'quiz'
               ? 'Kiểm tra'
-              : 'Đầu điểm bổ sung',
+              : 'Bổ sung điểm',
         weight: comp.weight,
         maxScore: comp.maxScore,
         passThreshold: comp.passThreshold,

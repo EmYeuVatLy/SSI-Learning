@@ -17,3 +17,38 @@ test('answer CAS blocks stale writes, replays safely after lost responses, and c
  const expired=await f.learner.db.rpc('rpc_save_quiz_answer',{p_attempt:attempt.id,p_question:q.id,p_selected:[1],p_essay:'',p_revision:3,p_request:randomUUID()});assert(expired.error?.message.includes('ATTEMPT_CLOSED'));
  }finally{await f.cleanup();}
 });
+
+test('post-grading solutions are opt-in per attempt, masked while pending, hidden, or accessed by peers',async()=>{
+ const f=await createFixture();
+ try {
+  const made=await api(f.admin,`/courses/${f.courseId}/quizzes`,'POST',{
+    title:'QA per-attempt review',dueAt:new Date(Date.now()+86400000).toISOString(),maxAttempts:2,
+    allowReviewAnswers:true,reviewAttempts:[2],questions:[
+      {questionType:'single_choice',prompt:'1+1',options:['1','2'],correctIndices:[1],points:1},
+      {questionType:'essay',prompt:'Explain',points:4}
+    ]});
+  assert.equal(made.status,201);
+  const {quiz}=await made.json();
+  const questions=await row<{id:string}[]>(rootDb.from('quiz_questions').select('id').eq('quiz_id',quiz.id).order('sort_order'));
+  for(const n of [1,2]){
+   const start=await api(f.learner,`/quizzes/${quiz.id}/start`,'POST');
+   const {attempt}=await start.json();
+   const path='/quiz-attempts/'+attempt.id;
+   assert.equal((await api(f.learner,path+'/answer','POST',{questionId:questions[0].id,selectedIndices:[1]})).status,200);
+   const submit=await api(f.learner,path+'/submit','POST');
+   assert.equal((await submit.json()).attempt.total_score,null);
+   const pending=await (await api(f.learner,'/workspace','GET')).json();
+   assert.deepEqual(pending.quizReviews,[]);
+   assert(pending.answers.filter((x:{attempt_id:string})=>x.attempt_id===attempt.id).every((x:{awarded_points:null})=>x.awarded_points===null));
+   const essay=await row<{id:string}>(rootDb.from('quiz_answers').select('id').eq('attempt_id',attempt.id).eq('question_id',questions[1].id).single());
+   const grade=await api(f.mentor,path+'/grade-essay','POST',{questionGrades:[{answerId:essay.id,awardedPoints:0}],overallFeedback:'Blank'});
+   assert.equal(grade.status,200);
+   const graded=await (await api(f.learner,'/workspace','GET')).json();
+   assert.deepEqual(graded.quizReviews,n===1?[]:[{attempt_id:attempt.id,question_id:questions[0].id,solution:[1]}]);
+   assert.deepEqual(graded.answerKeys,[]);
+   assert.deepEqual((await f.peer.db.rpc('rpc_my_quiz_reviews')).data,[]);
+  }
+  await row(rootDb.from('quizzes').update({is_hidden_score:true}).eq('id',quiz.id).select('id'));
+  assert.deepEqual((await f.learner.db.rpc('rpc_my_quiz_reviews')).data,[]);
+ } finally{await f.cleanup()}
+});

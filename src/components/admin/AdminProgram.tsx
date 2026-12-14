@@ -263,7 +263,7 @@ export const AdminProgram: React.FC<AdminProgramProps> = ({ state, actor, onRunM
                 className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-[#FAFBFD]"
               >
                 <span className="text-sm font-semibold text-[#24334B]">
-                  2. Quy định chấm công &amp; Ngưỡng trễ (Giờ VN)
+                  2. Quy định chấm công &amp; Ngưỡng trễ
                 </span>
                 {openGroups.attendance ? (
                   <ChevronDown className="w-4 h-4 text-[#5B6B84]" />

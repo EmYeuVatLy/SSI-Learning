@@ -80,6 +80,11 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
   const rawQuizzes = (raw.quizzes as Array<DbRow<'quizzes'>>) || [];
   const rawQuestions = (raw.questions as Array<DbRow<'quiz_questions'>>) || [];
   const rawAnswerKeys = (raw.answerKeys as Array<DbRow<'quiz_answer_keys'>>) || [];
+  const reviews = new Map<string, Record<string,number[]>>();
+  for(const row of (raw.quizReviews||[]) as {attempt_id:string;question_id:string;solution:number[]}[]){
+    if(!reviews.has(row.attempt_id))reviews.set(row.attempt_id,{});
+    reviews.get(row.attempt_id)![row.question_id]=row.solution;
+  }
   const rawAttempts = (raw.attempts as Array<DbRow<'quiz_attempts'>>) || [];
   const rawAnswers = (raw.answers as Array<DbRow<'quiz_answers'>>) || [];
   const rawGradeItems = (raw.gradeItems as Array<DbRow<'grade_items'>>) || [];
@@ -99,7 +104,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
   const rawBaselines = (raw.baselineSnapshots as Array<DbRow<'baseline_snapshots'>>) || [];
   const rawNotifications = (raw.notifications as Array<DbRow<'notifications'>>) || [];
   const rawThreads = (raw.discussionThreads as Array<DbRow<'discussion_threads'>>) || [];
-  const rawPosts = (raw.discussionPosts as Array<DbRow<'discussion_posts'>>) || [];
+  const rawPosts = (raw.discussionPosts as Array<DbRow<'discussion_posts'>&{richBody?:string}>) || [];
   const rawTickets = (raw.supportTickets as Array<DbRow<'support_tickets'>>) || [];
   const rawAudits = (raw.auditLogs as Array<DbRow<'audit_logs'>>) || [];
   const rawSettingsArr = (raw.systemSettings as Array<DbRow<'system_settings'>>) || [];
@@ -295,6 +300,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
         const qid = String(q.id);
         const qs = rawQuestions
           .filter((qq) => String(qq.quiz_id) === qid)
+          .sort((a,b)=>a.sort_order-b.sort_order)
           .map((qq) => {
             const ak = answerKeyMap.get(String(qq.id));
             return {
@@ -332,6 +338,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
               expiresAt: String(at.expires_at),
               submittedAt: at.submitted_at ? formatVnDateTime(String(at.submitted_at)) : undefined,
               answers: answersMap,
+              solutions: reviews.get(atId),
               essayAnswers: essayMap,
               answerRows: atAns.map((an) => ({
                 revision:Number(an.revision||1),
@@ -834,8 +841,9 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     discussionPosts: rawPosts.map((p) => ({
       id: String(p.id),
       threadId: String(p.thread_id),
+      attachmentId:p.attachment_id||undefined,
       authorId: String(p.author_id),
-      body: String(p.body),
+      body: String(p.richBody||p.body),
       createdAt: formatVnDateTime(String(p.created_at)),
     })),
     gradeItems: rawGradeItems.map((gi) => ({

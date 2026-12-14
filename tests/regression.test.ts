@@ -53,3 +53,13 @@ test('Future and reversed attendance times are rejected',()=>{
   const x={workDate:'2026-12-11',checkInStatus:'Đã xác nhận',checkOutStatus:'Đã xác nhận',verifiedIn:'08:00',verifiedOut:'07:59',now:new Date('2026-12-11T08:00:00Z')};
   assert.equal(validateClockVerificationInput(x).ok,false); assert.equal(validateClockVerificationInput({...x,verifiedOut:'16:00'}).ok,false);
 });
+
+import {officialHolidays,upcomingHolidays} from '../src/utils/holidays.ts';
+test('holiday reminders span 31 December and do not count regular weekends',()=>{
+ assert.deepEqual(upcomingHolidays('2026-12-29'),[]);
+ for(const date of ['2026-12-30','2026-12-31'])assert.deepEqual(upcomingHolidays(date).map(x=>x.startsOn),['2027-01-01']);
+ assert.deepEqual(upcomingHolidays('2027-01-01'),[]);
+ assert.equal(officialHolidays(2026).some(d=>d.startsOn.endsWith('-07-27')),false);
+ assert(officialHolidays(2027).some(d=>d.startsOn==='2027-07-27'));
+ assert(officialHolidays(2027).some(d=>d.startsOn==='2027-04-16'));
+});

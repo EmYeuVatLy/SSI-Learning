@@ -1,3 +1,4 @@
+import {upcomingHolidays} from '../../utils/holidays';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
@@ -149,6 +150,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     return ADMIN_MENU;
   }, [actor.role]);
 
+  const reminders=upcomingHolidays(state.serverVnNow.date);
   const spaceNotifications = useMemo(
     () => state.notifications.filter((n) => n.targetSpace === space),
     [state.notifications, space]
@@ -332,7 +334,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         </nav>
 
         <div className="p-3 border-t border-[#E4E8F0]">
-          <button type="button" aria-label={isCollapsed?'Mở rộng thanh bên':'Thu gọn thanh bên'} aria-expanded={!isCollapsed} onClick={()=>setSidebarCollapsed(value=>{localStorage.setItem('ssi-sidebar-collapsed',String(!value));return !value;})} className="w-full flex items-center justify-center gap-2 rounded-xl border p-2 text-xs text-[#5B6B84] hover:text-[#D7193F]">
+          <button type="button" aria-label={isCollapsed?'Mở rộng thanh bên':'Thu gọn thanh bên'} aria-expanded={!isCollapsed} onClick={()=>mobileMenuOpen?setMobileMenuOpen(false):setSidebarCollapsed(value=>{localStorage.setItem('ssi-sidebar-collapsed',String(!value));return !value;})} className="w-full flex items-center justify-center gap-2 rounded-xl border p-2 text-xs text-[#5B6B84] hover:text-[#D7193F]">
             {isCollapsed?<PanelLeftOpen className="w-5 h-5"/>:<><PanelLeftClose className="w-5 h-5"/>Thu gọn thanh bên</>}
           </button>
         </div>
@@ -430,15 +432,15 @@ export const AppShell: React.FC<AppShellProps> = ({
                 aria-label="Thông báo"
               >
                 <Bell className="w-[18px] h-[18px]" />
-                {unreadCount > 0 && (
+                {unreadCount + reminders.length > 0 && (
                   <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D7193F] text-white text-[10px] font-mono-num font-semibold flex items-center justify-center">
-                    {unreadCount}
+                    {unreadCount + reminders.length}
                   </span>
                 )}
               </button>
 
               {bellOpen && (
-                <div className="absolute right-0 mt-2 w-96 bg-white border border-[#E4E8F0] rounded-2xl shadow-xl overflow-hidden z-40">
+                <div className="ssi-popover absolute right-0 mt-2 w-96 bg-white border border-[#E4E8F0] rounded-2xl shadow-xl overflow-hidden z-40">
                   <div className="px-4 py-3 border-b border-[#E4E8F0] flex items-center justify-between">
                     <span className="text-sm font-semibold text-[#24334B]">
                       Thông báo ({space === 'learner' ? 'Người học' : 'Quản trị'})
@@ -454,7 +456,8 @@ export const AppShell: React.FC<AppShellProps> = ({
                     )}
                   </div>
                   <div className="max-h-80 overflow-y-auto divide-y divide-[#EEF1F6]">
-                    {spaceNotifications.length === 0 ? (
+                    {reminders.map(h=><div key={h.id} className="px-4 py-3 bg-rose-50 text-xs"><strong>Sắp đến {h.title}</strong><p>Từ {h.startsOn.split('-').reverse().join('/')} · Xem lịch nghỉ của đơn vị.</p></div>)}
+                    {spaceNotifications.length === 0 && reminders.length===0 ? (
                       <div className="p-6 text-center text-xs text-[#5B6B84]">
                         Chưa có thông báo nào trong không gian này.
                       </div>
@@ -478,7 +481,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-[#5B6B84] mt-0.5 leading-snug">{noti.detail}</p>
+                          <p className="text-xs text-[#5B6B84] mt-0.5 leading-snug">{noti.detail.replace(/\s*\(giờ (Việt Nam|VN)\)/gi,'')}</p>
                           <div className="text-[11px] font-mono-num text-[#56657A] mt-1">
                             {noti.createdAt}
                           </div>
@@ -514,7 +517,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               </button>
 
               {avatarOpen && (
-                <div className="absolute right-0 mt-2 w-72 bg-white border border-[#E4E8F0] rounded-2xl shadow-xl py-2 z-40">
+                <div className="ssi-popover absolute right-0 mt-2 w-72 bg-white border border-[#E4E8F0] rounded-2xl shadow-xl py-2 z-40">
                   <div className="px-4 py-2.5 border-b border-[#E4E8F0]">
                     <div className="text-sm font-semibold text-[#24334B]">{actor.name}</div>
                     <div className="text-xs text-[#5B6B84]">{actor.roleLabel}</div>

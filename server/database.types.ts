@@ -486,17 +486,23 @@ isOneToOne: false
                   ]
                 },"discussion_posts": {
                   Row: {
-                    "author_id": string,"body": string,"created_at": string,"id": string,"thread_id": string
+                    "attachment_id": string | null,"author_id": string,"body": string,"created_at": string,"id": string,"thread_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id": string,"body": string,"created_at"?: string,"id"?: string,"thread_id": string
+                    "attachment_id"?: string | null,"author_id": string,"body": string,"created_at"?: string,"id"?: string,"thread_id": string
                   }
                   Update: {
-                    "author_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"thread_id"?: string
+                    "attachment_id"?: string | null,"author_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"thread_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "discussion_posts_attachment_id_fkey"
+      columns: ["attachment_id"]
+isOneToOne: false
+      referencedRelation: "file_objects"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "discussion_posts_author_id_fkey"
       columns: ["author_id"]
 isOneToOne: false
@@ -1378,14 +1384,14 @@ isOneToOne: false
                   ]
                 },"quizzes": {
                   Row: {
-                    "allow_review_answers": boolean,"course_id": string,"created_at": string,"description": string,"due_at": string,"duration_minutes": number,"group_key": string,"id": string,"is_hidden_score": boolean,"max_attempts": number,"max_score": number,"opens_at": string | null,"pass_threshold": number,"shuffle_questions": boolean,"title": string,"weight": number
+                    "allow_review_answers": boolean,"course_id": string,"created_at": string,"description": string,"due_at": string,"duration_minutes": number,"group_key": string,"id": string,"is_hidden_score": boolean,"max_attempts": number,"max_score": number,"opens_at": string | null,"pass_threshold": number,"review_attempts": (number)[] | null,"shuffle_questions": boolean,"title": string,"weight": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "allow_review_answers"?: boolean,"course_id": string,"created_at"?: string,"description"?: string,"due_at": string,"duration_minutes"?: number,"group_key"?: string,"id"?: string,"is_hidden_score"?: boolean,"max_attempts"?: number,"max_score"?: number,"opens_at"?: string | null,"pass_threshold"?: number,"shuffle_questions"?: boolean,"title": string,"weight"?: number
+                    "allow_review_answers"?: boolean,"course_id": string,"created_at"?: string,"description"?: string,"due_at": string,"duration_minutes"?: number,"group_key"?: string,"id"?: string,"is_hidden_score"?: boolean,"max_attempts"?: number,"max_score"?: number,"opens_at"?: string | null,"pass_threshold"?: number,"review_attempts"?: (number)[] | null,"shuffle_questions"?: boolean,"title": string,"weight"?: number
                   }
                   Update: {
-                    "allow_review_answers"?: boolean,"course_id"?: string,"created_at"?: string,"description"?: string,"due_at"?: string,"duration_minutes"?: number,"group_key"?: string,"id"?: string,"is_hidden_score"?: boolean,"max_attempts"?: number,"max_score"?: number,"opens_at"?: string | null,"pass_threshold"?: number,"shuffle_questions"?: boolean,"title"?: string,"weight"?: number
+                    "allow_review_answers"?: boolean,"course_id"?: string,"created_at"?: string,"description"?: string,"due_at"?: string,"duration_minutes"?: number,"group_key"?: string,"id"?: string,"is_hidden_score"?: boolean,"max_attempts"?: number,"max_score"?: number,"opens_at"?: string | null,"pass_threshold"?: number,"review_attempts"?: (number)[] | null,"shuffle_questions"?: boolean,"title"?: string,"weight"?: number
                   }
                   Relationships: [
                     {
@@ -2182,6 +2188,7 @@ isOneToOne: false
 "max_score": number,
 "opens_at": string | null,
 "pass_threshold": number,
+"review_attempts": (number)[] | null,
 "shuffle_questions": boolean,
 "title": string,
 "weight": number
@@ -2297,12 +2304,31 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rpc_my_quiz_reviews":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "attempt_id": string,"question_id": string,"solution": Json
+            }[]
+                           },
 "rpc_operator_health":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "rpc_performance_dashboard":
 { Args: { "p_course"?: string | null,"p_from": string | null,"p_intake"?: string | null,"p_learner"?: string | null,"p_mentor"?: string | null,"p_page"?: number | null,"p_size"?: number | null,"p_status"?: string | null,"p_to": string | null }; Returns: Json
                            },
+"rpc_post_discussion":
+{ Args: { "p_body": string | null,"p_course": string | null,"p_file"?: string | null,"p_title": string | null }; Returns: {
+              "author_id": string,
+"course_id": string,
+"created_at": string,
+"id": string,
+"title": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "discussion_threads"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "rpc_read_quiz_answers":
 { Args: Record<PropertyKey, never>; Returns: {
               "attempt_id": string,

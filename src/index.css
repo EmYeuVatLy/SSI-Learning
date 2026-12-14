@@ -96,7 +96,8 @@ textarea,input {scroll-margin-block:96px}
  .ssi-main [role="tablist"] {overflow-x:auto;flex-wrap:nowrap;max-width:100%;padding-bottom:4px}
  .ssi-main [role="tab"] {flex-shrink:0;min-height:44px}
  .ssi-main table {min-width:580px}
- .ssi-main th,.ssi-main td {overflow-wrap:anywhere}
+ .ssi-main th,.ssi-main td {overflow-wrap:normal;word-break:normal}
+ .ssi-main td.font-mono-num {white-space:nowrap}
  .ssi-main .overflow-x-auto {max-width:100%;overscroll-behavior-x:contain}
  .ssi-main button,.ssi-dialog button {min-height:44px}
  .ssi-main input:not([type="checkbox"]):not([type="radio"]),.ssi-main select,.ssi-main textarea,.ssi-dialog input:not([type="checkbox"]):not([type="radio"]),.ssi-dialog textarea,.ssi-dialog select {font-size:16px;min-height:44px}
@@ -114,8 +115,10 @@ textarea,input {scroll-margin-block:96px}
 @supports (appearance: base-select) {
   select, select::picker(select) {appearance:base-select;}
   select::picker(select) {
-    width:anchor-size(width);
-    min-width:anchor-size(width);
+    width:max-content;
+    min-width:min(anchor-size(width),calc(100vw - 32px));
+    max-width:calc(100vw - 32px);
+    position-try-fallbacks:flip-inline,flip-block,flip-block flip-inline;
     max-height:320px;
     overflow-y:auto;
     border:1px solid #E4E8F0;
@@ -130,9 +133,10 @@ textarea,input {scroll-margin-block:96px}
   }
   select:open::picker(select) {opacity:1;transform:translateY(0)}
   @starting-style {select:open::picker(select){opacity:0;transform:translateY(-6px)}}
-  select::picker-icon {color:#5B6B84;transition:rotate 160ms}
-  select:open::picker-icon {rotate:90deg}
-  select option {padding:9px 12px;min-height:36px;cursor:pointer}
+  select {display:inline-flex;align-items:center;justify-content:space-between;gap:8px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  select::picker-icon {flex:none;align-self:center;transform-origin:center;color:#5B6B84;transition:rotate 160ms}
+  select:open::picker-icon {rotate:180deg}
+  select option {white-space:normal;overflow-wrap:anywhere;padding:9px 12px;min-height:36px;cursor:pointer}
   select option:hover,select option:focus {background:#FDF2F4;color:#D7193F}
   select option:checked {background:#F5F6FA;font-weight:600}
 }
@@ -169,4 +173,45 @@ textarea,input {scroll-margin-block:96px}
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.ssi-popover {overflow-wrap:anywhere}
+.ssi-popover>div:last-child {overscroll-behavior:contain}
+@media(max-width:1023px) {
+ .ssi-topbar .ssi-popover {position:fixed;inset:calc(64px + env(safe-area-inset-top)) 12px auto;width:auto;max-height:calc(100dvh - 88px - env(safe-area-inset-top));overflow-y:auto}
+ .ssi-sidebar.is-open {padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom)}
+ .ssi-mobile-close {top:calc(2px + env(safe-area-inset-top))}
+ .ssi-topbar {padding-top:env(safe-area-inset-top);height:calc(64px + env(safe-area-inset-top))}
+ .ssi-main table.ssi-grades {display:block;min-width:0}
+ .ssi-grades thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .ssi-grades tbody,.ssi-grades tr {display:block}
+ .ssi-grades tr {padding:12px 16px}
+ .ssi-grades td {display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px}
+ .ssi-grades td:first-child {display:block;font-size:15px;overflow-wrap:anywhere}
+ .ssi-grades td[data-label]::before {content:attr(data-label);font:400 12px var(--font-sans);color:#5B6B84}
+}
+
+@media(max-width:640px) {
+ .ssi-main .grid-cols-7>button .ssi-holiday {font-size:0}
+ .ssi-holiday::after {content:'Lễ';font-size:10px;font-weight:600}
+}
+
+.ssi-dialog[data-full-page] {background:#f5f6fa;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);backdrop-filter:none;height:100dvh}
+.ssi-dialog[data-full-page]>div {height:100%;max-height:100%;max-width:none;border-radius:0;border:0;box-shadow:none}
+.ssi-dialog[data-full-page]>div>div {padding-inline:max(16px,calc((100vw - 960px)/2))}
+.ssi-dialog[data-full-page]>div>div:last-child {flex:1;background:#f5f6fa}
+.ssi-dialog[data-full-page] [data-quiz-answer] {background:white;overflow-wrap:anywhere}
+.ssi-dialog[data-full-page] .ssi-clock {position:sticky;top:0;z-index:1;flex-wrap:wrap;gap:8px;background:white}
+
+.ssi-rich {overflow-wrap:anywhere;white-space:pre-wrap}
+.ssi-rich ul,.ssi-rich ol,.ssi-rich blockquote {padding-inline-start:1.5rem}
+.ssi-rich ul {list-style:disc}
+.ssi-rich ol {list-style:decimal}
+.ssi-rich a {text-decoration:underline;color:#B91335}
+.ssi-rich h2 {font-weight:700;font-size:1.2em}
+
+@media(max-width:640px) {
+ .ssi-main .ssi-quiz-summary {flex-direction:column;align-items:start;gap:8px}
+ .ssi-quiz-summary>span {white-space:normal;overflow-wrap:anywhere}
+ .ssi-dialog [data-quiz-answer] label {flex-wrap:wrap}
 }

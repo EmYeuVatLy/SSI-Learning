@@ -182,6 +182,7 @@ export const apiClient = {
         | 'checklist_evidence'
         | 'journal_evidence'
         | 'task_evidence'
+        | 'discussion'
         | 'roadmap_evidence';
       entityId: string;
       courseId?: string | null;
@@ -515,6 +516,7 @@ export const apiClient = {
       weight: number;
       isHiddenScore: boolean;
       allowReviewAnswers: boolean;
+      reviewAttempts?:number[];
       questions: QuizQuestionInput[];
     }
   ) =>
@@ -740,7 +742,7 @@ export const apiClient = {
       method: 'POST',
     }),
 
-  createDiscussion: (payload: { courseId: string; title: string; body: string }) =>
+  createDiscussion: (payload: { attachmentId?:string; courseId: string; title: string; body: string }) =>
     apiFetch<{ thread: unknown }>('/api/reports/discussions', {
       method: 'POST',
       body: JSON.stringify(payload),

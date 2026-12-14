@@ -57,23 +57,15 @@ reportRoutes.post('/discussions', async (c) => {
     courseId: z.string().uuid(),
     title: z.string().trim().min(3).max(160),
     body: z.string().trim().min(2).max(4000),
+    attachmentId:z.string().uuid().optional(),
   }).safeParse(body);
   if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Nội dung thảo luận chưa đầy đủ.' }, 400);
 
   const db = createUserClient(env, actor.accessToken);
-  const { data: thread, error } = await db
-    .from('discussion_threads')
-    .insert({ course_id: parsed.data.courseId, author_id: actor.id, title: parsed.data.title })
-    .select()
-    .single();
-  if (error) return c.json({ error: 'THREAD_FAILED', message: error.message }, 400);
-
-  await db.from('discussion_posts').insert({
-    thread_id: thread.id,
-    author_id: actor.id,
-    body: parsed.data.body,
+  const {data:thread,error}=await db.rpc('rpc_post_discussion',{
+    p_course:parsed.data.courseId,p_title:parsed.data.title,p_body:parsed.data.body,p_file:parsed.data.attachmentId??null
   });
-
+  if(error)return c.json({error:'THREAD_FAILED',message:'Không thể đăng bài. Kiểm tra quyền khóa học và tệp đính kèm.'},400);
   return c.json({ thread }, 201);
 });
 

@@ -34,3 +34,25 @@ test('File intents enforce entity scopes and completion verifies actual uploaded
  assert.equal((await api(f.admin,`/files/${body.file.id}/complete`,'POST')).status,400);
  const direct=await f.learner.db.from('file_objects').insert({bucket_name:'ssi-private-files',storage_path:f.learner.id+'/material/forged.txt',original_name:'forged',mime_type:'text/plain',size_bytes:1,entity_type:'material',entity_id:f.courseId,course_id:f.courseId,owner_id:f.learner.id});assert(direct.error);
 });
+
+test('only an enrolled author can publish their uploaded forum file; peers read after publication',async()=>{
+ const group=await createFixture();
+ try{
+  const {learner,peer,courseId}=group,outsider=await group.addLearner();
+  const intent={courseId,entityType:'discussion',entityId:courseId,originalName:'forum.txt',sizeBytes:4,mimeType:'text/plain'};
+  assert.equal((await api(outsider,'/files/upload-url','POST',intent)).status,403);
+  const created=await api(learner,'/files/upload-url','POST',intent);
+  assert.equal(created.status,200);
+  const {file,signedUrl}=await created.json();group.storagePaths.push(file.storage_path);
+  assert((await fetch(signedUrl,{method:'PUT',headers:{'content-type':'text/plain'},body:'1234'})).ok);
+  assert.equal((await api(learner,'/files/'+file.id+'/complete','POST')).status,200);
+  const download='/files/'+file.id+'/download-url';
+  assert.equal((await api(peer,download)).status,403);
+  const body={courseId,title:'QA discussion',body:'file QA',attachmentId:file.id};
+  assert.equal((await api(peer,'/reports/discussions','POST',body)).status,400);
+  assert.equal((await api(learner,'/reports/discussions','POST',body)).status,201);
+  assert.equal((await api(peer,download)).status,200);
+  assert.equal((await api(outsider,download)).status,403);
+  assert.equal((await api(learner,'/reports/discussions','POST',{...body,attachmentId:randomUUID()})).status,400);
+ }finally{await group.cleanup()}
+});

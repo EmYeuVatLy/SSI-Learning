@@ -86,7 +86,9 @@ test('Quiz saves on server, hides keys, grades objectives and scopes essay gradi
  const cheat=await f.learner.db.from('quiz_answers').update({awarded_points:10}).eq('attempt_id',attempt.id);assert(cheat.error);
  const submitted=await api(f.learner,`/quiz-attempts/${attempt.id}/submit`,'POST');const sub=await submitted.json();assert.equal(submitted.status,200,JSON.stringify(sub));assert.equal(sub.attempt.total_score,null);
  const debugAnswers=await rootDb.from('quiz_answers').select('question_id,selected_indices,awarded_points').eq('attempt_id',attempt.id);const debugKeys=await rootDb.from('quiz_answer_keys').select('question_id,correct_indices').in('question_id',questions.map(x=>x.id));
- assert.equal(sub.attempt.objective_score,75,JSON.stringify({answers:debugAnswers.data,keys:debugKeys.data}));
+ assert.equal(sub.attempt.objective_score,null);
+ const stored=await rootDb.from('quiz_attempts').select('objective_score').eq('id',attempt.id).single();
+ assert.equal(stored.data?.objective_score,75,JSON.stringify({answers:debugAnswers.data,keys:debugKeys.data}));
  const essayAnswer=resumed.answers.find((x:{question_id:string})=>x.question_id===questions.find(q=>q.question_type==='essay')?.id);
  const tooHigh=await api(f.mentor,`/quiz-attempts/${attempt.id}/grade-essay`,'POST',{questionGrades:[{answerId:essayAnswer.id,awardedPoints:11}],overallFeedback:'QA'});assert.equal(tooHigh.status,400);
  const graded=await api(f.mentor,`/quiz-attempts/${attempt.id}/grade-essay`,'POST',{questionGrades:[{answerId:essayAnswer.id,awardedPoints:8}],overallFeedback:'QA đúng thang điểm'});const gb=await graded.json();assert.equal(graded.status,200,JSON.stringify(gb));assert.equal(gb.attempt.total_score,95);
