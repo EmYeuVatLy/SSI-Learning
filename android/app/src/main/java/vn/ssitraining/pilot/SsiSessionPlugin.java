@@ -110,20 +110,31 @@ public class SsiSessionPlugin extends Plugin {
             },new android.print.PrintAttributes.Builder().build());
         }catch(Exception e){call.reject("Printing unavailable");}});
     }
+    static boolean validMultipartImport(String path,String method,String type,String encoded) {
+        return path!=null&&path.matches("/api/courses/[a-fA-F0-9-]{36}/quizzes/import-preview")&&"POST".equals(method)
+            &&type!=null&&type.matches("multipart/form-data; boundary=[a-zA-Z0-9-]{1,100}")
+            &&encoded!=null&&encoded.length()>0&&encoded.length()<=2796204&&encoded.length()%4==0
+            &&encoded.matches("[A-Za-z0-9+/]*={0,2}");
+    }
     @PluginMethod
     public void request(PluginCall call) {
-        String path=call.getString("path"),method=call.getString("method","GET"),body=call.getString("body");
-        final URI uri;try{uri=apiUri(path);if(!java.util.Arrays.asList("GET","HEAD","POST","PUT","PATCH","DELETE").contains(method)||body!=null&&body.length()>2*1024*1024)throw new IllegalArgumentException();}
+        String path=call.getString("path"),method=call.getString("method","GET"),body=call.getString("body"),encoded=call.getString("bodyBase64"),contentType=call.getString("contentType");
+        final byte[] payload;
+        final URI uri;try{uri=apiUri(path);if(!java.util.Arrays.asList("GET","HEAD","POST","PUT","PATCH","DELETE").contains(method)||body!=null&&body.length()>2*1024*1024)throw new IllegalArgumentException();
+            if(encoded!=null){if(body!=null||!validMultipartImport(path,method,contentType,encoded))throw new IllegalArgumentException();
+                payload=Base64.decode(encoded,Base64.NO_WRAP);if(payload.length>2*1024*1024)throw new IllegalArgumentException();
+            }else{if(contentType!=null)throw new IllegalArgumentException();payload=body==null?null:body.getBytes(StandardCharsets.UTF_8);}
+        }
         catch(Exception invalid){call.reject("Invalid native request");return;}
         executor.execute(()->{
             HttpURLConnection connection=null;
             try{
                 loadCookies();connection=(HttpURLConnection)uri.toURL().openConnection();connection.setRequestMethod(method);connection.setConnectTimeout(10000);connection.setReadTimeout(20000);connection.setInstanceFollowRedirects(false);
-                connection.setRequestProperty("Origin",ORIGIN);connection.setRequestProperty("Accept","application/json");connection.setRequestProperty("Content-Type","application/json");
+                connection.setRequestProperty("Origin",ORIGIN);connection.setRequestProperty("Accept","application/json");connection.setRequestProperty("Content-Type",encoded==null?"application/json":contentType);
                 StringBuilder cookieHeader=new StringBuilder();for(String name:NAMES){String val=value(name,uri.getPath());if(!val.isEmpty())cookieHeader.append(name).append("=").append(val).append("; ");}
                 if(cookieHeader.length()>0)connection.setRequestProperty("Cookie",cookieHeader.toString());
                 String csrf=value("ssi_csrf",uri.getPath());if(!csrf.isEmpty()&&!method.equals("GET")&&!method.equals("HEAD"))connection.setRequestProperty("x-csrf-token",csrf);
-                if(body!=null){connection.setDoOutput(true);try(java.io.OutputStream stream=connection.getOutputStream()){stream.write(body.getBytes(StandardCharsets.UTF_8));}}
+                if(payload!=null){connection.setDoOutput(true);connection.setFixedLengthStreamingMode(payload.length);try(java.io.OutputStream stream=connection.getOutputStream()){stream.write(payload);}}
                 int status=connection.getResponseCode();JSObject headers=new JSObject();
                 for(Map.Entry<String,List<String>> header:connection.getHeaderFields().entrySet()){
                     if(header.getKey()==null)continue;

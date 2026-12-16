@@ -1,3 +1,4 @@
+import {uploadMime} from '../../shared/upload-file';
 import {performanceQuery,type PerformanceFilters,type PerformanceReport} from '../../shared/performance';
 import type { KpiMetricsInput } from '../../shared/kpi';
 import {reportQuery,type ReportFilters,type ReportSummary} from '../../shared/reports';
@@ -118,6 +119,7 @@ export async function apiFetch<T>(
     );
   }
 
+  if(payload===null)throw new ApiError(502,'INVALID_API_RESPONSE','Máy chủ trả về phản hồi không đầy đủ. Hãy kiểm tra trạng thái trước khi thử lại.');
   return payload as T;
 }
 
@@ -188,6 +190,7 @@ export const apiClient = {
       courseId?: string | null;
     }
   ) => {
+    const mimeType=uploadMime(file.name,file.type);
     const intent = await apiFetch<{
       file: { id: string; original_name: string };
       signedUrl: string;
@@ -196,7 +199,7 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify({
         originalName: file.name,
-        mimeType: file.type || 'application/octet-stream',
+        mimeType: mimeType,
         sizeBytes: file.size,
         entityType: params.entityType,
         entityId: params.entityId,
@@ -207,10 +210,11 @@ export const apiClient = {
     const uploadRes = await fetch(intent.signedUrl, {
       method: 'PUT',
       headers: {
-        'Content-Type': file.type || 'application/octet-stream',
+        'Content-Type': mimeType,
       },
       body: file,
-    });
+      signal:AbortSignal.timeout(120000),
+    }).catch(()=>{throw new ApiError(0,'STORAGE_UPLOAD_INTERRUPTED','Tải tệp bị gián đoạn hoặc quá lâu. Hãy kiểm tra kết nối rồi thử tải lại.');});
 
     if (!uploadRes.ok) {
       throw new ApiError(uploadRes.status, 'STORAGE_UPLOAD_FAILED', 'Không thể tải tệp lên kho lưu trữ.');
