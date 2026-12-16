@@ -229,3 +229,37 @@ textarea,input {scroll-margin-block:96px}
  .ssi-quiz-summary>span {white-space:normal;overflow-wrap:anywhere}
  .ssi-dialog [data-quiz-answer] label {flex-wrap:wrap}
 }
+
+/* Reserve room for names and wrap account actions within their own column. */
+.ssi-main table.ssi-people-table {table-layout:fixed;min-width:1240px}
+.ssi-people-table th {line-height:1.5}
+.ssi-people-table :is(th,td) {vertical-align:middle}
+.ssi-people-table :is(th,td):nth-child(1) {width:16%}
+.ssi-people-table :is(th,td):nth-child(2) {width:16%}
+.ssi-people-table :is(th,td):nth-child(3) {width:10%}
+.ssi-people-table :is(th,td):nth-child(4) {width:12%}
+.ssi-people-table :is(th,td):nth-child(5) {width:13%}
+.ssi-people-table :is(th,td):nth-child(6) {width:11%}
+.ssi-people-table :is(th,td):nth-child(7) {width:22%}
+.ssi-people-table td {overflow-wrap:anywhere}
+.ssi-people-table td:nth-child(2)>div:first-child {line-height:1.55}
+.ssi-people-table td:nth-child(4) {line-height:1.8}
+.ssi-people-actions {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
+.ssi-people-actions button {display:inline-flex;align-items:center;justify-content:center;min-height:36px;white-space:nowrap}
+.ssi-people-actions button:has(>svg:only-child) {min-width:36px}
+.ssi-people-scroll:focus-visible {outline:2px solid #D7193F;outline-offset:-2px}
+@media(max-width:767px) {
+ .ssi-main table.ssi-people-table {display:block;min-width:0;width:100%}
+ .ssi-people-table thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .ssi-people-table tbody {display:block}
+ .ssi-people-table tbody tr {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:16px;gap:16px 12px}
+ .ssi-people-table tbody tr:nth-child(even) {background:#FAFBFD}
+ .ssi-people-table tbody td {display:block;width:auto!important;min-width:0;padding:0}
+ .ssi-people-table td::before {content:attr(data-label);display:block;font-size:11px;font-weight:600;color:#5B6B84;margin-bottom:6px}
+ .ssi-people-table td:nth-child(2) {grid-column:1/-1;grid-row:1}
+ .ssi-people-table td:nth-child(2)>div:first-child {font-size:16px}
+ .ssi-people-table td:nth-child(6),.ssi-people-table td:last-child {grid-column:1/-1;max-width:none;text-align:left}
+ .ssi-people-actions {justify-content:flex-start}
+ .ssi-people-actions button {min-height:44px}
+ .ssi-people-actions button:has(>svg:only-child) {min-width:44px}
+}

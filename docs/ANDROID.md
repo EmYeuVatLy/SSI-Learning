@@ -1,5 +1,9 @@
 # Android thử nghiệm SSI Training
 
+### 0.3.6 · 16/12/2026
+
+Bản thử nghiệm versionCode 8 cân đối bảng Nhân sự & ghi danh, dành đủ độ rộng cho họ tên và cho nút thao tác xuống hàng. Màn hình dưới 768 px dùng thẻ nhân sự, nút chạm cao tối thiểu 44 px. Không thay đổi API hoặc database.
+
 ### 0.3.5 · 16/12/2026
 
 Bản thử nghiệm versionCode 7 dùng chung giao diện diễn đàn phân cấp, ghi chú riêng, dashboard và thùng rác của quản trị viên với web. Nâng cấp bằng APK cùng chữ ký để dùng các tính năng mới. Nhắc lịch chỉ hiện khi đang mở ứng dụng ở phía trước. Cần migration 0065 trước khi triển khai.

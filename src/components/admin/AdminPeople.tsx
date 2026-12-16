@@ -310,8 +310,8 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
+          <div className="overflow-x-auto ssi-people-scroll" role="region" aria-label="Danh sách nhân sự và ghi danh" tabIndex={0}>
+            <table className="ssi-people-table w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="bg-[#FAFBFD] border-b border-[#E4E8F0] text-xs font-semibold text-[#5B6B84]">
                   <th className="py-3 px-4">Mã &amp; Tài khoản</th>
@@ -330,7 +330,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                   ).length;
                   return (
                     <tr key={u.id} className="hover:bg-[#FAFBFD]">
-                      <td className="py-3.5 px-4">
+                      <td data-label="Mã & Tài khoản" className="py-3.5 px-4">
                         <div className="flex items-center gap-1.5 font-mono-num text-xs font-semibold text-[#24334B]">
                           <span>{u.code}</span>
                           {u.accountStatus === 'locked' && (
@@ -339,28 +339,28 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                         </div>
                         <div className="font-mono-num text-[11px] text-[#5B6B84]">{u.email}</div>
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td data-label="Họ và tên" className="py-3.5 px-4">
                         <div className="font-semibold text-[#24334B]">{u.name}</div>
                         <div className="text-xs text-[#5B6B84]">
                           {u.department} · {enrolledCount} khóa học
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-xs text-[#24334B]">{u.cohortName}</td>
-                      <td className="py-3.5 px-4 font-mono-num text-[11px] text-[#5B6B84]">
+                      <td data-label="Đợt tham gia" className="py-3.5 px-4 text-xs text-[#24334B]">{u.cohortName}</td>
+                      <td data-label="Mốc thực tập" className="py-3.5 px-4 font-mono-num text-[11px] text-[#5B6B84]">
                         <div>Vào: {formatVnDate(u.joinDate)}</div>
                         <div>Lộ trình: {formatVnDate(u.roadmapStartDate)}</div>
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td data-label="Trạng thái" className="py-3.5 px-4">
                         <StatusTag
                           label={u.lifecycleStatus}
                           tone={mapWorkflowTone(u.lifecycleStatus)}
                         />
                       </td>
-                      <td className="py-3.5 px-4 max-w-xs text-xs text-[#5B6B84]">
+                      <td data-label="Ghi chú riêng Mentor/HR" className="py-3.5 px-4 max-w-xs text-xs text-[#5B6B84]">
                         {showPrivate ? <span>{u.privateNote || '—'}</span> : '—'}
                       </td>
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
+                      <td data-label="Thao tác" className="py-3.5 px-4 text-right">
+                        <div className="ssi-people-actions">
                           <button
                             type="button"
                             onClick={() => setHistoryUser(u)}
@@ -371,7 +371,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                           </button>
                           {actor.role === 'admin' && (
                             <>
-                              {!u.archivedAt&&<button type="button" onClick={()=>{setRoleUser(u);setNextRole('mentor');setRoleReason('');}} className="px-2.5 py-1.5 rounded-lg border text-xs">Đổi vai trò</button>}
+                              {!u.archivedAt&&<button type="button" onClick={()=>{setRoleUser(u);setNextRole('mentor');setRoleReason('');}} aria-label="Đổi vai trò" title="Đổi vai trò" className="px-2.5 py-1.5 rounded-lg border text-xs">Vai trò</button>}
                               {u.membershipId && (
                                 <button
                                   type="button"
@@ -390,10 +390,11 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                                   setActionReason('');
                                 }}
                                 title="Đặt lại mật khẩu"
+                                aria-label="Đặt lại mật khẩu"
                                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E4E8F0] text-xs font-medium text-[#5B6B84] hover:text-[#D7193F]"
                               >
                                 <KeyRound className="w-4 h-4" />
-                                Đặt lại mật khẩu
+                                Mật khẩu
                               </button>
                               <button
                                 type="button"
