@@ -94,6 +94,7 @@ export interface UserProfile {
   department: string;
   membershipId?: string;
   membershipRevision?: number;
+  cohortIds?: string[];
   cohortId: string;
   cohortName: string;
   mentorId?: string;
@@ -635,7 +636,10 @@ export interface ManualGradeRow {
   gradedAt: string | null;
 }
 
+export type InboxKind = 'notification' | 'journal' | 'checklist' | 'mentoring_task' | 'makeup';
+export type InboxState = 'active' | 'archive' | 'trash';
 export interface LmsStoreState {
+  inboxStates?: Array<{kind:InboxKind;item_id:string;state:InboxState}>;
   historyEvents?: Array<{id:string;courseId:string;learnerId:string;at:string;title:string;detail:string}>;
   managerScopes?: Array<{intakeId: string; managerId: string; isActive: boolean}>;
   users: UserProfile[];

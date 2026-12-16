@@ -520,6 +520,7 @@ export default function App() {
         onOpenCourse={(courseId) => handleOpenCourse(courseId)}
         onMarkNotificationRead={handleMarkNotificationRead}
         onMarkAllRead={handleMarkAllRead}
+        onRunInboxMutation={runMutation}
         onOpenProfile={handleOpenProfile}
         onLogout={() => void handleLogout()}
       >

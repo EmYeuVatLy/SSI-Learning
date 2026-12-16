@@ -113,7 +113,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
     const q = query.trim().toLowerCase();
     return visibleLearners.filter((u) => {
       if (Boolean(u.archivedAt) !== showArchived) return false;
-      if (cohortFilter !== 'all' && u.cohortId !== cohortFilter) return false;
+      if (cohortFilter !== 'all' && u.cohortId !== cohortFilter && !(u.cohortIds||[]).includes(cohortFilter)) return false;
       if (!q) return true;
       return (
         u.name.toLowerCase().includes(q) ||

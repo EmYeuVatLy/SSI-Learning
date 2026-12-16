@@ -1,3 +1,4 @@
+import {InboxActions,InboxFilter,inboxState} from '../common/InboxActions';
 import {upcomingHolidays} from '../../utils/holidays';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -48,6 +49,7 @@ interface AppShellProps {
   onOpenCourse: (courseId: string) => void;
   onMarkNotificationRead: (notiId: string) => void;
   onMarkAllRead: () => void;
+  onRunInboxMutation: (fn:()=>Promise<unknown>,message?:string)=>Promise<boolean>;
   onOpenProfile: () => void;
   onLogout: () => void;
   children: React.ReactNode;
@@ -97,6 +99,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   onOpenCourse,
   onMarkNotificationRead,
   onMarkAllRead,
+  onRunInboxMutation,
   onOpenProfile,
   onLogout,
   children,
@@ -150,14 +153,15 @@ export const AppShell: React.FC<AppShellProps> = ({
     return ADMIN_MENU;
   }, [actor.role]);
 
+  const [inboxFilter,setInboxFilter]=useState<import("../../types/lms").InboxState>("active");
   const reminders=upcomingHolidays(state.serverVnNow.date);
   const spaceNotifications = useMemo(
-    () => state.notifications.filter((n) => n.targetSpace === space),
-    [state.notifications, space]
+    () => state.notifications.filter((n) => n.targetSpace === space && inboxState(state,"notification",n.id)===inboxFilter),
+    [state.notifications, space, state.inboxStates,inboxFilter]
   );
   const unreadCount = useMemo(
-    () => spaceNotifications.filter((n) => !n.read).length,
-    [spaceNotifications]
+    () => state.notifications.filter((n) => n.targetSpace===space && !n.read && inboxState(state,"notification",n.id)==="active").length,
+    [spaceNotifications,state.inboxStates,space,state.notifications]
   );
 
   const searchResults = useMemo(() => {
@@ -295,7 +299,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   ).length + (state.workSchedules||[]).filter(r=>r.status==='pending').length;
                 } else if (item.key === 'approvals') {
                   badgeCount = state.approvals.filter(
-                    (a) => a.status === 'Chờ duyệt' || a.status === 'Đã gửi'
+                    (a) => inboxState(state,a.sourceKind,a.id)==="active" && (a.status === "Chờ duyệt" || a.status === "Đã gửi")
                   ).length;
                 }
 
@@ -455,6 +459,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       </button>
                     )}
                   </div>
+                  <div className="px-4 py-2"><InboxFilter value={inboxFilter} onChange={setInboxFilter}/></div>
                   <div className="max-h-80 overflow-y-auto divide-y divide-[#EEF1F6]">
                     {reminders.map(h=><div key={h.id} className="px-4 py-3 bg-rose-50 text-xs"><strong>Sắp đến {h.title}</strong><p>Từ {h.startsOn.split('-').reverse().join('/')} · Xem lịch nghỉ của đơn vị.</p></div>)}
                     {spaceNotifications.length === 0 && reminders.length===0 ? (
@@ -463,8 +468,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       </div>
                     ) : (
                       spaceNotifications.map((noti) => (
-                        <button
-                          key={noti.id}
+                        <div key={noti.id}><button
                           type="button"
                           onClick={() => handleNotificationClick(noti)}
                           className={`w-full text-left px-4 py-3 hover:bg-[#F5F6FA] transition-colors ${
@@ -485,7 +489,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                           <div className="text-[11px] font-mono-num text-[#56657A] mt-1">
                             {noti.createdAt}
                           </div>
-                        </button>
+                        </button><div className="px-4 pb-3"><InboxActions kind="notification" id={noti.id} value={inboxFilter} run={onRunInboxMutation}/></div></div>
                       ))
                     )}
                   </div>

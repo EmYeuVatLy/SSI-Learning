@@ -1,5 +1,9 @@
 # Android thử nghiệm SSI Training
 
+### 0.3.7 · 16/12/2026
+
+Bản thử nghiệm versionCode 9 hỗ trợ học nhiều module, nhiều đợt song song và lưu trữ, thùng rác cho danh sách duyệt cùng thông báo theo từng tài khoản. Giữ dữ liệu gốc cho dashboard. Cần migration 0066 và 0067. Hồ sơ thực tập chính tiếp tục điều khiển chấm công. Chi tiết tại MULTI_COURSE_INBOX.md.
+
 ### 0.3.6 · 16/12/2026
 
 Bản thử nghiệm versionCode 8 cân đối bảng Nhân sự & ghi danh, dành đủ độ rộng cho họ tên và cho nút thao tác xuống hàng. Màn hình dưới 768 px dùng thẻ nhân sự, nút chạm cao tối thiểu 44 px. Không thay đổi API hoặc database.

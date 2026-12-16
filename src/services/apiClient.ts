@@ -733,6 +733,9 @@ export const apiClient = {
     return res.text();
   },
 
+  setInboxState: (kind:import('../types/lms').InboxKind,id:string,state:import('../types/lms').InboxState) =>
+    apiFetch<{ok:boolean}>('/api/reports/inbox/state',{method:'POST',body:JSON.stringify({kind,id,state})}),
+
   markNotificationRead: (id: string) =>
     apiFetch<{ ok: boolean }>(`/api/reports/notifications/${id}/read`, { method: 'POST' }),
 

@@ -95,7 +95,7 @@ export function getVisibleUsersForActor(state: LmsStoreState, actor: UserProfile
   const learners = state.users.filter((u) => u.role === 'learner');
   if (actor.role === 'admin') return learners;
   const assigned = new Set(actor.assignedCohortIds || []);
-  return learners.filter((u) => assigned.has(u.cohortId));
+  return learners.filter((u) => assigned.has(u.cohortId)||(u.cohortIds||[]).some(id=>assigned.has(id)));
 }
 
 export function computeCourseProgress(course: Course, learnerId: string): number {

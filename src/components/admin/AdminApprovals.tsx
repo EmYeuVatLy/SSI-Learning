@@ -1,6 +1,8 @@
+import {InboxActions,InboxFilter,inboxState} from '../common/InboxActions';
 import React, { useMemo, useState } from 'react';
 import { ClipboardCheck, History, Lock } from 'lucide-react';
 import type {
+  InboxState,
   ApprovalCategory,
   ApprovalItem,
   LmsStoreState,
@@ -36,6 +38,7 @@ const STATUSES: Array<'all' | WorkflowStatus> = [
 ];
 
 export const AdminApprovals: React.FC<AdminApprovalsProps> = ({ state, actor, onRunMutation }) => {
+  const [shelf,setShelf]=useState<InboxState>("active");
   const [catFilter, setCatFilter] = useState<'all' | ApprovalCategory>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | WorkflowStatus>('all');
   const [reviewTarget, setReviewTarget] = useState<ApprovalItem | null>(null);
@@ -48,11 +51,13 @@ export const AdminApprovals: React.FC<AdminApprovalsProps> = ({ state, actor, on
   const items = useMemo(() => {
     return state.approvals.filter((a) => {
       if (!visibleIds.has(a.learnerId)) return false;
+      if (actor.role==='mentor' && !canApproveCohort(actor,a.cohortId)) return false;
+      if (inboxState(state,a.sourceKind,a.id)!==shelf) return false;
       if (catFilter !== 'all' && a.category !== catFilter) return false;
       if (statusFilter !== 'all' && a.status !== statusFilter) return false;
       return true;
     });
-  }, [state.approvals, visibleIds, catFilter, statusFilter]);
+  }, [state.approvals, visibleIds, catFilter, statusFilter, shelf, state.inboxStates, actor]);
 
   const openReviewModal = (item: ApprovalItem) => {
     setReviewTarget(item);
@@ -142,6 +147,7 @@ export const AdminApprovals: React.FC<AdminApprovalsProps> = ({ state, actor, on
         </select>
       </Panel>
 
+      <div className="space-y-2"><InboxFilter value={shelf} onChange={setShelf}/><p className="text-xs text-[#5B6B84]">Lưu trữ và thùng rác chỉ áp dụng cho danh sách của bạn. Dữ liệu vẫn được tính trên dashboard. Hồ sơ cập nhật sẽ hiện lại.</p></div>
       {/* Queue Cards */}
       {items.length === 0 ? (
         <EmptyState
@@ -156,6 +162,7 @@ export const AdminApprovals: React.FC<AdminApprovalsProps> = ({ state, actor, on
               (item.cohortId ? canApproveCohort(actor, item.cohortId) : actor.role === 'admin');
             return (
               <Panel key={`${item.sourceKind}-${item.id}`} className="p-5 space-y-3">
+                <InboxActions kind={item.sourceKind} id={item.id} value={shelf} run={onRunMutation}/>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 text-xs text-[#5B6B84]">
@@ -171,7 +178,7 @@ export const AdminApprovals: React.FC<AdminApprovalsProps> = ({ state, actor, on
 
                   <div className="flex items-center gap-2.5">
                     <StatusTag label={item.status} tone={mapWorkflowTone(item.status)} />
-                    {canAct ? (
+                    {canAct && shelf==="active" ? (
                       <button
                         type="button"
                         onClick={() => openReviewModal(item)}

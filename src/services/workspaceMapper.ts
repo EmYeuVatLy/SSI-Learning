@@ -173,11 +173,12 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
       department: String(u.department || 'Chi nhánh SSI'),
       membershipId: memb ? String(memb.id) : undefined,
       membershipRevision: memb ? Number(memb.revision || 1) : undefined,
+      cohortIds: rawMemberships.filter(m=>m.user_id===id && m.status==='Đang tham gia').map(m=>m.intake_id),
       cohortId: cohort?.id || '',
       cohortName:
         role === 'mentor'
           ? (assignedCohortIds || []).map((cid) => cohortById.get(cid)?.code).filter(Boolean).join(', ') || 'Chưa phân công đợt'
-          : cohort?.name || 'Chưa xếp đợt',
+          : rawMemberships.filter(m=>m.user_id===id && m.status==='Đang tham gia').map(m=>cohortById.get(m.intake_id)?.name).filter(Boolean).join(' · ') || cohort?.name || 'Chưa xếp đợt',
       mentorId: cohort?.mentorId,
       mentorName: cohort?.mentorName,
       joinDate: memb ? String(memb.internship_start_date) : serverVnNow.date,
@@ -772,6 +773,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     ...rawSubmissionRevisions.map(r=>{const sub=rawSubmissions.find(x=>x.id===r.submission_id);const assignment=rawAssignments.find(a=>a.id===sub?.assignment_id);return {id:r.id,courseId:assignment?.course_id || '',learnerId:sub?.learner_id || '',at:r.created_at,title:(assignment?.title || 'Bài tập')+` · Rev #${r.revision_number}`,detail:r.action+(r.feedback?' · '+r.feedback:'')};}),
   ];
   const state: LmsStoreState = {
+    inboxStates: (raw.inboxStates || []) as LmsStoreState["inboxStates"],
     historyEvents,
     managerScopes: ((raw.managerScopes as Array<Record<string, unknown>>) || []).map(s => ({intakeId: String(s.intake_id), managerId: String(s.manager_id), isActive: Boolean(s.is_active)})),
     users,
