@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createFixture, api, rootDb, row } from './helpers/qa.ts';
-import { getVnNow } from '../shared/time.ts';
+import { getVnNow,computeRoadmapWeekInfo } from '../shared/time.ts';
 
 test('parallel modules preserve the primary internship, per-course checklists, scope and atomic enrollment', async () => {
   const f = await createFixture(),
@@ -37,7 +37,7 @@ test('parallel modules preserve the primary internship, per-course checklists, s
     for (const id of [f.courseId, c.id, g.courseId]) assert(w.courses.some((c: { id: string }) => c.id === id));
     const j = await api(f.learner, '/practice/journals', 'POST', {
       courseId: g.courseId,
-      periodCode: '2026-W51',
+      periodCode: computeRoadmapWeekInfo(getVnNow().date,getVnNow().date).calendarWeekCode,
       periodLabel: 'QA module khác',
     });
     assert.equal(j.status, 201, JSON.stringify(await j.json()));
@@ -73,7 +73,7 @@ test('personal archive and trash retain reports, enforce scope, restore and reop
   try {
     const create = await api(f.learner, '/practice/journals', 'POST', {
       courseId: f.courseId,
-      periodCode: '2026-W51',
+      periodCode: computeRoadmapWeekInfo(getVnNow().date,getVnNow().date).calendarWeekCode,
       periodLabel: 'QA Inbox',
     });
     const journal = (await create.json()).journal;

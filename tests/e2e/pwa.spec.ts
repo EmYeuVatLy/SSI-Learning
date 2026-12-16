@@ -3,6 +3,7 @@ import {api} from '../helpers/qa.ts';import {pwaServer} from '../helpers/pwa-ser
 test('PWA caches only static assets, opens an offline shell and retains no workspace across accounts',async({browser})=>{
  const context=await browser.newContext(),page=await context.newPage();const f=await createFixture();try{
   await page.goto('/login');await page.evaluate(()=>navigator.serviceWorker.ready);await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+  await expect(page.getByRole('status',{name:'Cập nhật ứng dụng'})).toHaveCount(0);
   const manifest=await(await context.request.get('/manifest.webmanifest')).json();expect(manifest.display).toBe('standalone');expect(manifest.icons).toHaveLength(2);
   await page.locator('#login-username').fill(f.learner.username);await page.locator('#login-password').fill(f.learner.password);await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page.locator('.ssi-shell')).toBeVisible();
   const full=await context.request.get('/api/workspace');expect(full.status()).toBe(200);

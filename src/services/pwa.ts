@@ -5,7 +5,7 @@ export async function setupPwa(){
  const config=await fetch('/pwa-config.json',{cache:'no-store'}).then(r=>r.headers.get('content-type')?.includes('json')?r.json():{enabled:false}).catch(()=>null);
  if(config?.enabled===false){await disablePwa();return;}
  registration=await navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'});
- const announce=()=>{if(registration?.waiting)window.dispatchEvent(new Event('ssi:pwa-update'));};
+ const announce=()=>window.dispatchEvent(new Event('ssi:pwa-update'));
  announce();registration.addEventListener('updatefound',()=>{const worker=registration?.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed')announce();});});
  navigator.serviceWorker.addEventListener('message',event=>{
   if(event.data?.type==='REQUEST_CLIENT_VERSION')event.source?.postMessage({type:'CLIENT_VERSION',version:document.querySelector<HTMLMetaElement>('meta[name="ssi-build"]')?.content});
@@ -14,8 +14,11 @@ export async function setupPwa(){
  });
  let controlled=!!navigator.serviceWorker.controller;
  const reportVersion=()=>navigator.serviceWorker.controller?.postMessage({type:'CLIENT_VERSION',version:document.querySelector<HTMLMetaElement>('meta[name="ssi-build"]')?.content});
- reportVersion();navigator.serviceWorker.addEventListener('controllerchange',()=>{reportVersion();if(controlled&&canReload())location.reload();controlled=true;});
+ reportVersion();navigator.serviceWorker.addEventListener('controllerchange',()=>{announce();reportVersion();if(controlled&&canReload())location.reload();controlled=true;});
  window.addEventListener('focus',()=>{if(navigator.onLine)void registration?.update().catch(()=>{});});
+}
+export function hasPwaUpdate(){
+ return !!registration?.waiting && !!registration.active && !!navigator.serviceWorker.controller;
 }
 export function requestPwaUpdate(){if(!canReload())return false;registration?.waiting?.postMessage({type:'ACTIVATE_SAFELY'});return !!registration?.waiting;}
 export async function disablePwa(){

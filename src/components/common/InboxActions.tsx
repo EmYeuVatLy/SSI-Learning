@@ -16,7 +16,7 @@ export function InboxFilter({ value, onChange }: { value: InboxState; onChange: 
           aria-pressed={value === s}
           onClick={() => onChange(s)}
           className={
-            'px-3 py-2 rounded-lg text-xs border ' +
+            'min-h-11 px-3 py-2 rounded-lg text-xs border ' +
             (value === s ? 'bg-[#24334B] text-white' : 'bg-white text-[#24334B]')
           }
         >
@@ -65,7 +65,7 @@ export function InboxActions({
           <button
             type="button"
             disabled={busy}
-            className="border rounded-lg px-2 py-2 inline-flex items-center gap-1"
+            className="min-h-11 border rounded-lg px-2 py-2 inline-flex items-center gap-1"
             onClick={() => void change('active')}
           >
             <RotateCcw size={14} />
@@ -76,7 +76,7 @@ export function InboxActions({
           <button
             type="button"
             disabled={busy}
-            className="border rounded-lg px-2 py-2 inline-flex items-center gap-1"
+            className="min-h-11 border rounded-lg px-2 py-2 inline-flex items-center gap-1"
             onClick={() => void change('archive')}
           >
             <Archive size={14} />
@@ -87,7 +87,7 @@ export function InboxActions({
           <button
             type="button"
             disabled={busy}
-            className="border rounded-lg px-2 py-2 inline-flex items-center gap-1 text-[#B91335]"
+            className="min-h-11 border rounded-lg px-2 py-2 inline-flex items-center gap-1 text-[#B91335]"
             onClick={() => setConfirm(true)}
           >
             <Trash2 size={14} />

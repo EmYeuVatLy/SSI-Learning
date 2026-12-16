@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Download, X } from 'lucide-react';
-import { requestPwaUpdate } from '../../services/pwa';
+import { requestPwaUpdate, hasPwaUpdate } from '../../services/pwa';
 import { canReload } from '../../services/activity';
 import { androidRelease, apkUrl, newerAndroid } from '../../../shared/mobile-release';
 import { apiClient } from '../../services/apiClient';
@@ -34,7 +34,7 @@ export function PwaControls({ children }: { children: ReactNode }) {
       e.preventDefault();
       setPrompt(e as InstallEvent);
     };
-    const updated = () => setUpdate(true);
+    const updated = () => setUpdate(hasPwaUpdate());
     const blocked = () => setMessage('Còn tab đang thi, tải tệp hoặc chỉnh sửa. Hãy hoàn tất trước khi cập nhật.');
     const online = () => setOffline(false),
       off = () => setOffline(true),

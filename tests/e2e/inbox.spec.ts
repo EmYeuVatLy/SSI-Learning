@@ -1,3 +1,4 @@
+import {getVnNow,computeRoadmapWeekInfo} from '../../shared/time';
 import {test,expect,type Page} from '@playwright/test';
 import {createFixture,api,type QaUser} from '../helpers/qa.ts';
 async function login(page:Page,u:QaUser){
@@ -7,7 +8,7 @@ async function login(page:Page,u:QaUser){
 test('reviewer archives, trashes and restores a journal while dashboard data remains available',async({page})=>{
  const f=await createFixture();
  try{
- const r=await api(f.learner,'/practice/journals','POST',{courseId:f.courseId,periodCode:'2026-W51',periodLabel:'QA nhật ký lưu trữ'});expect(r.status).toBe(201);
+ const r=await api(f.learner,'/practice/journals','POST',{courseId:f.courseId,periodCode:computeRoadmapWeekInfo(getVnNow().date,getVnNow().date).calendarWeekCode,periodLabel:'QA nhật ký lưu trữ'});expect(r.status).toBe(201);
  await login(page,f.admin);await page.getByRole('navigation').getByRole('button',{name:'Nhật ký/KPI chờ duyệt',exact:true}).click();
  const card=page.locator('div.rounded-2xl').filter({has:page.getByRole('heading',{name:'Nhật ký KPI · QA nhật ký lưu trữ',exact:true})}).last();
  await expect(card).toBeVisible();
