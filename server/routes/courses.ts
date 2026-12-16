@@ -634,3 +634,14 @@ courseRoutes.post('/grade-items/:itemId/grade', requireRoles('admin', 'mentor'),
   if(result.error)return c.json({error:'GRADE_SAVE_FAILED',message:result.error.message},400);
   return c.json({grade:result.data});
 });
+
+courseRoutes.post('/training-shelf', requireRoles('admin'),async c=>{
+ const state=z.enum(['active','archive','trash']);
+ const parsed=z.object({kind:z.enum(['intake','course']),id:z.string().uuid(),from:state,to:state}).safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success)return c.json({error:'INVALID_ACTION',message:'Thao tác không hợp lệ.'},400);
+ const {kind,id,from,to}=parsed.data;
+ const db=createUserClient(c.get('env'),c.get('user').accessToken);
+ const {error}=await db.rpc('rpc_training_shelf',{p_kind:kind,p_id:id,p_from:from,p_to:to});
+ if(error)return c.json({error:'SHELF_CONFLICT',message:error.code==='P0001'?error.message:'Không thể chuyển mục đã chọn.'},409);
+ return c.json({ok:true});
+});

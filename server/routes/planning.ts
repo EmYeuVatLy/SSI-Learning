@@ -180,10 +180,15 @@ const calendar = z.object({
   kind: z.enum(["Lịch học", "Hoạt động", "Ghi chú"]),
   title: z.string().trim().min(2).max(160),
   content: z.string().max(10000).default(""),
-  startsAt: z.iso.datetime({ offset: true }),
+  startsAt: z.iso.datetime({ offset: true }).nullable(),
+  pinned:z.boolean().default(false),
+  completed:z.boolean().default(false),
+  category:z.enum(["Ghi chú","Lịch học","Bài tập","Lịch thi"]).default("Ghi chú"),
+  remindMinutes:z.number().int().refine(n=>[5,15,30,60].includes(n)).nullable().optional(),
   location: z.string().max(500).default(""),
-});
-planningRoutes.post("/calendar-entries", async (c) => {
+}).refine(p=>p.visibility==="personal"||!!p.startsAt);
+for(const method of ["POST","PATCH"] as const){
+planningRoutes.on(method,method==="POST"?"/calendar-entries":"/calendar-entries/:id", async (c) => {
   const parsed = calendar.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success)
     return c.json(
@@ -195,27 +200,25 @@ planningRoutes.post("/calendar-entries", async (c) => {
     );
   const p = parsed.data,
     db = createUserClient(c.get("env"), c.get("user").accessToken);
-  const result = await db
-    .from("calendar_entries")
-    .insert({
-      owner_id: c.get("user").id,
-      course_id: p.courseId,
-      visibility: p.visibility,
-      kind: p.kind,
-      title: p.title,
-      content: p.content,
-      starts_at: p.startsAt,
-      location: p.location,
-    })
-    .select()
-    .single();
+  const own=p.visibility==="personal";
+  const row={
+      owner_id:c.get("user").id, course_id:p.courseId,visibility:p.visibility,kind:p.kind,
+      title:p.title,content:p.content,scheduled:!!p.startsAt,starts_at:p.startsAt??new Date().toISOString(),
+      location:p.startsAt?p.location:"",pinned:own&&p.pinned,completed:own&&p.completed,
+      category:p.category,remind_minutes:own&&p.startsAt?p.remindMinutes??null:null
+  };
+  if(method==="PATCH"&&!own)return c.json({error:'PRIVATE_ONLY'},403);
+  const table=db.from("calendar_entries");
+  const op=method==="POST"?table.insert(row):table.update(row).eq("id",c.req.param("id")!).eq("owner_id",row.owner_id).eq("visibility","personal");
+  const result=await op.select().single();
   if (result.error)
     return c.json(
       { error: "CALENDAR_FAILED", message: result.error.message },
       400,
     );
-  return c.json({ entry: result.data }, 201);
+  return c.json({ entry: result.data }, method==="POST"?201:200);
 });
+}
 planningRoutes.delete("/calendar-entries/:id", async (c) => {
   const db = createUserClient(c.get("env"), c.get("user").accessToken);
   const result = await db

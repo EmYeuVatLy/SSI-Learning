@@ -74,17 +74,17 @@ reportRoutes.post('/discussions/:threadId/reply', async (c) => {
   const actor = c.get('user');
   const threadId = c.req.param('threadId')!;
   const body = await c.req.json().catch(() => null);
-  const parsed = z.object({ body: z.string().trim().min(1).max(4000) }).safeParse(body);
+  const parsed = z.object({ body: z.string().trim().min(1).max(4000),parentId:z.string().uuid().optional(),title:z.string().trim().min(1).max(160).optional(),attachmentId:z.string().uuid().optional() }).safeParse(body);
   if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Cần nhập nội dung phản hồi.' }, 400);
 
   const db = createUserClient(env, actor.accessToken);
   const { data, error } = await db
     .from('discussion_posts')
-    .insert({ thread_id: threadId, author_id: actor.id, body: parsed.data.body })
+    .insert({ thread_id: threadId, author_id: actor.id, body: parsed.data.body, parent_id:parsed.data.parentId,reply_title:parsed.data.title,attachment_id:parsed.data.attachmentId })
     .select()
     .single();
 
-  if (error) return c.json({ error: 'REPLY_FAILED', message: error.message }, 400);
+  if (error) return c.json({ error: 'REPLY_FAILED', message: 'Kiểm tra lại bài gốc, quyền phản hồi và tệp đính kèm.' }, 400);
   return c.json({ post: data }, 201);
 });
 
@@ -123,4 +123,14 @@ reportRoutes.post('/run-reminders', requireRoles('admin', 'mentor'), async (c) =
   const {data, error} = await db.rpc('rpc_send_due_reminders');
   if (error) return c.json({error: 'REMINDERS_FAILED', message: error.message},400);
   return c.json({ ok: true, remindersCreated: data ?? 0 });
+});
+
+reportRoutes.post('/discussions/:threadId/star',async c=>{
+ const value=z.object({starred:z.boolean()}).safeParse(await c.req.json().catch(()=>null));
+ if(!value.success)return c.json({error:'INVALID_STAR'},400);
+ const db=createUserClient(c.get('env'),c.get('user').accessToken);
+ const row={user_id:c.get('user').id,thread_id:c.req.param('threadId')!};
+ const result=value.data.starred?await db.from('discussion_stars').upsert(row,{ignoreDuplicates:true}):await db.from('discussion_stars').delete().match(row);
+ if(result.error)return c.json({error:'STAR_FAILED',message:'Không thể đổi đánh dấu chủ đề.'},400);
+ return c.json({ok:true});
 });

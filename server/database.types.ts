@@ -280,14 +280,14 @@ isOneToOne: false
                   ]
                 },"calendar_entries": {
                   Row: {
-                    "content": string,"course_id": string | null,"created_at": string,"id": string,"kind": string,"location": string,"owner_id": string,"starts_at": string,"title": string,"visibility": string
+                    "category": string,"completed": boolean,"content": string,"course_id": string | null,"created_at": string,"id": string,"kind": string,"location": string,"owner_id": string,"pinned": boolean,"remind_minutes": number | null,"scheduled": boolean,"starts_at": string,"title": string,"visibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "content"?: string,"course_id"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"location"?: string,"owner_id": string,"starts_at": string,"title": string,"visibility": string
+                    "category"?: string,"completed"?: boolean,"content"?: string,"course_id"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"location"?: string,"owner_id": string,"pinned"?: boolean,"remind_minutes"?: number | null,"scheduled"?: boolean,"starts_at": string,"title": string,"visibility": string
                   }
                   Update: {
-                    "content"?: string,"course_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"location"?: string,"owner_id"?: string,"starts_at"?: string,"title"?: string,"visibility"?: string
+                    "category"?: string,"completed"?: boolean,"content"?: string,"course_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"location"?: string,"owner_id"?: string,"pinned"?: boolean,"remind_minutes"?: number | null,"scheduled"?: boolean,"starts_at"?: string,"title"?: string,"visibility"?: string
                   }
                   Relationships: [
                     {
@@ -486,14 +486,14 @@ isOneToOne: false
                   ]
                 },"discussion_posts": {
                   Row: {
-                    "attachment_id": string | null,"author_id": string,"body": string,"created_at": string,"id": string,"thread_id": string
+                    "attachment_id": string | null,"author_id": string,"body": string,"created_at": string,"id": string,"parent_id": string | null,"reply_title": string | null,"thread_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attachment_id"?: string | null,"author_id": string,"body": string,"created_at"?: string,"id"?: string,"thread_id": string
+                    "attachment_id"?: string | null,"author_id": string,"body": string,"created_at"?: string,"id"?: string,"parent_id"?: string | null,"reply_title"?: string | null,"thread_id": string
                   }
                   Update: {
-                    "attachment_id"?: string | null,"author_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"thread_id"?: string
+                    "attachment_id"?: string | null,"author_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"parent_id"?: string | null,"reply_title"?: string | null,"thread_id"?: string
                   }
                   Relationships: [
                     {
@@ -513,6 +513,38 @@ isOneToOne: false
       columns: ["thread_id"]
 isOneToOne: false
       referencedRelation: "discussion_threads"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "discussion_reply_parent"
+      columns: ["thread_id","parent_id"]
+isOneToOne: false
+      referencedRelation: "discussion_posts"
+      referencedColumns: ["thread_id","id"]
+    }
+                  ]
+                },"discussion_stars": {
+                  Row: {
+                    "thread_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "thread_id": string,"user_id": string
+                  }
+                  Update: {
+                    "thread_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "discussion_stars_thread_id_fkey"
+      columns: ["thread_id"]
+isOneToOne: false
+      referencedRelation: "discussion_threads"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "discussion_stars_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -1564,6 +1596,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"training_shelf": {
+                  Row: {
+                    "changed_at": string,"course_id": string | null,"intake_id": string | null,"state": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_at"?: string,"course_id"?: string | null,"intake_id"?: string | null,"state": string
+                  }
+                  Update: {
+                    "changed_at"?: string,"course_id"?: string | null,"intake_id"?: string | null,"state"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "training_shelf_course_id_fkey"
+      columns: ["course_id"]
+isOneToOne: true
+      referencedRelation: "courses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "training_shelf_intake_id_fkey"
+      columns: ["intake_id"]
+isOneToOne: true
+      referencedRelation: "intakes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"weekly_journal_revisions": {
                   Row: {
                     "actor_id": string,"created_at": string,"id": string,"journal_id": string,"reason": string,"revision_number": number,"snapshot": NonNullable<Json>,"status": string
@@ -1784,6 +1842,9 @@ isOneToOne: false
                            },
 "app_valid_work_period":
 { Args: { "p_date": string | null,"p_intake": string | null,"p_user": string | null }; Returns: boolean
+                           },
+"forum_author":
+{ Args: { "p_post": string | null }; Returns: string
                            },
 "internal_clock_in":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -2602,6 +2663,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rpc_training_shelf":
+{ Args: { "p_from": string | null,"p_id": string | null,"p_kind": string | null,"p_to": string | null }; Returns: undefined
+                           },
 "rpc_transfer_membership":
 { Args: { "p_expected": number | null,"p_id": string | null,"p_input": Json,"p_intake": string | null }; Returns: {
               "created_at": string,
@@ -2743,6 +2807,12 @@ isOneToOne: false
                            },
 "rpc_workspace_revision":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"training_shelf_items":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"training_visible":
+{ Args: { "p_course": string | null,"p_intake": string | null }; Returns: boolean
                            }
           }
           Enums: {
