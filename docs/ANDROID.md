@@ -1,5 +1,9 @@
 # Android thử nghiệm SSI Training
 
+### 0.3.8 · 16/12/2026
+
+VersionCode 10 sửa báo lỗi tải tệp, xử lý MIME bị thiếu trên Android, khóa thao tác khi lưu/nộp và bổ sung kiểm tra trạng thái sau lỗi mạng. Nhập đề Word/Excel dùng multipart nhị phân có giới hạn qua native bridge. Phản hồi tải lại workspace được áp dụng theo thứ tự, giữ kiểm tra tài khoản hiện hành. Xem ANDROID_WORKFLOW_QA.md cho quy trình kiểm thử và rollback.
+
 ### 0.3.7 · 16/12/2026
 
 Bản thử nghiệm versionCode 9 hỗ trợ học nhiều module, nhiều đợt song song và lưu trữ, thùng rác cho danh sách duyệt cùng thông báo theo từng tài khoản. Giữ dữ liệu gốc cho dashboard. Cần migration 0066 và 0067. Hồ sơ thực tập chính tiếp tục điều khiển chấm công. Chi tiết tại MULTI_COURSE_INBOX.md.
