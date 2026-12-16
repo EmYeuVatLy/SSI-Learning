@@ -40,7 +40,7 @@ test('mobile downloads and installation can be opened and dismissed without a fo
     await page.getByRole('button', { name: 'Đóng gợi ý cài đặt' }).click();
     await expect(page.getByText('Cài SSI Training trên thiết bị')).toHaveCount(0);
     await page.evaluate(() => window.dispatchEvent(new Event('ssi:pwa-update')));
-    await page.getByRole('button', { name: 'Để sau' }).click();
+    await expect(page.getByRole('status', { name: 'Cập nhật ứng dụng' })).toHaveCount(0);
     await expect(page.getByText(/Có phiên bản mới/)).toHaveCount(0);
     await expect(page.locator('.ssi-shell')).toBeVisible();
   } finally {

@@ -42,3 +42,22 @@ test('a deployed rollback with no PWA config retires the worker and clears only 
  const keys=await page.evaluate(()=>caches.keys());expect(keys.some(k=>k.startsWith('ssi-training-static-'))).toBe(false);expect(keys).toContain('unrelated-app-cache');
  }finally{await context.close();}
 });
+
+
+test('a real waiting PWA update can be deferred without activation or losing the session',async({browser})=>{
+ const f=await createFixture(),server=await pwaServer(),context=await browser.newContext(),page=await context.newPage();
+ try{
+ await page.goto(server.origin+'/login');await page.evaluate(()=>navigator.serviceWorker.ready);
+ await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+ await page.locator('#login-username').fill(f.learner.username);await page.locator('#login-password').fill(f.learner.password);
+ await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page.locator('.ssi-shell')).toBeVisible();
+ const initial=await page.locator('meta[name="ssi-build"]').getAttribute('content');
+ server.update();await page.evaluate(async()=>{await(await navigator.serviceWorker.getRegistration())!.update()});
+ await expect(page.getByRole('button',{name:'Có phiên bản mới — cập nhật khi sẵn sàng',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Để sau',exact:true}).click();
+ await expect(page.getByRole('status',{name:'Cập nhật ứng dụng'})).toHaveCount(0);
+ await expect(page.locator('meta[name="ssi-build"]')).toHaveAttribute('content',initial!);
+ await expect(page.locator('.ssi-shell')).toBeVisible();
+ expect(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(true);
+ }finally{await context.close();await server.close();await f.cleanup()}
+});
