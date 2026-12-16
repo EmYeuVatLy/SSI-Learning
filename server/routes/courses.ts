@@ -495,6 +495,10 @@ courseRoutes.post('/courses/:courseId/materials', requireRoles('admin', 'mentor'
   if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Thông tin học liệu không hợp lệ.' }, 400);
 
   const db = createUserClient(env, actor.accessToken);
+  // Older materials only have sort_order and updated_at. Preserve explicit order on edits.
+  const tail = await db.from('learning_materials').select('sort_order').eq('course_id',courseId)
+    .order('sort_order',{ascending:false}).limit(1);
+  if (tail.error) return c.json({error:'MATERIAL_ORDER_FAILED',message:'Không đọc được thứ tự học liệu.'},400);
   const { data, error } = await db
     .from('learning_materials')
     .insert({
@@ -502,6 +506,7 @@ courseRoutes.post('/courses/:courseId/materials', requireRoles('admin', 'mentor'
       title: parsed.data.title,
       material_type: parsed.data.materialType,
       group_key: 'hoc_lieu',
+      sort_order: (tail.data[0]?.sort_order ?? 0) + 1,
       content_markdown: parsed.data.summary,
       duration_label: parsed.data.durationLabel,
       external_url: parsed.data.externalUrl ?? null,

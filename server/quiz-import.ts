@@ -19,6 +19,12 @@ const columnIndex = (reference: string) => {
   return result - 1;
 };
 
+function parsePoints(value: string, label: string) {
+  const decimal = value.trim().replace(',', '.');
+  if (!/^\d+(?:\.\d{1,2})?$/.test(decimal)) throw new Error(label + ': điểm phải là số với tối đa hai chữ số thập phân.');
+  return Number(decimal);
+}
+
 function buildQuestion(prompt: string, options: string[], answer: string, points: number, label: string): ImportedQuestion {
   if (prompt.length < 2) throw new Error(`${label}: thiếu nội dung câu hỏi.`);
   if (options.length < 2 || options.length > 8 || options.some(x => !x.trim())) throw new Error(`${label}: cần 2–8 lựa chọn không rỗng.`);
@@ -32,15 +38,21 @@ function buildQuestion(prompt: string, options: string[], answer: string, points
 export function parseWordQuestions(text: string): ImportedQuestion[] {
   const lines = text.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
   const questions: ImportedQuestion[] = [];
-  let current: { prompt: string; options: string[]; answer: string; label: string } | null = null;
+  let current: { prompt: string; options: string[]; answer: string; points?: number; label: string } | null = null;
   const finish = () => {
     if (!current) return;
-    questions.push(buildQuestion(current.prompt, current.options, current.answer, 1, current.label));
+    questions.push(buildQuestion(current.prompt, current.options, current.answer, current.points ?? 1, current.label));
   };
   for (const line of lines) {
     const question = /^(?:câu|question)\s*(\d+)\s*[.:)\-]\s*(.+)$/i.exec(line) || /^(\d+)\s*[.)]\s+(.+)$/.exec(line);
     if (question) { finish(); current = { prompt: question[2].trim(), options: [], answer: '', label: `Câu ${question[1]}` }; continue; }
     if (!current) continue;
+    const weight = /^(?:điểm(?:\s+trọng\s+số)?|points?|score)\s*[:：]\s*(.*)$/i.exec(line);
+    if (weight) {
+      if (current.points !== undefined) throw new Error(current.label + ': lặp dòng điểm.');
+      current.points = parsePoints(weight[1], current.label);
+      continue;
+    }
     const answer = /^(?:đáp\s*án(?:\s*đúng)?|đ\/a|answer|correct)\s*[:：-]\s*(.+)$/i.exec(line);
     if (answer) { current.answer = answer[1]; continue; }
     const option = /^([A-H])\s*[.)]\s+(.+)$/i.exec(line);
@@ -95,7 +107,7 @@ export async function parseXlsxQuestions(buffer: Buffer): Promise<ImportedQuesti
   if (pos('prompt') < 0 || pos('correct') < 0 || pos('A') < 0 || pos('B') < 0) throw new Error('Cần các cột: Câu hỏi, A, B, Đáp án; có thể thêm C–H và Điểm.');
   const questions = rows.slice(1).map((row,i) => {
     const options = 'ABCDEFGH'.split('').map(letter => pos(letter) < 0 ? '' : clean(row[pos(letter)])).filter(Boolean);
-    return buildQuestion(clean(row[pos('prompt')]),options,clean(row[pos('correct')]),pos('points') < 0 || !row[pos('points')] ? 1 : Number(row[pos('points')]),`Dòng ${i+2}`);
+    return buildQuestion(clean(row[pos('prompt')]),options,clean(row[pos('correct')]),pos('points') < 0 || !row[pos('points')] ? 1 : parsePoints(row[pos('points')], 'Dòng ' + (i + 2)),`Dòng ${i+2}`);
   });
   if (questions.length > 200) throw new Error('Mỗi lần chỉ nhập tối đa 200 câu hỏi.');
   return questions;

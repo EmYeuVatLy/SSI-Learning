@@ -72,6 +72,9 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
   const rawProgramVersions = (raw.programVersions as Array<DbRow<'program_versions'>>) || [];
   const rawCourses = (raw.courses as Array<DbRow<'courses'>>) || [];
   const rawSections = (raw.sections as Array<DbRow<'course_sections'>>) || [];
+  type CreatedItem = {created_at:string;id:string};
+  const oldestFirst = (a:CreatedItem,b:CreatedItem) =>
+    Date.parse(a.created_at)-Date.parse(b.created_at) || a.id.localeCompare(b.id);
   const rawMaterials = (raw.materials as Array<DbRow<'learning_materials'>>) || [];
   const rawMaterialProgress = (raw.materialProgress as Array<DbRow<'material_progress'>>) || [];
   const rawEnrollments = (raw.enrollments as Array<DbRow<'course_enrollments'>>) || [];
@@ -237,6 +240,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
 
     const materials = rawMaterials
       .filter((m) => String(m.course_id) === cid)
+      .sort((a,b)=>a.sort_order-b.sort_order || Date.parse(a.updated_at)-Date.parse(b.updated_at) || a.id.localeCompare(b.id))
       .map((m) => {
         const mid = String(m.id);
         const completedBy = rawMaterialProgress
@@ -259,6 +263,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
 
     const assignments = rawAssignments
       .filter((a) => String(a.course_id) === cid)
+      .sort(oldestFirst)
       .map((a) => {
         const aid = String(a.id);
         const subs = rawSubmissions
@@ -296,6 +301,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
 
     const quizzes = rawQuizzes
       .filter((q) => String(q.course_id) === cid)
+      .sort(oldestFirst)
       .map((q) => {
         const qid = String(q.id);
         const qs = rawQuestions

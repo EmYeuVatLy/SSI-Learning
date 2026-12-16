@@ -3,6 +3,7 @@ import {
   BookOpen,
   CalendarRange,
   CheckSquare,
+  CircleX,
   Download,
   Edit3,
   FileUp,
@@ -372,17 +373,19 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
   const handleSaveContent = async () => {
     if (!contentCourse) return;
     if (!itemTitle.trim() || itemTitle.trim().length < 2) {
-      setContentError('Vui lòng nhập tiêu đề ít nhất 2 ký tự.');
+      setContentError(contentKind==='quiz'&&!itemTitle.trim() ? 'Hãy nhập tiêu đề bài kiểm tra.' : 'Vui lòng nhập tiêu đề ít nhất 2 ký tự.');
+      document.getElementById('content-title')?.focus();
       return;
     }
     const stagedQuestions=[...quizQuestions];
     if (contentKind === 'quiz') {
+      if(!Number.isInteger(quizDuration)||quizDuration<1||quizDuration>240){setContentError('Nhập thời lượng từ 1 đến 240 phút.');return;}
       if(!Number.isInteger(quizMaxAttempts)||quizMaxAttempts<1||quizMaxAttempts>10){setContentError('Chọn từ 1 đến 10 lượt.');return;}
       if(quizAllowReview&&!itemHidden&&!reviewAttempts.some(n=>n>=1&&n<=quizMaxAttempts)){setContentError('Chọn lượt công bố đáp án.');return;}
       if (quizQuestionPrompt.trim()) {try{stagedQuestions.push(readManualQuestion());}catch(error){setContentError(error instanceof Error?error.message:'Câu hỏi không hợp lệ.');return;}}
       if(!stagedQuestions.length){setContentError('Cần thêm hoặc nhập ít nhất một câu hỏi.');return;}
       if(stagedQuestions.length>200){setContentError('Tối đa 200 câu hỏi mỗi bài kiểm tra.');return;}
-      if(stagedQuestions.some(q=>q.prompt.trim().length<2 || q.points<=0 || (q.questionType!=='essay' && (q.options.length<2 || q.options.some(x=>!x.trim()) || q.correctIndices.length<1 || q.correctIndices.some(i=>i<0||i>=q.options.length) || (q.questionType==='single_choice'&&q.correctIndices.length!==1))))){setContentError('Cần kiểm tra lại nội dung, lựa chọn, đáp án và điểm của từng câu.');return;}
+      if(stagedQuestions.some(q=>q.prompt.trim().length<2 || !Number.isFinite(q.points) || q.points<=0 || q.points>1000 || Number(q.points.toFixed(2))!==q.points || (q.questionType!=='essay' && (q.options.length<2 || q.options.some(x=>!x.trim()) || q.correctIndices.length<1 || q.correctIndices.some(i=>i<0||i>=q.options.length) || (q.questionType==='single_choice'&&q.correctIndices.length!==1))))){setContentError('Cần kiểm tra lại nội dung, lựa chọn, đáp án và điểm của từng câu.');return;}
     }
 
     const dueDate = new Date(`${itemDueAt}:00+07:00`);
@@ -1049,21 +1052,21 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
         <div className="space-y-4">
           {contentCourse&&<div className="rounded-xl bg-[#F5F6FA] border border-[#E4E8F0] p-4 space-y-2"><div className="text-xs font-semibold text-[#24334B]">Tổng quan nội dung khóa</div><div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"><span>Học liệu: <strong>{contentCourse.materials.length}</strong></span><span>Bài tập: <strong>{contentCourse.assignments.length}</strong></span><span>Kiểm tra: <strong>{contentCourse.quizzes.length}</strong></span><span>Lộ trình: <strong>{contentCourse.roadmap.length} giai đoạn</strong></span></div><p className="text-xs text-[#5B6B84]">Checklist: {contentCourse.completionCriteria.checklistMode==='assignment_count'?`${contentCourse.completionCriteria.requiredAssignmentCount} bài nộp được chấm`:'20 bước minh chứng'} · Việc mentor: {state.mentorWorkTasks.filter(t=>t.courseId===contentCourse.id).length}</p></div>}
           {contentError && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium">
-              {contentError}
+            <div role="alert" className="sticky top-0 z-10 flex items-center gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800 shadow-sm">
+              <CircleX className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span className="flex-1">{contentError}</span>
+              <button type="button" className="p-1" aria-label="Đóng thông báo lỗi" onClick={()=>setContentError(null)}>×</button>
             </div>
           )}
-
-
           <div>
             <label htmlFor="content-title" className="block text-xs font-semibold text-[#24334B] mb-1">
-              Tiêu đề *
+              Tiêu đề <span className="text-[#D7193F]" aria-hidden="true">*</span>
             </label>
             <input
-              id="content-title"
+              id="content-title" required
               type="text"
               value={itemTitle}
-              onChange={(e) => setItemTitle(e.target.value)}
+              onChange={(e) => {setItemTitle(e.target.value);setContentError(null)}}
               placeholder="VD: Bài tập Tuần 2 · Rà soát quy trình mở tài khoản"
               className="w-full px-3.5 py-2 rounded-xl border border-[#E4E8F0] text-sm"
             />
@@ -1150,7 +1153,6 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                     onChange={(e) => setItemDueAt(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-xs font-mono-num"
                   />
-                  {contentKind==='quiz'&&<p className="text-xs text-[#5B6B84] mt-1">Đây là hạn đóng kỳ kiểm tra. Đồng hồ thời lượng chỉ chạy sau khi học viên bấm Bắt đầu làm bài.</p>}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#24334B] mb-1">
@@ -1201,7 +1203,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                     onChange={(e) => setItemHidden(e.target.checked)}
                     className="accent-[#D7193F]"
                   />
-                  Ẩn điểm thành phần này (không lộ qua tổng tạm tính)
+                  Ẩn điểm bài này
                 </label>
               </div>
             </div>
@@ -1217,8 +1219,9 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                     type="number"
                     min={1}
                     max={240}
-                    value={quizDuration}
-                    onChange={(e) => setQuizDuration(Number(e.target.value))}
+                    aria-label="Thời lượng (phút)"
+                    value={Number.isFinite(quizDuration)?quizDuration:''}
+                    onChange={(e) => setQuizDuration(e.target.valueAsNumber)}
                     className="w-full px-3 py-1.5 rounded-lg border border-[#E4E8F0] bg-white text-xs font-mono-num"
                   />
                 </div>
@@ -1228,8 +1231,9 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                     type="number"
                     min={1}
                     max={10}
-                    value={quizMaxAttempts}
-                    onChange={(e) => {setQuizMaxAttempts(Number(e.target.value));setReviewAttempts([Number(e.target.value)])}}
+                    aria-label="Số lượt tối đa"
+                    value={Number.isFinite(quizMaxAttempts)?quizMaxAttempts:''}
+                    onChange={(e) => {setQuizMaxAttempts(e.target.valueAsNumber);setReviewAttempts(e.target.value?[e.target.valueAsNumber]:[])}}
                     className="w-full px-3 py-1.5 rounded-lg border border-[#E4E8F0] bg-white text-xs font-mono-num"
                   />
                 </div>
@@ -1265,7 +1269,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
 
               <div className="rounded-xl border border-[#E4E8F0] bg-white p-3 space-y-2">
                 <div className="text-xs font-semibold text-[#24334B]">Nhập nhiều câu hỏi từ Word hoặc Excel</div>
-                <p className="text-[11px] text-[#5B6B84]">Word .docx: “Câu 1. ...”, các dòng “A. ...”, “B. ...”, “Đáp án: A”. Excel .xlsx: cột Câu hỏi, A, B, Đáp án; có thể thêm C–H và Điểm. Kiểm tra lại câu hỏi trước khi lưu.</p>
+                <p className="text-[11px] text-[#5B6B84]">Word (.docx) dùng các dòng “Câu 1. …”, “A. …”, “B. …”, “Đáp án: A”, “Điểm: 2,5”. Excel (.xlsx) gồm các cột Câu hỏi, A, B, Đáp án, có thể thêm C–H và Điểm. Nếu bỏ qua điểm, mỗi câu mặc định 1 điểm.</p>
                 <input type="file" accept=".docx,.xlsx" aria-label="Chọn tệp đề Word hoặc Excel" disabled={importingQuiz} onChange={e=>{
                   const file=e.target.files?.[0];e.target.value='';if(!file||!contentCourse)return;
                   setImportingQuiz(true);setContentError(null);
@@ -1277,13 +1281,17 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
               {quizQuestions.length>0 && <div className="max-h-80 overflow-y-auto space-y-2" aria-label="Câu hỏi đã thêm">
                 <div className="text-xs font-semibold">{quizQuestions.length} câu hỏi đã nhập</div>
                 {quizQuestions.map((q,index)=><div key={index} className="p-3 rounded-xl border border-[#E4E8F0] bg-white space-y-2">
-                  <div className="flex items-center justify-between"><strong className="text-xs">Câu {index+1}</strong><button type="button" onClick={()=>setQuizQuestions(prev=>prev.filter((_,i)=>i!==index))} className="text-xs text-[#D7193F]">Bỏ câu</button></div>
+                  <div className="flex flex-wrap gap-2 items-center"><strong className="text-xs mr-auto">Câu {index+1}</strong>
+                    <label className="text-xs">Điểm trọng số câu <input type="number" min={0} step={1} max={1000}
+                      value={Number.isFinite(q.points)?q.points:''}
+                      onChange={e=>{const points=e.target.valueAsNumber;setQuizQuestions(prev=>prev.map((item,i)=>i===index?{...item,points}:item))}}
+                      className="ml-1 w-20 px-2 py-1 rounded border" /></label>
+                    <button type="button" onClick={()=>setQuizQuestions(prev=>prev.filter((_,i)=>i!==index))} className="text-xs text-[#D7193F]">Bỏ câu</button></div>
                   <textarea value={q.prompt} onChange={e=>setQuizQuestions(prev=>prev.map((item,i)=>i===index?{...item,prompt:e.target.value}:item))} rows={2} aria-label={`Nội dung câu ${index+1}`} className="w-full px-3 py-2 rounded-lg border border-[#E4E8F0] text-xs" />
                   {q.questionType==='essay'?<p className="text-xs">Tự luận · Chấm tay</p>:<>
                   <select value={q.questionType} onChange={e=>setQuizQuestions(prev=>prev.map((item,i)=>i===index?{...item,questionType:e.target.value as QuizQuestionInput['questionType'],correctIndices:item.correctIndices.slice(0,e.target.value==='single_choice'?1:undefined)}:item))} className="px-2 py-1 rounded-lg border text-xs"><option value="single_choice">Một đáp án</option><option value="multi_choice">Nhiều đáp án</option></select>
                   <div className="grid grid-cols-2 gap-2">{q.options.map((option,optionIndex)=><label key={optionIndex} className="flex items-center gap-1.5 text-xs"><input type={q.questionType==='single_choice'?'radio':'checkbox'} name={`correct-${index}`} checked={q.correctIndices.includes(optionIndex)} onChange={()=>setQuizQuestions(prev=>prev.map((item,i)=>i===index?{...item,correctIndices:item.questionType==='single_choice'?[optionIndex]:item.correctIndices.includes(optionIndex)?item.correctIndices.filter(n=>n!==optionIndex):[...item.correctIndices,optionIndex]}:item))} /><span>{String.fromCharCode(65+optionIndex)}.</span><input value={option} onChange={e=>setQuizQuestions(prev=>prev.map((item,i)=>i===index?{...item,options:item.options.map((x,n)=>n===optionIndex?e.target.value:x)}:item))} className="min-w-0 flex-1 px-2 py-1 rounded border border-[#E4E8F0]" /></label>)}</div>
                   {q.options.length<26&&<button type="button" className="border rounded-lg px-2 py-1 text-xs" aria-label={'Thêm lựa chọn câu '+(index+1)} onClick={()=>setQuizQuestions(prev=>prev.map((x,i)=>i===index?{...x,options:[...x.options,'']}:x))}>+ Thêm lựa chọn</button>}</>}
-                  <label className="text-xs">Điểm trọng số câu <input type="number" min={0} step={1} max={1000} value={q.points} onChange={e=>setQuizQuestions(prev=>prev.map((item,i)=>i===index?{...item,points:Number(e.target.value)}:item))} className="ml-2 w-20 px-2 py-1 rounded border" /></label>
                 </div>)}
               </div>}
 

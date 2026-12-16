@@ -56,8 +56,13 @@ test('mixed quiz displays previous attempt independently and submits only essay 
   await login(learner,f.learner);await openQaCourse(learner,f);
   await learner.getByRole('tab',{name:'Kỳ kiểm tra',exact:true}).click();
   await learner.getByRole('button',{name:'Mở bài kiểm tra',exact:true}).click();
-  const exam=learner.locator('[data-full-page]');
-  expect((await exam.boundingBox())!.width).toBe(learner.viewportSize()!.width);
+  const exam=learner.getByRole('dialog',{name:'Đề hỗn hợp QA'});
+  await expect(exam).toBeVisible();
+  await expect(exam).not.toHaveAttribute('data-full-page','true');
+  const panel=exam.locator(':scope > div').first();
+  expect((await panel.boundingBox())!.width).toBeLessThan(learner.viewportSize()!.width);
+  await learner.setViewportSize({width:360,height:760});
+  expect(await panel.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   await exam.getByRole('button',{name:/Bắt đầu làm bài/}).click();
   await exam.getByRole('radio',{name:'Hai'}).check();
   await exam.getByLabel('Câu trả lời tự luận 2').fill('Nội dung lượt một');
@@ -95,13 +100,22 @@ test('choice D, integer spin and per-attempt publication settings persist',async
   await login(page,f.admin);await page.getByRole('button',{name:'Khóa học & đợt',exact:true}).click();
   await (await qaCourseCard(page,f)).getByRole('button',{name:'Tạo kỳ kiểm tra / tự luận'}).click();
   const form=page.getByRole('dialog');
+  await form.getByRole('button',{name:'Lưu vào khóa học'}).click();
+  await expect(form.getByRole('alert')).toHaveText(/Hãy nhập tiêu đề bài kiểm tra\./);
+  await expect(form.locator('#content-title')).toBeFocused();
   await form.locator('#content-title').fill('QA thêm đáp án');
+  for(const [name,value] of [['Thời lượng (phút)','15'],['Số lượt tối đa','2']]){
+    const field=form.getByLabel(name,{exact:true});
+    await field.clear();await expect(field).toHaveValue('');await field.fill(value);
+  }
+  await expect(form.getByLabel('Ẩn điểm bài này')).toBeVisible();
   await form.getByPlaceholder('Nhập thêm một câu hỏi...').fill('Chọn số 4');
   await form.getByRole('button',{name:'+ Thêm lựa chọn',exact:true}).click();
   for(const [i,c] of Array.from('ABCD').entries())await form.getByPlaceholder('Lựa chọn '+c,{exact:true}).fill(String(i+1));
   await form.getByLabel('Đáp án đúng của câu đang nhập').fill('D');
   await form.getByRole('button',{name:/Thêm câu đang nhập/}).click();
   const points=form.getByLabel('Điểm trọng số câu');
+  await points.clear();await expect(points).toHaveValue('');
   await points.fill('4');await points.press('ArrowUp');await expect(points).toHaveValue('5');await points.fill('4.5');
   await form.getByLabel(/Cho xem đáp án đúng/).check();
   const req=page.waitForResponse(r=>r.url().endsWith('/'+f.courseId+'/quizzes'));
@@ -124,6 +138,8 @@ test('format while typing, continue a list and create a safe discussion link',as
   await page.keyboard.press('Enter');await form.getByRole('button',{name:'Danh sách đánh số'}).click();
   await page.keyboard.type('A');await page.keyboard.press('Enter');await page.keyboard.type('B');
   await expect(editor.locator('ol li')).toHaveCount(2);
+  const rowHeights=await editor.locator('ol li').evaluateAll(items=>items.map(item=>item.getBoundingClientRect().height));
+  expect(rowHeights[0]).toBe(rowHeights[1]);
   await form.getByRole('button',{name:'Chèn liên kết'}).click();
   await form.getByLabel('Văn bản hiển thị').fill('Trang SSI');await form.getByLabel('Địa chỉ HTTPS').fill('javascript:alert(1)');
   await expect(form.getByRole('button',{name:'Tạo liên kết'})).toBeDisabled();

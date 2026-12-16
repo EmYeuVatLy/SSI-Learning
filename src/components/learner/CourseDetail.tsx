@@ -10,7 +10,6 @@ import {
   Download,
   ExternalLink,
   FileText,
-  History,
   Lock,
   MessageSquare,
   Paperclip,
@@ -74,7 +73,6 @@ const COURSE_TABS: Array<{ key: CourseTabKey; label: string }> = [
   { key: 'checklist', label: 'Checklist' },
   { key: 'mentoring', label: 'Kèm cặp' },
   { key: 'status', label: 'Hiện trạng' },
-  { key: 'history', label: 'Lịch sử' },
 ];
 
 const MOODLE_GROUPS: Array<{ key: MoodleGroupKey; title: string; subtitle: string }> = [
@@ -120,7 +118,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   onBack,
   onRunMutation,
 }) => {
-  const [activeTab, setActiveTab] = useState<CourseTabKey>(initialTab);
+  const [activeTab, setActiveTab] = useState<CourseTabKey>(initialTab==='history'?'overview':initialTab);
   const [activeAssignment, setActiveAssignment] = useState<CourseAssignment | null>(null);
   const [activeQuiz, setActiveQuiz] = useState<CourseQuiz | null>(null);
   const [activeAttemptId, setActiveAttemptId] = useState<string | null>(null);
@@ -207,7 +205,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const [replyBodies, setReplyBodies] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    setActiveTab(initialTab);
+    setActiveTab(initialTab==='history'?'overview':initialTab);
   }, [initialTab, course.id]);
 
   const progress = computeCourseProgress(course, actor.id);
@@ -1443,22 +1441,6 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
         </div>
       </Modal>
 
-      {/* TAB 8: Lịch sử */}
-      {activeTab === 'history' && (
-        <Panel className="p-6 space-y-4">
-          <div className="flex items-center gap-2">
-            <History className="w-5 h-5 text-[#24334B]" />
-            <h2 className="text-lg font-semibold text-[#24334B]">
-              Lịch sử cập nhật nhật ký, checklist &amp; kèm cặp
-            </h2>
-          </div>
-          <div className="divide-y divide-[#EEF1F6]">
-            {(state.historyEvents || []).filter(e=>e.courseId===course.id && (actor.role!=='learner' || e.learnerId===actor.id)).length===0 ? <p className="text-sm text-[#5B6B84] py-4">Chưa phát sinh lịch sử thay đổi trong khóa này.</p> :
-              (state.historyEvents || []).filter(e=>e.courseId===course.id && (actor.role!=='learner' || e.learnerId===actor.id)).sort((a,b)=>b.at.localeCompare(a.at)).map(row=><div key={row.id} className="py-3 flex items-start justify-between gap-4 text-sm"><div><div className="font-semibold text-[#24334B]">{row.title}</div><div className="text-xs text-[#5B6B84] mt-0.5">{row.detail}</div></div><div className="text-[11px] text-[#56657A] shrink-0">{formatVnDateTime(row.at)}</div></div>)}
-          </div>
-        </Panel>
-      )}
-
       {/* ASSIGNMENT MODAL */}
       <Modal
         open={Boolean(refreshedAsg)}
@@ -1667,7 +1649,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
 
       {/* QUIZ MODAL (Server timer, auto-save answers, MCQ + Multi + Essay) */}
       <Modal
-        fullPage open={Boolean(refreshedQuiz)}
+        open={Boolean(refreshedQuiz)}
         onClose={closeQuiz}
         title={refreshedQuiz?.title || 'Kiểm tra'}
         subtitle={
