@@ -1,3 +1,4 @@
+import { SsiLogoMark } from '../common/BrandArtwork';
 import {MobileDownload} from '../common/PwaControls';
 import React, { useMemo, useState } from 'react';
 import { AlertCircle, ArrowRight, KeyRound, ShieldCheck } from 'lucide-react';
@@ -63,8 +64,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ health, onLoggedIn }) => {
 
   return (
     <main className="min-h-screen bg-[#c8102e] flex items-center justify-center p-4 sm:p-7 text-[#24334B]">
-      <div className="w-full max-w-6xl grid lg:grid-cols-[1.05fr_0.95fr] overflow-hidden rounded-[28px] bg-white shadow-[0_24px_80px_rgba(70,0,17,0.32)]">
-        <div className="relative min-h-48 lg:min-h-[680px] bg-[#df1427] overflow-hidden" aria-label="SSI Training">
+      <div className="w-full max-w-lg lg:max-w-6xl grid lg:grid-cols-[1.05fr_0.95fr] overflow-hidden rounded-[28px] bg-white shadow-[0_24px_80px_rgba(70,0,17,0.32)]">
+        <div className="relative hidden lg:block lg:min-h-[680px] bg-[#df1427] overflow-hidden" aria-label="SSI Training">
           <img src="/ssi-login-hero.png" alt="Logo SSI" className="absolute inset-0 w-full h-full object-cover object-center" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#8f0d29]/80 via-transparent to-transparent" />
           <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-9 text-white">
@@ -76,7 +77,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ health, onLoggedIn }) => {
 
         <Panel className="p-6 sm:p-10 lg:p-12 space-y-5 border-0 rounded-none shadow-none flex flex-col justify-center">
           <div>
-            <div className="text-sm font-extrabold tracking-[0.16em] text-[#D7193F] mb-5">SSI TRAINING</div>
+            <div className="flex items-center gap-3 text-sm font-extrabold tracking-[0.16em] text-[#D7193F] mb-5">
+              <SsiLogoMark className="w-11 h-11 shrink-0 lg:hidden" />
+              SSI TRAINING
+            </div>
             <h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-[#24334B]">Chào mừng trở lại</h1>
             <p className="text-sm text-[#5B6B84] mt-2">
               Đăng nhập bằng tài khoản được Quản trị đào tạo cấp.

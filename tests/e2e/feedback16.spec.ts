@@ -13,8 +13,18 @@ async function login(page: Page, actor: QaUser) {
 test('mobile downloads and installation can be opened and dismissed without a forced update', async ({ page }) => {
   const f = await createFixture();
   try {
-    await page.setViewportSize({ width: 360, height: 790 });
     await page.goto('/login');
+    await expect(page.getByAltText('Logo SSI')).toBeVisible();
+    for (const width of [768, 414, 390, 360]) {
+      await page.setViewportSize({ width, height: 790 });
+      await expect(page.getByAltText('Logo SSI')).toBeHidden();
+      const logo = page.getByRole('img', { name: 'SSI', exact: true });
+      await expect(logo).toBeVisible();
+      const mark = (await logo.boundingBox())!;
+      const title = (await page.getByRole('heading', { name: 'Chào mừng trở lại' }).boundingBox())!;
+      expect(mark.y + mark.height).toBeLessThan(title.y);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+    }
     await page.getByRole('button', { name: 'Tải ứng dụng trên điện thoại' }).click();
     await expect(page.getByRole('link', { name: /Android · Tải APK/ })).toHaveAttribute(
       'href',

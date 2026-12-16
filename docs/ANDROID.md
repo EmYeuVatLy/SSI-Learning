@@ -1,5 +1,9 @@
 # Android thử nghiệm SSI Training
 
+### 0.3.4 · 16/12/2026
+
+Bản vá versionCode 6 thay ảnh lớn ở màn hình đăng nhập dưới 1024 px bằng logo SSI gọn bên cạnh tên ứng dụng. Giao diện desktop giữ ảnh và tiêu đề cũ. Bản 0.3.3 có thể hiện gợi ý tải bản vá sau khi máy chủ được cập nhật.
+
 ### 0.3.3 · 16/12/2026
 
 Android thử nghiệm dùng versionCode 5. Mỗi lần phát hành cần tăng versionCode và versionName trong Gradle, đồng thời cập nhật shared/mobile-release.ts và chạy npm test. Giữ chứng thư ký hiện tại. Trước khi đưa web lên Production, kiểm tra tệp APK đã ký trên máy ảo, phát hành đúng tag android-vX.Y.Z với tên SSI-Training-X.Y.Z-android.apk và đối chiếu SHA-256 sau khi tải.
@@ -8,7 +12,7 @@ Android thử nghiệm dùng versionCode 5. Mỗi lần phát hành cần tăng 
 
 Mốc dashboard **0.3.0 / versionCode2**: xem [PERFORMANCE_RELEASE.md](PERFORMANCE_RELEASE.md) cho APK checksum và test thực tế. Các mốc 0.2.0 dưới đây được giữ làm lịch sử; artifact rollback lưu riêng, không ghi đè APK cũ đã giữ.
 
-Ứng dụng Capacitor 9.2 đóng gói asset React/Vite tại chỗ. App ID `vn.ssitraining.pilot`, phiên bản 0.3.3, min SDK 26, target SDK 37. Chưa phát hành store. APK debug dành cho phát triển nội bộ, WebView inspection chỉ bật khi BuildConfig.DEBUG; release tắt.
+Ứng dụng Capacitor 9.2 đóng gói asset React/Vite tại chỗ. App ID `vn.ssitraining.pilot`, phiên bản 0.3.4, min SDK 26, target SDK 37. Chưa phát hành store. APK debug dành cho phát triển nội bộ, WebView inspection chỉ bật khi BuildConfig.DEBUG; release tắt.
 
 ## Build và artifact
 
