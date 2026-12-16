@@ -134,3 +134,12 @@ reportRoutes.post('/discussions/:threadId/star',async c=>{
  if(result.error)return c.json({error:'STAR_FAILED',message:'Không thể đổi đánh dấu chủ đề.'},400);
  return c.json({ok:true});
 });
+
+reportRoutes.post('/inbox/state',async c=>{
+ const parsed=z.object({kind:z.enum(['notification','journal','checklist','mentoring_task','makeup']),id:z.string().uuid(),state:z.enum(['active','archive','trash'])}).safeParse(await c.req.json().catch(()=>null));
+ if(!parsed.success)return c.json({error:'INVALID_INBOX_STATE'},400);
+ const db=createUserClient(c.get('env'),c.get('user').accessToken);
+ const r=await db.rpc('rpc_set_inbox',{p_kind:parsed.data.kind,p_id:parsed.data.id,p_state:parsed.data.state});
+ if(r.error)return c.json({error:'INBOX_FAILED',message:r.error.message},400);
+ return c.json({ok:true});
+});

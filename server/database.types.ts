@@ -678,6 +678,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"inbox_states": {
+                  Row: {
+                    "changed_at": string,"item_id": string,"kind": string,"state": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_at"?: string,"item_id": string,"kind": string,"state": string,"user_id": string
+                  }
+                  Update: {
+                    "changed_at"?: string,"item_id"?: string,"kind"?: string,"state"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "inbox_states_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"intake_memberships": {
                   Row: {
                     "created_at": string,"end_date": string | null,"id": string,"intake_id": string,"internship_start_date": string,"is_current": boolean,"program_version_id": string,"revision": number,"roadmap_start_date": string,"status": string,"training_start_date": string,"updated_at": string,"user_id": string
@@ -2635,6 +2655,9 @@ isOneToOne: false
       } },
 "rpc_send_due_reminders":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"rpc_set_inbox":
+{ Args: { "p_id": string | null,"p_kind": string | null,"p_state": string | null }; Returns: undefined
                            },
 "rpc_set_intake_mentor":
 { Args: { "p_active": boolean | null,"p_intake": string | null,"p_mentor": string | null,"p_reason": string | null }; Returns: undefined
