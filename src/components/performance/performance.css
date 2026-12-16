@@ -14,3 +14,17 @@
 @media(max-width:480px){.performance-dashboard{gap:16px}.perf-heading h1{font-size:25px}.perf-filters{padding:12px;gap:10px}.perf-filters label{min-width:120px;max-width:none}.perf-stat{padding:13px}.perf-stat-label{font-size:11px}.perf-value{font-size:26px}.perf-panel{padding:14px}.perf-table{margin-left:-3px;margin-right:-3px}.perf-detail dl{grid-template-columns:1fr}.perf-tools .perf-button{font-size:11px;padding:8px}.perf-tabs button{padding:10px;font-size:12px}}
 @media(pointer:coarse){.perf-button,.perf-filters :is(input,select){min-height:44px}.perf-filters :is(input,select){font-size:16px}}
 @media print{body *{visibility:hidden!important}.performance-dashboard,.performance-dashboard *{visibility:visible!important}.performance-dashboard{position:absolute;left:0;top:0;width:100%;padding:12px;background:white;color:#24334b}.perf-tools,.perf-filters,.perf-tabs,.perf-pagination,.perf-method{display:none!important}.perf-table{overflow:visible}.perf-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.perf-panel,.perf-stat{break-inside:avoid;box-shadow:none!important}.perf-columns{grid-template-columns:1fr 1fr}.perf-footer{margin:12px 0}}
+
+.progress-rings {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:22px 0 8px;text-align:center}
+.progress-rings b,.progress-rings span {display:block;font-size:13px}
+.progress-rings span {color:#52627b;margin-top:6px}
+.progress-ring {display:grid;place-items:center;width:min(108px,100%);aspect-ratio:1;border-radius:50%;margin:0 auto 12px}
+.progress-ring strong {display:grid;place-items:center;background:white;border-radius:50%;width:80%;aspect-ratio:1;font-size:clamp(12px,1.2vw,18px);font-variant-numeric:tabular-nums}
+.score-bars {max-height:230px;overflow:auto;overscroll-behavior:contain;padding-right:8px;font-size:13px}
+.score-bars>div {margin:12px 0;overflow-wrap:anywhere}
+.score-bars strong {white-space:nowrap}
+.score-bars .perf-track {margin-top:7px;height:10px}
+.perf-detail .perf-stat-label {font-size:13px;font-weight:600}
+.perf-detail .perf-panel:has(.perf-kpi) {max-height:33rem;overflow:auto}
+@media(max-width:480px){.progress-rings b,.progress-rings span{font-size:12px}.perf-detail .perf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.perf-detail .perf-stat{padding:12px}.perf-detail .perf-stat-label svg{display:none}.perf-detail .perf-no-value{font-size:14px}}
+@media print {.score-bars,.perf-detail .perf-panel:has(.perf-kpi){max-height:none;overflow:visible}}

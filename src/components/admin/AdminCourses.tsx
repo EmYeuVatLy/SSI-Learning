@@ -1,3 +1,4 @@
+import {ShelfActions,TrainingShelf} from './TrainingShelf';
 import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
@@ -271,7 +272,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
       const payload={code:cleanCode,name:coName.trim(),programVersionId:coProgramId,startDate:coStart,endDate:coEnd,status:coStatus,mentorId:coMentorId || null};
       if(editingCohort)await apiClient.updateIntake(editingCohort.id,payload);
       else await apiClient.createIntake(payload);
-    }, `Đã tạo đợt "${coName.trim()}" (${cleanCode}).`);
+    }, `${editingCohort ? 'Đã cập nhật' : 'Đã tạo'} đợt "${coName.trim()}" (${cleanCode}).`);
     setSaving(false);
     if (ok) setCohortModalOpen(false);
   };
@@ -495,6 +496,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
         )}
       </div>
 
+      {actor.role==='admin'&&<TrainingShelf items={state.shelf} run={onRunMutation}/>}
       {/* Cohorts Strip */}
       <Panel className="p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -523,11 +525,11 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
               const courseCount = state.courses.filter((c) => c.cohortId === co.id).length;
               const active = selectedCohortFilter === co.id;
               return (
+                <div key={co.id} data-intake-id={co.id} className="min-w-0 space-y-1">
                 <button
-                  key={co.id}
                   type="button"
                   onClick={() => setSelectedCohortFilter(active ? 'all' : co.id)}
-                  className={`text-left p-3.5 rounded-xl border transition-colors ${
+                  className={`w-full text-left p-3.5 rounded-xl border transition-colors ${
                     active
                       ? 'border-[#D7193F] bg-[#FDF2F4]/50'
                       : 'border-[#E4E8F0] bg-[#FAFBFD] hover:border-[#C9D2E3]'
@@ -558,6 +560,11 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                     Mentor: {co.mentorName} · {prog?.versionCode || 'Khung chuẩn'}
                   </div>
                 </button>
+                {actor.role==='admin'&&<div className="flex gap-2 flex-wrap items-center">
+                  <button type="button" className="text-xs font-semibold p-2" onClick={()=>openEditCohort(co)}>Sửa đợt</button>
+                  <ShelfActions item={{kind:'intake',id:co.id,name:co.name,code:co.code,state:'active'}} run={onRunMutation} onDone={()=>setSelectedCohortFilter('all')}/>
+                </div>}
+                </div>
               );
             })}
           </div>
@@ -672,6 +679,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                         Sửa cấu hình
                       </button>
                     )}
+                    {actor.role==='admin'&&<ShelfActions item={{kind:'course',id:course.id,name:course.name,code:course.code,state:'active'}} run={onRunMutation}/>}
                     {(actor.role === 'admin' || actor.role === 'mentor') && (
                       <>
                         <button
@@ -955,7 +963,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                 <option value="Đang mở">Đang mở</option>
                 <option value="Nháp">Nháp</option>
                 <option value="Đã đóng">Đã đóng</option>
-                <option value="Lưu trữ">Lưu trữ</option>
+                {cStatus==='Lưu trữ'&&<option value="Lưu trữ">Lưu trữ (trạng thái cũ)</option>}
               </select>
             </div>
           </div>

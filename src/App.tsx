@@ -84,6 +84,7 @@ function sanitizeAdminNavForRole(nav: AdminNavKey, role: UserProfile['role']): A
 
 export default function App() {
   const endingSession=useRef(false);
+  const [loggingOut,setLoggingOut]=useState(false);
   const workspaceRefreshedAt=useRef(0);
   const workspaceSyncToken=useRef('');
   const workspaceRevision=useRef(0);
@@ -119,10 +120,10 @@ export default function App() {
     []
   );
 
-  const endSession=useCallback(async(manual=false)=>{
+  const endSession=useCallback(async()=>{
     if(endingSession.current)return;
     endingSession.current=true;setSessionNotice(true);
-    showToast('error',manual?'Tài khoản đã được đăng xuất.':'Phiên đăng nhập kết thúc, hãy đăng nhập lại!','left');
+    showToast('error','Phiên đăng nhập kết thúc, hãy đăng nhập lại!','left');
     await new Promise(resolve=>window.setTimeout(resolve,5000));
     setActor(null);setState(null);setActiveCourseId(null);setSessionNotice(false);window.history.replaceState(null,'','/login');
     endingSession.current=false;
@@ -373,13 +374,24 @@ export default function App() {
   }, [actor, handleSelectLearnerNav, handleSelectAdminNav]);
 
   const handleLogout = useCallback(async () => {
+    if(endingSession.current)return;
+    endingSession.current=true;
+    setLoggingOut(true);
+    setToast(null);
     try {
       await apiClient.logout();
-    } catch {
-      // Clear client state even if session already expired
+    } catch(error) {
+      if(!(error instanceof ApiError && error.status===401)){
+        setLoggingOut(false);endingSession.current=false;
+        showToast('error','Máy chủ chưa xác nhận đăng xuất. Hãy kiểm tra mạng và thử lại.','left');
+        return;
+      }
     }
-    await endSession(true);
-  }, [endSession]);
+    setActor(null);setState(null);setActiveCourseId(null);
+    window.history.replaceState(null,'','/login');
+    endingSession.current=false;setLoggingOut(false);
+    showToast('error','Tài khoản đã được đăng xuất.','left');
+  }, [showToast]);
 
   const handleMarkNotificationRead = useCallback(
     (id: string) => {
@@ -406,13 +418,30 @@ export default function App() {
     return [root, ADMIN_BREADCRUMB_MAP[adminNav]];
   }, [space, learnerNav, adminNav, activeCourse]);
 
-  if (bootLoading) {
+  const reminded=useRef(new Set<string>());
+  useEffect(()=>{
+    if(!state||!actor)return;
+    const check=()=>{
+      if(document.hidden||!nativeIsForeground()||endingSession.current||document.querySelector('[role="dialog"]'))return;
+      const due=state.calendarEntries.filter(e=>{
+        const remaining=Date.parse(e.startsAt)-Date.now();
+        return e.visibility==='personal'&&e.ownerId===actor.id&&e.scheduled&&e.remindMinutes&&!e.completed&&remaining>0&&remaining<=e.remindMinutes*60000&&!reminded.current.has(e.id+e.startsAt+e.remindMinutes);
+      });
+      if(due.length){
+        const e=due[0];reminded.current.add(e.id+e.startsAt+e.remindMinutes);
+        showToast('info','Sắp đến giờ · '+e.title+' · '+new Date(e.startsAt).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'}));
+      }
+    };
+    check();const timer=setInterval(check,20000);window.addEventListener('focus',check);
+    return()=>{clearInterval(timer);window.removeEventListener('focus',check)};
+  },[actor,state,showToast]);
+  if (bootLoading || loggingOut) {
     return (
       <div className="min-h-screen bg-[#F5F6FA] flex items-center justify-center p-6">
         <Panel className="w-full max-w-xs p-5">
           <div role="status" className="flex items-center gap-4 text-sm font-semibold text-[#24334B]">
             <SsiLogoMark className="w-11 h-11 shrink-0" />
-            Đang đăng nhập…
+            {loggingOut?'Đang đăng xuất…':'Đang đăng nhập…'}
             <LoaderCircle className="ml-auto w-5 h-5 text-[#D7193F] motion-safe:animate-spin" aria-hidden="true" />
           </div>
         </Panel>
@@ -499,7 +528,7 @@ export default function App() {
           <ProfileSettingsView actor={actor} onPasswordChanged={onPasswordChanged} onNotify={(type,message)=>showToast(type,message,'left')} />
         ) : space === 'learner' ? (
           <>
-            {learnerNav==='performance'&&<PerformanceDashboard key={actor.id+':'+actor.role} actor={actor}/>}
+            {learnerNav==='performance'&&<PerformanceDashboard key={actor.id+':'+actor.role} actor={actor} sync={workspaceSyncToken.current}/>}
             {learnerNav === 'overview' && (
               <LearnerOverview
                 state={state}
@@ -588,7 +617,7 @@ export default function App() {
           </>
         ) : (
           <>
-            {adminNav==='performance'&&actor.role!=='manager'&&<PerformanceDashboard key={actor.id+':'+actor.role} actor={actor}/>}
+            {adminNav==='performance'&&actor.role!=='manager'&&<PerformanceDashboard key={actor.id+':'+actor.role} actor={actor} sync={workspaceSyncToken.current}/>}
             {adminNav === 'dashboard' && (
               <AdminDashboard
                 state={state}

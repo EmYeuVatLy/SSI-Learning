@@ -147,6 +147,7 @@ test('format while typing, continue a list and create a safe discussion link',as
   await form.getByRole('button',{name:'Tạo liên kết'}).click();
   await form.getByRole('button',{name:'Gửi bài viết lên diễn đàn'}).click();
   await expect(form).toHaveCount(0);
+  await page.getByRole('button',{name:'QA soạn thảo',exact:true}).click();
   await expect(page.locator('.ssi-rich strong')).toHaveText('ABC');
   await expect(page.locator('.ssi-rich ol li')).toHaveCount(2);
   await expect(page.getByRole('link',{name:'Trang SSI'})).toHaveAttribute('href','https://www.ssi.com.vn/');

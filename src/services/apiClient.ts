@@ -231,6 +231,8 @@ export const apiClient = {
   saveCourseRoadmap:(id:string,phases:import('../types/lms').RoadmapMilestone[])=>apiFetch<{ok:boolean}>(`/api/courses/${id}/roadmap`,{method:'PUT',body:JSON.stringify({phases})}),
   submitRoadmap:(id:string,payload:{phaseId:string;content:string;attachments:import('../types/lms').AttachmentRef[]})=>apiFetch<{submission:unknown}>(`/api/courses/${id}/roadmap-submissions`,{method:'POST',body:JSON.stringify(payload)}),
   reviewRoadmap:(id:string,status:'Đã duyệt'|'Yêu cầu sửa',feedback:string)=>apiFetch<{submission:unknown}>(`/api/roadmap-submissions/${id}/review`,{method:'POST',body:JSON.stringify({status,feedback})}),
+  changeShelf:(item:import('../types/lms').ShelfItem,to:import('../types/lms').ShelfState)=>apiFetch('/api/training-shelf',{method:'POST',body:JSON.stringify({kind:item.kind,id:item.id,from:item.state,to})}),
+  saveNote:(id:string|null,payload:Omit<import('../types/lms').CalendarEntryRow,'id'|'ownerId'|'startsAt'>&{startsAt:string|null})=>apiFetch('/api/calendar-entries'+(id?'/'+id:''),{method:id?'PATCH':'POST',body:JSON.stringify(payload)}),
   createCalendarEntry:(payload:Omit<import('../types/lms').CalendarEntryRow,'id'|'ownerId'>)=>apiFetch<{entry:unknown}>('/api/calendar-entries',{method:'POST',body:JSON.stringify(payload)}),
   deleteCalendarEntry:(id:string)=>apiFetch<{ok:boolean}>(`/api/calendar-entries/${id}`,{method:'DELETE'}),
   changeUserRole:(id:string,role:string,reason:string)=>apiFetch<{ok:boolean}>(`/api/admin/users/${id}/role`,{method:'POST',body:JSON.stringify({role,reason})}),
@@ -748,10 +750,11 @@ export const apiClient = {
       body: JSON.stringify(payload),
     }),
 
-  replyDiscussion: (threadId: string, body: string) =>
+  starDiscussion:(id:string,starred:boolean)=>apiFetch('/api/reports/discussions/'+id+'/star',{method:'POST',body:JSON.stringify({starred})}),
+  replyDiscussion: (threadId: string, body: string,extra?:{parentId:string;title?:string;attachmentId?:string}) =>
     apiFetch<{ post: unknown }>(`/api/reports/discussions/${threadId}/reply`, {
       method: 'POST',
-      body: JSON.stringify({ body }),
+      body: JSON.stringify({ body,...extra }),
     }),
 
   createSupportTicket: (payload: { category: string; subject: string; message: string }) =>

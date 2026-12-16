@@ -238,9 +238,9 @@ test("admin publishes an activity and learner adds a personal calendar note", as
       .getByRole("button", { name: "Thêm ghi chú cá nhân", exact: true })
       .click();
     const note = learner.getByRole("dialog");
-    await note.getByLabel("Tên sự kiện").fill("Chuẩn bị sổ tay QA");
+    await note.getByLabel("Tiêu đề ghi chú").fill("Chuẩn bị sổ tay QA");
     await note
-      .getByRole("button", { name: "Lưu sự kiện", exact: true })
+      .getByRole("button", { name: "Lưu ghi chú", exact: true })
       .click();
     await expect(note).toHaveCount(0);
     await expect(

@@ -1,4 +1,4 @@
-import { DiscussionEditor, DiscussionContent } from '../common/DiscussionEditor';
+import {CourseForum} from './CourseForum';
 import { CourseRoadmap } from './CourseRoadmap';
 import {stableShuffle} from '../../../shared/shuffle';
 import React, { useEffect, useMemo, useState,useRef } from 'react';
@@ -196,14 +196,6 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const [makeupSessionId, setMakeupSessionId] = useState<string>('');
   const [makeupNote, setMakeupNote] = useState('');
 
-  // Discussion state
-  const [threadTitle, setThreadTitle] = useState('');
-  const [attachment,setAttachment]=useState<File|null>(null);
-  const [posting,setPosting]=useState(false);
-  const [forumOpen,setForumOpen]=useState(false);
-  const [threadBody, setThreadBody] = useState('');
-  const [replyBodies, setReplyBodies] = useState<Record<string, string>>({});
-
   useEffect(() => {
     setActiveTab(initialTab==='history'?'overview':initialTab);
   }, [initialTab, course.id]);
@@ -260,11 +252,6 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   );
   const mentorWork=useMemo(()=>state.mentorWorkTasks.filter(t=>t.courseId===course.id&&(actor.role==='admin'||t.mentorId===actor.id)),[state.mentorWorkTasks,course.id,actor.id,actor.role]);
   const assignedMentors=useMemo(()=>{const cohort=state.cohorts.find(co=>co.id===course.cohortId);return state.users.filter(u=>['admin','mentor'].includes(u.role)&&u.accountStatus==='active'&&!u.archivedAt&&cohort?.mentorIds.includes(u.id));},[state.users,state.cohorts,course.cohortId]);
-
-  const courseThreads = useMemo(
-    () => state.discussionThreads.filter((t) => t.courseId === course.id),
-    [state.discussionThreads, course.id]
-  );
 
   const currentStatuses = useMemo(
     () =>
@@ -910,121 +897,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
             )}
           </Panel>
 
-          {/* Course Discussions */}
-          <Panel className="p-6 space-y-4">
-            <div className="flex items-center gap-2">
-              <MessageSquare className="w-5 h-5 text-[#24334B]" />
-              <h2 className="text-lg font-semibold text-[#24334B]">
-                Thảo luận &amp; Hỏi đáp trong khóa ({courseThreads.length})
-              </h2>
-            </div>
-
-            <button type="button" onClick={()=>setForumOpen(true)} className="inline-flex items-center gap-2 rounded-xl bg-[#D7193F] px-4 py-2 text-white text-sm font-semibold"><span aria-hidden="true">+</span> Tạo diễn đàn</button>
-            <Modal open={forumOpen} onClose={()=>{if(!posting){setAttachment(null);setThreadBody('');setThreadTitle('');setForumOpen(false)}}} title="Tạo diễn đàn" maxWidth="max-w-3xl">
-            <div className="p-4 rounded-xl bg-[#FAFBFD] border border-[#E4E8F0] space-y-2.5">
-              <input
-                type="text"
-                value={threadTitle}
-                onChange={(e) => setThreadTitle(e.target.value)}
-                placeholder="Tiêu đề câu hỏi hoặc chủ đề thảo luận..."
-                className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] bg-white text-sm"
-              />
-              <DiscussionEditor value={threadBody} onChange={setThreadBody}/>
-              <fieldset className="text-xs space-y-2" disabled={posting}>
-                <legend>Đính kèm một tệp cho thành viên khóa học · tối đa 15 MB</legend>
-                <div className="flex flex-wrap gap-2">
-                {[
-                  ['Ảnh','image/jpeg,image/png'],['Tài liệu','.pdf,.doc,.docx,.xlsx,.txt,.csv'],
-                  ['Âm thanh','audio/mpeg,audio/mp4,audio/wav,audio/webm,audio/ogg,audio/x-m4a'],
-                  ['Video','video/mp4,video/webm,video/quicktime'],
-                  ['Ghi âm','audio/*'],['Quay video','video/*']
-                ].map(([name,accept])=><label key={name} className="cursor-pointer p-3 border rounded-lg bg-white focus-within:ring-2">{name}
-                  <input className="sr-only" type="file" accept={accept} capture={name==='Ghi âm'?'user':name==='Quay video'?'environment':undefined} onChange={e=>{const file=e.target.files?.[0];if(file)setAttachment(file);e.target.value=''}}/>
-                </label>)}
-                </div>
-                <p className="text-[#5B6B84]">Ghi âm và quay video tùy thiết bị. Có thể chọn tệp MP3, M4A, WAV, WebM, MP4 hoặc MOV có sẵn.</p>
-                {attachment&&<div className="break-all">{attachment.name} <button type="button" className="text-[#B91335]" onClick={()=>setAttachment(null)}>Bỏ tệp</button>
-                  {(attachment.size>15728640||!attachment.size)&&<p role="alert">Chọn tệp có dữ liệu và dung lượng tối đa 15 MB.</p>}</div>}
-              </fieldset>
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  disabled={posting||threadTitle.trim().length<3||threadTitle.trim().length>160||!threadBody.trim()||threadBody.length>4000||!!attachment&&(!attachment.size||attachment.size>15728640)}
-                  onClick={() => {
-                    setPosting(true);
-                    void onRunMutation(async () => {
-                      const uploaded=attachment?await apiClient.uploadPrivateFile(attachment,{entityType:'discussion',entityId:course.id,courseId:course.id}):null;
-                      await apiClient.createDiscussion({
-                        attachmentId:uploaded?.fileId,
-                        courseId: course.id,
-                        title: threadTitle.trim(),
-                        body: threadBody.trim(),
-                      });
-                      setThreadTitle('');
-                      setThreadBody('');setAttachment(null);setForumOpen(false);
-                    }, 'Đã đăng chủ đề thảo luận mới.').finally(()=>setPosting(false));}
-                  }
-                  className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-xs font-semibold hover:bg-[#192436] disabled:opacity-50"
-                >
-                  Gửi bài viết lên diễn đàn
-                </button>
-              </div>
-            </div>
-
-            </Modal>
-            <div className="space-y-3">
-              {courseThreads.map((th) => {
-                const posts = state.discussionPosts.filter((p) => p.threadId === th.id);
-                return (
-                  <div key={th.id} className="p-4 rounded-xl border border-[#E4E8F0] space-y-3">
-                    <div>
-                      <div className="text-sm font-semibold text-[#24334B]">{th.title}</div>
-                      <div className="text-[11px] font-mono-num text-[#56657A]">
-                        {formatVnDateTime(th.createdAt)}
-                      </div>
-                    </div>
-                    <div className="space-y-2 pl-3 border-l-2 border-[#E4E8F0]">
-                      {posts.map((p) => (
-                        <div key={p.id} className="text-xs text-[#24334B] space-y-0.5">
-                          <DiscussionContent text={p.body}/>
-                          {p.attachmentId&&<button type="button" className="text-[#B91335] underline break-all" onClick={()=>void handleDownloadFile(p.attachmentId)}>
-                            Tải tệp · {state.fileObjects.find(file=>file.id===p.attachmentId)?.originalName||'Tệp thảo luận'}
-                          </button>}
-                          <div className="text-[10px] font-mono-num text-[#56657A]">
-                            {formatVnDateTime(p.createdAt)}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="flex items-center gap-2 pt-1">
-                      <input
-                        type="text"
-                        value={replyBodies[th.id] || ''}
-                        onChange={(e) =>
-                          setReplyBodies((prev) => ({ ...prev, [th.id]: e.target.value }))
-                        }
-                        placeholder="Viết phản hồi..."
-                        className="flex-1 px-3 py-1.5 rounded-lg border border-[#E4E8F0] text-xs"
-                      />
-                      <button
-                        type="button"
-                        disabled={!(replyBodies[th.id] || '').trim()}
-                        onClick={() =>
-                          void onRunMutation(async () => {
-                            await apiClient.replyDiscussion(th.id, (replyBodies[th.id] || '').trim());
-                            setReplyBodies((prev) => ({ ...prev, [th.id]: '' }));
-                          }, 'Đã gửi phản hồi.')
-                        }
-                        className="px-3 py-1.5 rounded-lg bg-[#D7193F] text-white text-xs font-medium disabled:opacity-50"
-                      >
-                        Trả lời
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </Panel>
+          <CourseForum key={course.id} state={state} course={course} onRunMutation={onRunMutation} download={handleDownloadFile} />
         </div>
       )}
 

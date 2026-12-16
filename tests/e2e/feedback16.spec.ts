@@ -150,6 +150,7 @@ test('forum selection toggles, alignment, background, symbols, emoji and math su
     await expect(form).toHaveCount(0);
     await page.reload();
     await page.getByRole('tab', { name: 'Đào tạo', exact: true }).click();
+  await page.getByRole('button',{name:'QA định dạng và ký hiệu',exact:true}).click();
     const post = page.locator('.ssi-rich').filter({ hasText: 'SSI' });
     await expect(post.locator('h3').first()).toHaveCSS('text-align', 'center');
     await expect(post.locator('[style*="background-color"]').first()).toHaveCSS(

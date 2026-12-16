@@ -1,5 +1,9 @@
 # Android thử nghiệm SSI Training
 
+### 0.3.5 · 16/12/2026
+
+Bản thử nghiệm versionCode 7 dùng chung giao diện diễn đàn phân cấp, ghi chú riêng, dashboard và thùng rác của quản trị viên với web. Nâng cấp bằng APK cùng chữ ký để dùng các tính năng mới. Nhắc lịch chỉ hiện khi đang mở ứng dụng ở phía trước. Cần migration 0065 trước khi triển khai.
+
 ### 0.3.4 · 16/12/2026
 
 Bản vá versionCode 6 thay ảnh lớn ở màn hình đăng nhập dưới 1024 px bằng logo SSI gọn bên cạnh tên ứng dụng. Giao diện desktop giữ ảnh và tiêu đề cũ. Bản 0.3.3 có thể hiện gợi ý tải bản vá sau khi máy chủ được cập nhật.

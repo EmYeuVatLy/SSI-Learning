@@ -1,86 +1,96 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState } from 'react';
 import {
+  Clock,
+  MapPin,
+  Lock,
+  Pin,
+  Pencil,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   ListFilter,
-} from "lucide-react";
-import {
-  CalendarEntryRow,
-  CourseTabKey,
-  LmsStoreState,
-  UserProfile,
-} from "../../types/lms";
-import { apiClient } from "../../services/apiClient";
-import { getVnNow } from "../../../shared/time";
-import {officialHolidays} from '../../utils/holidays';
-import { deriveCalendarEvents, formatVnDate } from "../../utils/lmsHelpers";
-import { EmptyState, Modal, Panel } from "../common/UiPrimitives";
+} from 'lucide-react';
+import { CalendarEntryRow, CourseTabKey, LmsStoreState, UserProfile } from '../../types/lms';
+import { apiClient } from '../../services/apiClient';
+import { getVnNow } from '../../../shared/time';
+import { officialHolidays } from '../../utils/holidays';
+import { deriveCalendarEvents, formatVnDate } from '../../utils/lmsHelpers';
+import { EmptyState, Modal, Panel } from '../common/UiPrimitives';
 
 interface LearnerCalendarProps {
   state: LmsStoreState;
   actor: UserProfile;
   onOpenCourse: (courseId: string, tab?: CourseTabKey, itemId?: string) => void;
-  onRunMutation: (
-    fn: () => Promise<unknown>,
-    message?: string,
-  ) => Promise<boolean>;
+  onRunMutation: (fn: () => Promise<unknown>, message?: string) => Promise<boolean>;
 }
 
-const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
-export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
-  state,
-  actor,
-  onOpenCourse,
-  onRunMutation,
-}) => {
+export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({ state, actor, onOpenCourse, onRunMutation }) => {
   const serverToday = state.serverVnNow.date;
   const initYear = Number(serverToday.slice(0, 4)) || new Date().getFullYear();
-  const initMonth =
-    (Number(serverToday.slice(5, 7)) || new Date().getMonth() + 1) - 1;
+  const initMonth = (Number(serverToday.slice(5, 7)) || new Date().getMonth() + 1) - 1;
 
-  const [selectedCourseId, setSelectedCourseId] = useState<string>("all");
+  const [selectedCourseId, setSelectedCourseId] = useState<string>('all');
   const [year, setYear] = useState<number>(initYear);
   const [month, setMonth] = useState<number>(initMonth);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [holidayForm, setHolidayForm] = useState(false),
-    [holidayTitle, setHolidayTitle] = useState(""),
+    [holidayTitle, setHolidayTitle] = useState(''),
     [holidayStart, setHolidayStart] = useState(serverToday),
     [holidayEnd, setHolidayEnd] = useState(serverToday),
-    [holidayNote, setHolidayNote] = useState("");
-  const [selectedHoliday, setSelectedHoliday] = useState<
-    LmsStoreState["calendarHolidays"][number] | null
-  >(null);
+    [holidayNote, setHolidayNote] = useState('');
+  const [selectedHoliday, setSelectedHoliday] = useState<LmsStoreState['calendarHolidays'][number] | null>(null);
   const holidays = useMemo(
     () => [
       ...(state.calendarHolidays || []),
-      ...officialHolidays(year).filter(h=>!state.calendarHolidays?.some(d=>d.startsOn<=h.startsOn&&d.endsOn>=h.endsOn)),
+      ...officialHolidays(year).filter(
+        (h) => !state.calendarHolidays?.some((d) => d.startsOn <= h.startsOn && d.endsOn >= h.endsOn),
+      ),
     ],
     [state.calendarHolidays, year],
   );
-  const staff = actor.role === "admin" || actor.role === "mentor";
+  const staff = actor.role === 'admin' || actor.role === 'mentor';
   const [formOpen, setFormOpen] = useState(false),
-    [entryTitle, setEntryTitle] = useState(""),
-    [entryContent, setEntryContent] = useState(""),
-    [entryLocation, setEntryLocation] = useState("");
-  const [entryCourse, setEntryCourse] = useState(""),
+    [entryTitle, setEntryTitle] = useState(''),
+    [entryContent, setEntryContent] = useState(''),
+    [entryLocation, setEntryLocation] = useState('');
+  const [entryCourse, setEntryCourse] = useState(''),
     [entryDate, setEntryDate] = useState(`${serverToday}T09:00`);
-  const [entryKind, setEntryKind] =
-      useState<CalendarEntryRow["kind"]>("Ghi chú"),
-    [entryVisibility, setEntryVisibility] = useState<"personal" | "course">(
-      staff ? "course" : "personal",
-    );
-  const [selectedEntry, setSelectedEntry] = useState<CalendarEntryRow | null>(
-      null,
-    ),
+  const [entryKind, setEntryKind] = useState<CalendarEntryRow['kind']>('Ghi chú'),
+    [entryVisibility, setEntryVisibility] = useState<'personal' | 'course'>(staff ? 'course' : 'personal');
+  const [selectedEntry, setSelectedEntry] = useState<CalendarEntryRow | null>(null),
     [saving, setSaving] = useState(false);
 
+  const [editId, setEditId] = useState<string | null>(null);
+  const [scheduled, setScheduled] = useState(true),
+    [pinned, setPinned] = useState(false),
+    [completed, setCompleted] = useState(false);
+  const [category, setCategory] = useState('Ghi chú'),
+    [remind, setRemind] = useState(0);
+  const [expanded, expand] = useState(false);
+  const personal = entryVisibility === 'personal';
+  const [date, time] = entryDate.split('T');
+  function editNote(e: CalendarEntryRow) {
+    const vn = getVnNow(new Date(e.startsAt));
+    setEditId(e.id);
+    setEntryTitle(e.title);
+    setEntryContent(e.content);
+    setEntryLocation(e.location);
+    setEntryCourse(e.courseId || '');
+    setEntryDate(vn.date + 'T' + vn.time);
+    setEntryVisibility('personal');
+    setEntryKind('Ghi chú');
+    setScheduled(e.scheduled !== false);
+    setCategory(e.category || 'Ghi chú');
+    setRemind(e.remindMinutes || 0);
+    setPinned(!!e.pinned);
+    setCompleted(!!e.completed);
+    setSelectedEntry(null);
+    setFormOpen(true);
+  }
   const enrolledCourses = useMemo(
-    () =>
-      state.courses.filter(
-        (c) => staff || c.enrolledUserIds.includes(actor.id),
-      ),
+    () => state.courses.filter((c) => staff || c.enrolledUserIds.includes(actor.id)),
     [state.courses, actor.id, staff],
   );
 
@@ -89,20 +99,16 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
       [
         ...holidays.flatMap((h) => {
           const result = [];
-          for (
-            let d = Date.parse(h.startsOn);
-            d <= Date.parse(h.endsOn);
-            d += 86400000
-          )
+          for (let d = Date.parse(h.startsOn); d <= Date.parse(h.endsOn); d += 86400000)
             result.push({
               id: `holiday:${h.id}:${new Date(d).toISOString().slice(0, 10)}`,
-              courseId: "",
-              courseName: "Ngày nghỉ",
+              courseId: '',
+              courseName: 'Ngày nghỉ',
               title: h.title,
               date: new Date(d).toISOString().slice(0, 10),
-              timeLabel: "Cả ngày",
-              type: "Ngày nghỉ",
-              targetTab: "overview" as const,
+              timeLabel: 'Cả ngày',
+              type: 'Ngày nghỉ',
+              targetTab: 'overview' as const,
             });
           return result;
         }),
@@ -118,38 +124,57 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
             : state,
           actor.id,
         ),
-        ...state.calendarEntries.map((e) => {
-          const vn = getVnNow(new Date(e.startsAt));
-          return {
-            id: e.id,
-            courseId: e.courseId || "",
-            courseName:
-              e.visibility === "personal"
-                ? "Ghi chú riêng của bạn"
-                : state.courses.find((c) => c.id === e.courseId)?.name || "",
-            title: e.title,
-            date: vn.date,
-            timeLabel: vn.time,
-            type: e.kind,
-            targetTab: "overview" as const,
-          };
-        }),
-      ].sort((a, b) =>
-        (a.date + a.timeLabel).localeCompare(b.date + b.timeLabel),
+        ...state.calendarEntries
+          .filter((e) => e.scheduled !== false)
+          .map((e) => {
+            const vn = getVnNow(new Date(e.startsAt));
+            return {
+              id: e.id,
+              courseId: e.courseId || '',
+              courseName:
+                e.visibility === 'personal'
+                  ? [
+                      state.courses.find((c) => c.id === e.courseId)?.name,
+                      e.pinned ? 'Đã ghim' : '',
+                      e.completed ? 'Đã hoàn thành' : 'Riêng tư',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : state.courses.find((c) => c.id === e.courseId)?.name || '',
+              title: e.title,
+              date: vn.date,
+              timeLabel: vn.time,
+              pinned: e.pinned,
+              type: e.visibility === 'personal' ? e.category || e.kind : e.kind,
+              targetTab: 'overview' as const,
+            };
+          }),
+      ].sort(
+        (a, b) =>
+          Number('pinned' in b && !!b.pinned) - Number('pinned' in a && !!a.pinned) ||
+          (a.date + a.timeLabel).localeCompare(b.date + b.timeLabel),
       ),
     [state, actor.id, staff, enrolledCourses, holidays],
   );
 
-  const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
+  const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`;
 
+  const [savedMonth, setSavedMonth] = useState('');
+  React.useEffect(() => {
+    expand(!!savedMonth && savedMonth === monthKey);
+    setSavedMonth('');
+  }, [monthKey, selectedDay, selectedCourseId]);
+  const undated = state.calendarEntries
+    .filter(
+      (e) =>
+        e.scheduled === false &&
+        e.ownerId === actor.id &&
+        (selectedCourseId === 'all' || e.courseId === selectedCourseId),
+    )
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.startsAt.localeCompare(a.startsAt));
   const filteredEvents = useMemo(() => {
     return allEvents.filter((ev) => {
-      if (
-        selectedCourseId !== "all" &&
-        ev.courseId !== selectedCourseId &&
-        ev.type !== "Ngày nghỉ"
-      )
-        return false;
+      if (selectedCourseId !== 'all' && ev.courseId !== selectedCourseId && ev.type !== 'Ngày nghỉ') return false;
       if (selectedDay) return ev.date === selectedDay;
       return ev.date.startsWith(monthKey);
     });
@@ -161,11 +186,10 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
     const jsDay = first.getDay();
     const startOffset = jsDay === 0 ? 6 : jsDay - 1;
     const cells: Array<{ dateStr: string | null; dayNum: number | null }> = [];
-    for (let i = 0; i < startOffset; i++)
-      cells.push({ dateStr: null, dayNum: null });
+    for (let i = 0; i < startOffset; i++) cells.push({ dateStr: null, dayNum: null });
     for (let d = 1; d <= daysInMonth; d++) {
       cells.push({
-        dateStr: `${monthKey}-${String(d).padStart(2, "0")}`,
+        dateStr: `${monthKey}-${String(d).padStart(2, '0')}`,
         dayNum: d,
       });
     }
@@ -183,24 +207,21 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
-            Lịch học &amp; Hạn nộp
-          </h1>
+          <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">Lịch học &amp; Hạn nộp</h1>
           <p className="text-sm text-[#5B6B84] mt-1">
-            Bấm trực tiếp vào sự kiện để mở đúng bài tập, bài kiểm tra, buổi đào
-            tạo hoặc nhật ký KPI.
+            Bấm trực tiếp vào sự kiện để mở đúng bài tập, bài kiểm tra, buổi đào tạo hoặc nhật ký KPI.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          {actor.role === "admin" && (
+          {actor.role === 'admin' && (
             <button
               type="button"
               onClick={() => {
                 setHolidayStart(selectedDay || serverToday);
                 setHolidayEnd(selectedDay || serverToday);
-                setHolidayTitle("");
-                setHolidayNote("");
+                setHolidayTitle('');
+                setHolidayNote('');
                 setHolidayForm(true);
               }}
               className="px-4 py-2 rounded-xl border border-[#D7193F] text-[#D7193F] text-sm"
@@ -211,20 +232,23 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
           <button
             type="button"
             onClick={() => {
-              setEntryCourse(
-                selectedCourseId === "all"
-                  ? enrolledCourses[0]?.id || ""
-                  : selectedCourseId,
-              );
+              setEditId(null);
+              setScheduled(true);
+              setEntryVisibility(staff ? 'course' : 'personal');
+              setCategory('Ghi chú');
+              setPinned(false);
+              setCompleted(false);
+              setRemind(0);
+              setEntryCourse(selectedCourseId === 'all' ? enrolledCourses[0]?.id || '' : selectedCourseId);
               setEntryDate(`${selectedDay || serverToday}T09:00`);
-              setEntryTitle("");
-              setEntryContent("");
-              setEntryLocation("");
+              setEntryTitle('');
+              setEntryContent('');
+              setEntryLocation('');
               setFormOpen(true);
             }}
             className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm"
           >
-            {staff ? "Thêm lịch / hoạt động" : "Thêm ghi chú cá nhân"}
+            {staff ? 'Thêm lịch / hoạt động' : 'Thêm ghi chú cá nhân'}
           </button>
           <div className="flex items-center gap-2 bg-white border border-[#E4E8F0] rounded-xl px-3 py-2">
             <ListFilter className="w-4 h-4 text-[#5B6B84]" />
@@ -250,12 +274,38 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
           <div className="flex items-center flex-wrap gap-2 justify-between mb-4">
             <div className="flex items-center gap-2">
               <CalendarDays className="w-5 h-5 text-[#D7193F]" />
-              <h2 className="sr-only">Tháng {month + 1}/{year}</h2>
-              <select data-report-filter aria-label="Chọn tháng" className="rounded-lg border p-1.5" value={month} onChange={e=>{setMonth(Number(e.target.value));setSelectedDay(null)}}>
-                {Array.from({length:12},(_,m)=><option key={m} value={m}>Tháng {m+1}</option>)}
+              <h2 className="sr-only">
+                Tháng {month + 1}/{year}
+              </h2>
+              <select
+                data-report-filter
+                aria-label="Chọn tháng"
+                className="rounded-lg border p-1.5"
+                value={month}
+                onChange={(e) => {
+                  setMonth(Number(e.target.value));
+                  setSelectedDay(null);
+                }}
+              >
+                {Array.from({ length: 12 }, (_, m) => (
+                  <option key={m} value={m}>
+                    Tháng {m + 1}
+                  </option>
+                ))}
               </select>
-              <select data-report-filter aria-label="Chọn năm" className="rounded-lg border p-1.5" value={year} onChange={e=>{setYear(Number(e.target.value));setSelectedDay(null)}}>
-                {Array.from({length:21},(_,i)=>year+i-10).map(y=><option key={y}>{y}</option>)}
+              <select
+                data-report-filter
+                aria-label="Chọn năm"
+                className="rounded-lg border p-1.5"
+                value={year}
+                onChange={(e) => {
+                  setYear(Number(e.target.value));
+                  setSelectedDay(null);
+                }}
+              >
+                {Array.from({ length: 21 }, (_, i) => year + i - 10).map((y) => (
+                  <option key={y}>{y}</option>
+                ))}
               </select>
             </div>
             <div className="flex items-center gap-1.5">
@@ -298,47 +348,46 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
           <div className="grid grid-cols-7 gap-1.5">
             {monthGridDays.map((cell, idx) => {
               if (!cell.dateStr || !cell.dayNum) {
-                return (
-                  <div
-                    key={`empty-${idx}`}
-                    className="h-20 rounded-xl bg-[#FAFBFD]"
-                  />
-                );
+                return <div key={`empty-${idx}`} className="h-20 rounded-xl bg-[#FAFBFD]" />;
               }
               const dayEvents = allEvents.filter(
                 (ev) =>
-                  ev.date === cell.dateStr && ev.type !== "Ngày nghỉ" &&
-                  (selectedCourseId === "all" ||
-                    ev.courseId === selectedCourseId),
+                  ev.date === cell.dateStr &&
+                  ev.type !== 'Ngày nghỉ' &&
+                  (selectedCourseId === 'all' || ev.courseId === selectedCourseId),
               );
               const isSelected = selectedDay === cell.dateStr;
               const isToday = cell.dateStr === serverToday;
-              const dayHolidays = holidays.filter(
-                (h) => cell.dateStr! >= h.startsOn && cell.dateStr! <= h.endsOn,
-              );
+              const dayHolidays = holidays.filter((h) => cell.dateStr! >= h.startsOn && cell.dateStr! <= h.endsOn);
 
               return (
                 <button
                   key={cell.dateStr}
                   type="button"
-                  aria-label={`${formatVnDate(cell.dateStr)}${dayHolidays.length ? " · " + (dayHolidays.filter(h=>!h.id.startsWith("official-")).map(h=>h.title).join(", ")||dayHolidays[0].title) : ""}`}
-                  data-holiday={dayHolidays.length ? "true" : undefined}
-                  onClick={() =>
-                    setSelectedDay(isSelected ? null : cell.dateStr)
-                  }
+                  aria-label={`${formatVnDate(cell.dateStr)}${
+                    dayHolidays.length
+                      ? ' · ' +
+                        (dayHolidays
+                          .filter((h) => !h.id.startsWith('official-'))
+                          .map((h) => h.title)
+                          .join(', ') || dayHolidays[0].title)
+                      : ''
+                  }`}
+                  data-holiday={dayHolidays.length ? 'true' : undefined}
+                  onClick={() => setSelectedDay(isSelected ? null : cell.dateStr)}
                   className={`min-h-20 gap-1.5 p-2 rounded-xl border text-left flex flex-col justify-between transition-colors ${
                     isSelected
-                      ? "border-[#D7193F] bg-[#FDF2F4]/60"
+                      ? 'border-[#D7193F] bg-[#FDF2F4]/60'
                       : dayHolidays.length
-                        ? "border-rose-200 bg-rose-50 text-rose-800"
+                        ? 'border-rose-200 bg-rose-50 text-rose-800'
                         : isToday
-                          ? "border-[#24334B] bg-[#F5F6FA]"
-                          : "border-[#E4E8F0] bg-white hover:bg-[#FAFBFD]"
+                          ? 'border-[#24334B] bg-[#F5F6FA]'
+                          : 'border-[#E4E8F0] bg-white hover:bg-[#FAFBFD]'
                   }`}
                 >
                   <span
                     className={`font-mono-num text-xs font-semibold ${
-                      isToday ? "text-[#D7193F]" : "text-[#24334B]"
+                      isToday ? 'text-[#D7193F]' : 'text-[#24334B]'
                     }`}
                   >
                     {cell.dayNum}
@@ -346,15 +395,19 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
                   {dayHolidays.length > 0 && (
                     <span
                       className="text-[10px] text-[#B91335] leading-snug w-full ssi-holiday"
-                      title={dayHolidays.map((h) => h.title).join(", ")}
+                      title={dayHolidays.map((h) => h.title).join(', ')}
                     >
-                      {dayHolidays.filter(h=>!h.id.startsWith("official-")).map(h=>h.title).join(", ")||dayHolidays[0].title}
+                      {dayHolidays
+                        .filter((h) => !h.id.startsWith('official-'))
+                        .map((h) => h.title)
+                        .join(', ') || dayHolidays[0].title}
                     </span>
                   )}
                   {dayEvents.length > 0 && (
                     <div className="space-y-0.5 w-full">
                       <div className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#24334B] text-white truncate">
-                        {dayEvents.length}<span className="hidden sm:inline"> sự kiện</span>
+                        {dayEvents.length}
+                        <span className="hidden sm:inline"> sự kiện</span>
                       </div>
                     </div>
                   )}
@@ -380,73 +433,79 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
             <EmptyState
               title="Không có sự kiện nào"
               description="Không có hạn nộp bài tập, kiểm tra hoặc nhật ký KPI nào khớp với bộ lọc hiện tại."
-              actionLabel={
-                selectedCourseId !== "all" || selectedDay
-                  ? "Xóa bộ lọc"
-                  : undefined
-              }
+              actionLabel={selectedCourseId !== 'all' || selectedDay ? 'Xóa bộ lọc' : undefined}
               onAction={() => {
-                setSelectedCourseId("all");
+                setSelectedCourseId('all');
                 setSelectedDay(null);
               }}
             />
           ) : (
             <div className="divide-y divide-[#EEF1F6]">
-              {filteredEvents.map((ev) => (
+              {(expanded ? filteredEvents : filteredEvents.slice(0, 5)).map((ev) => (
                 <button
                   key={ev.id}
                   type="button"
                   onClick={() => {
-                    if (ev.type === "Ngày nghỉ") {
-                      const holiday = holidays.find(
-                        (h) => ev.id === `holiday:${h.id}:${ev.date}`,
-                      );
+                    if (ev.type === 'Ngày nghỉ') {
+                      const holiday = holidays.find((h) => ev.id === `holiday:${h.id}:${ev.date}`);
                       if (holiday) setSelectedHoliday(holiday);
                       return;
                     }
-                    const entry = state.calendarEntries.find(
-                      (e) => e.id === ev.id,
-                    );
+                    const entry = state.calendarEntries.find((e) => e.id === ev.id);
                     if (entry) setSelectedEntry(entry);
                     else
-                      onOpenCourse(
-                        ev.courseId,
-                        ev.targetTab,
-                        "targetItemId" in ev ? ev.targetItemId : undefined,
-                      );
+                      onOpenCourse(ev.courseId, ev.targetTab, 'targetItemId' in ev ? ev.targetItemId : undefined);
                   }}
                   className="w-full text-left py-3 first:pt-0 last:pb-0 hover:bg-[#FAFBFD] px-2 -mx-2 rounded-lg transition-colors"
                 >
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-semibold text-[#D7193F]">
-                      {ev.type}
-                    </span>
+                    <span className="font-semibold text-[#D7193F]">{ev.type}</span>
                     <span className="font-mono-num text-[#5B6B84]">
                       {formatVnDate(ev.date)} · {ev.timeLabel}
                     </span>
                   </div>
-                  <div className="text-sm font-semibold text-[#24334B]">
-                    {ev.title}
-                  </div>
-                  <div className="text-xs text-[#5B6B84] mt-0.5">
-                    {ev.courseName}
-                  </div>
+                  <div className="text-sm font-semibold text-[#24334B]">{ev.title}</div>
+                  <div className="text-xs text-[#5B6B84] mt-0.5">{ev.courseName}</div>
                 </button>
               ))}
             </div>
           )}
+          {filteredEvents.length > 5 && (
+            <button
+              className="mt-3 text-[#B91335] text-sm font-semibold p-2"
+              aria-expanded={expanded}
+              onClick={() => expand(!expanded)}
+            >
+              {expanded ? 'Thu gọn' : 'Xem thêm ' + (filteredEvents.length - 5) + ' sự kiện'}
+            </button>
+          )}
         </Panel>
       </div>
-      <Modal
-        open={holidayForm}
-        onClose={() => setHolidayForm(false)}
-        title="Thêm ngày nghỉ"
-        maxWidth="max-w-lg"
-      >
+      {!!undated.length && (
+        <Panel className="p-5">
+          <h2 className="font-semibold">Ghi chú chưa đặt lịch</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
+            {undated.map((e) => (
+              <button
+                key={e.id}
+                className="border p-4 rounded-xl text-left break-words"
+                onClick={() => setSelectedEntry(e)}
+              >
+                <span className="text-xs text-slate-600">
+                  {e.pinned ? '📌 ' : ''}
+                  {e.category} · {state.courses.find((c) => c.id === e.courseId)?.name || 'Riêng tư'}
+                </span>
+                <strong className="block">{e.title}</strong>
+                <span className="text-sm text-slate-600">{e.completed ? 'Đã hoàn thành' : 'Chưa hoàn thành'}</span>
+              </button>
+            ))}
+          </div>
+        </Panel>
+      )}
+      <Modal open={holidayForm} onClose={() => setHolidayForm(false)} title="Thêm ngày nghỉ" maxWidth="max-w-lg">
         <div className="space-y-3">
           <p className="text-xs text-[#5B6B84]">
-            Khoảng nghỉ do quản trị cấu hình sẽ hiện cho mọi tài khoản. Nhập
-            lịch nghỉ đã được đơn vị chốt.
+            Khoảng nghỉ do quản trị cấu hình sẽ hiện cho mọi tài khoản. Nhập lịch nghỉ đã được đơn vị chốt.
           </p>
           <label className="block text-xs">
             Tên ngày nghỉ
@@ -493,11 +552,7 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
           <button
             type="button"
             disabled={
-              saving ||
-              holidayTitle.trim().length < 2 ||
-              !holidayStart ||
-              !holidayEnd ||
-              holidayEnd < holidayStart
+              saving || holidayTitle.trim().length < 2 || !holidayStart || !holidayEnd || holidayEnd < holidayStart
             }
             onClick={async () => {
               setSaving(true);
@@ -509,7 +564,7 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
                     endsOn: holidayEnd,
                     note: holidayNote.trim(),
                   }),
-                "Đã lưu lịch ngày nghỉ.",
+                'Đã lưu lịch ngày nghỉ.',
               );
               setSaving(false);
               if (ok) setHolidayForm(false);
@@ -523,52 +578,47 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
       <Modal
         open={Boolean(selectedHoliday)}
         onClose={() => setSelectedHoliday(null)}
-        title={selectedHoliday?.title || "Ngày nghỉ"}
+        title={selectedHoliday?.title || 'Ngày nghỉ'}
         maxWidth="max-w-lg"
       >
         {selectedHoliday && (
           <div className="space-y-3 text-sm">
             <p>
-              {formatVnDate(selectedHoliday.startsOn)} –{" "}
-              {formatVnDate(selectedHoliday.endsOn)} · Cả ngày
+              {formatVnDate(selectedHoliday.startsOn)} – {formatVnDate(selectedHoliday.endsOn)} · Cả ngày
             </p>
             <p className="whitespace-pre-wrap">{selectedHoliday.note}</p>
-            {actor.role === "admin" &&
-              !selectedHoliday.id.startsWith("official-") && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    void onRunMutation(
-                      () => apiClient.deleteHoliday(selectedHoliday.id),
-                      "Đã xóa lịch nghỉ.",
-                    ).then((ok) => {
+            {actor.role === 'admin' && !selectedHoliday.id.startsWith('official-') && (
+              <button
+                type="button"
+                onClick={() =>
+                  void onRunMutation(() => apiClient.deleteHoliday(selectedHoliday.id), 'Đã xóa lịch nghỉ.').then(
+                    (ok) => {
                       if (ok) setSelectedHoliday(null);
-                    })
-                  }
-                  className="border rounded-lg p-2 text-xs text-[#D7193F]"
-                >
-                  Xóa ngày nghỉ
-                </button>
-              )}
+                    },
+                  )
+                }
+                className="border rounded-lg p-2 text-xs text-[#D7193F]"
+              >
+                Xóa ngày nghỉ
+              </button>
+            )}
           </div>
         )}
       </Modal>
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}
-        title={staff ? "Thêm lịch học / hoạt động" : "Thêm ghi chú cá nhân"}
+        title={editId ? 'Chỉnh sửa ghi chú' : personal ? 'Thêm ghi chú cá nhân' : 'Thêm lịch học / hoạt động'}
         maxWidth="max-w-lg"
       >
         <div className="space-y-3">
-          {staff && (
+          {staff && !editId && (
             <label className="block text-xs">
               Phạm vi
               <select
                 aria-label="Phạm vi lịch"
                 value={entryVisibility}
-                onChange={(e) =>
-                  setEntryVisibility(e.target.value as "course" | "personal")
-                }
+                onChange={(e) => setEntryVisibility(e.target.value as 'course' | 'personal')}
                 className="w-full border rounded-lg p-2 mt-1"
               >
                 <option value="course">Công bố cho học viên trong khóa</option>
@@ -584,9 +634,7 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
               onChange={(e) => setEntryCourse(e.target.value)}
               className="w-full border rounded-lg p-2 mt-1"
             >
-              {entryVisibility === "personal" && (
-                <option value="">Không gắn khóa</option>
-              )}
+              {entryVisibility === 'personal' && <option value="">Không gắn khóa</option>}
               {enrolledCourses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -594,15 +642,13 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
               ))}
             </select>
           </label>
-          {staff && (
+          {!personal && (
             <label className="block text-xs">
               Loại sự kiện
               <select
                 aria-label="Loại sự kiện"
                 value={entryKind}
-                onChange={(e) =>
-                  setEntryKind(e.target.value as CalendarEntryRow["kind"])
-                }
+                onChange={(e) => setEntryKind(e.target.value as CalendarEntryRow['kind'])}
                 className="w-full border rounded-lg p-2 mt-1"
               >
                 <option>Lịch học</option>
@@ -611,114 +657,278 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({
               </select>
             </label>
           )}
-          <label className="block text-xs">
-            Tên sự kiện
+          <label className="block text-sm font-medium">
+            {personal ? 'Tiêu đề ghi chú' : 'Tên sự kiện'} <span className="text-[#D7193F]">*</span>
             <input
-              aria-label="Tên sự kiện"
+              aria-label={personal ? 'Tiêu đề ghi chú' : 'Tên sự kiện'}
+              required
+              maxLength={160}
               value={entryTitle}
+              placeholder={personal ? 'VD: Học livestream' : 'Tên sự kiện'}
               onChange={(e) => setEntryTitle(e.target.value)}
               className="w-full border rounded-lg p-2 mt-1"
             />
           </label>
-          <label className="block text-xs">
-            Ngày giờ (Việt Nam)
-            <input
-              aria-label="Ngày giờ sự kiện"
-              type="datetime-local"
-              value={entryDate}
-              onChange={(e) => setEntryDate(e.target.value)}
-              className="w-full border rounded-lg p-2 mt-1"
-            />
-          </label>
-          <label className="block text-xs">
-            Nội dung / ghi chú
+          <label className="block text-sm">
+            Nội dung
             <textarea
-              aria-label="Nội dung sự kiện"
+              aria-label={personal ? 'Nội dung ghi chú' : 'Nội dung sự kiện'}
+              rows={3}
+              maxLength={10000}
+              placeholder="Nhập nội dung ghi chú…"
               value={entryContent}
               onChange={(e) => setEntryContent(e.target.value)}
-              rows={3}
               className="w-full border rounded-lg p-2 mt-1"
             />
           </label>
-          <label className="block text-xs">
-            Địa điểm / liên kết
-            <input
-              aria-label="Địa điểm sự kiện"
-              value={entryLocation}
-              onChange={(e) => setEntryLocation(e.target.value)}
-              className="w-full border rounded-lg p-2 mt-1"
-            />
-          </label>
-          <button
-            type="button"
-            disabled={
-              saving ||
-              entryTitle.trim().length < 2 ||
-              !entryDate ||
-              (entryVisibility === "course" && !entryCourse)
-            }
-            onClick={async () => {
-              setSaving(true);
-              const ok = await onRunMutation(
-                () =>
-                  apiClient.createCalendarEntry({
-                    courseId: entryCourse || null,
-                    visibility: entryVisibility,
-                    kind: staff ? entryKind : "Ghi chú",
-                    title: entryTitle.trim(),
-                    content: entryContent.trim(),
-                    startsAt: new Date(`${entryDate}:00+07:00`).toISOString(),
-                    location: entryLocation.trim(),
-                  }),
-                "Đã lưu sự kiện vào lịch.",
-              );
-              setSaving(false);
-              if (ok) setFormOpen(false);
-            }}
-            className="px-4 py-2 rounded-lg bg-[#D7193F] text-white text-sm disabled:opacity-50"
-          >
-            Lưu sự kiện
-          </button>
+          {personal && (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <select
+                aria-label="Phân loại ghi chú"
+                className="border p-2 rounded-lg"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                {['Ghi chú', 'Lịch học', 'Bài tập', 'Lịch thi'].map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+              <label>
+                <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} /> Ghim
+              </label>
+              <label>
+                <input type="checkbox" checked={completed} onChange={(e) => setCompleted(e.target.checked)} /> Đã
+                hoàn thành
+              </label>
+              <label className="w-full">
+                <input type="checkbox" checked={scheduled} onChange={(e) => setScheduled(e.target.checked)} /> Đặt
+                lịch cho ghi chú
+              </label>
+            </div>
+          )}
+          {(!personal || scheduled) && (
+            <>
+              {personal ? (
+                <div className="flex gap-3 text-sm">
+                  <label className="min-w-0 flex-1">
+                    Ngày
+                    <input
+                      type="date"
+                      value={date}
+                      onChange={(e) => setEntryDate(e.target.value + 'T' + time)}
+                      className="block mt-1 min-w-0 w-full rounded-lg p-2 border"
+                    />
+                  </label>
+                  <label className="min-w-0 flex-1">
+                    Giờ
+                    <input
+                      type="time"
+                      value={time}
+                      onChange={(e) => setEntryDate(date + 'T' + e.target.value)}
+                      className="block mt-1 min-w-0 w-full rounded-lg p-2 border"
+                    />
+                  </label>
+                </div>
+              ) : (
+                <label className="block text-sm">
+                  Ngày giờ (Việt Nam)
+                  <input
+                    type="datetime-local"
+                    aria-label="Ngày giờ sự kiện"
+                    value={entryDate}
+                    onChange={(e) => setEntryDate(e.target.value)}
+                    className="block mt-1 w-full rounded-lg p-2 border"
+                  />
+                </label>
+              )}
+              <label className="block text-sm">
+                Địa điểm hoặc liên kết (không bắt buộc)
+                <input
+                  aria-label="Địa điểm hoặc liên kết"
+                  value={entryLocation}
+                  onChange={(e) => setEntryLocation(e.target.value)}
+                  placeholder="Nhập địa điểm hoặc URL…"
+                  maxLength={500}
+                  className="w-full border rounded-lg p-2 mt-1"
+                />
+              </label>
+              {personal && (
+                <label className="block text-sm">
+                  Nhắc khi đang mở SSI Training
+                  <select
+                    className="block w-full border p-2 rounded-lg mt-1"
+                    value={remind}
+                    onChange={(e) => setRemind(Number(e.target.value))}
+                  >
+                    <option value={0}>Không nhắc</option>
+                    {[5, 15, 30, 60].map((n) => (
+                      <option key={n} value={n}>
+                        Trước {n} phút
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </>
+          )}
+          {personal && (
+            <p className="flex items-center gap-2 text-xs text-slate-600">
+              <Lock size={14} />
+              Chỉ bạn có thể xem ghi chú này.
+            </p>
+          )}
+          <div className="flex justify-end gap-3 text-sm">
+            <button disabled={saving} className="rounded-lg px-4 border" onClick={() => setFormOpen(false)}>
+              Hủy
+            </button>
+            <button
+              disabled={
+                saving ||
+                entryTitle.trim().length < 2 ||
+                ((!personal || scheduled) &&
+                  (!date || !time || !Number.isFinite(Date.parse(entryDate + ':00+07:00')))) ||
+                (!personal && !entryCourse)
+              }
+              className="bg-[#D7193F] text-white px-4 py-2 rounded-lg disabled:bg-slate-500"
+              onClick={async () => {
+                setSaving(true);
+                const hasTime = !personal || scheduled;
+                const ok = await onRunMutation(
+                  () =>
+                    apiClient.saveNote(editId, {
+                      courseId: entryCourse || null,
+                      visibility: entryVisibility,
+                      kind: personal ? 'Ghi chú' : entryKind,
+                      title: entryTitle.trim(),
+                      content: entryContent.trim(),
+                      location: hasTime ? entryLocation.trim() : '',
+                      startsAt: hasTime ? new Date(entryDate + ':00+07:00').toISOString() : null,
+                      pinned,
+                      completed,
+                      category,
+                      remindMinutes: remind || null,
+                    }),
+                  personal ? 'Đã lưu ghi chú.' : 'Đã lưu sự kiện vào lịch.',
+                );
+                setSaving(false);
+                if (ok) {
+                  setFormOpen(false);
+                  setSelectedDay(null);
+                  setSelectedCourseId(entryCourse || 'all');
+                  if (hasTime) {
+                    if (
+                      date.slice(0, 7) !== monthKey ||
+                      selectedDay ||
+                      selectedCourseId !== (entryCourse || 'all')
+                    )
+                      setSavedMonth(date.slice(0, 7));
+                    setYear(Number(date.slice(0, 4)));
+                    setMonth(Number(date.slice(5, 7)) - 1);
+                    expand(true);
+                  }
+                }
+              }}
+            >
+              {personal ? 'Lưu ghi chú' : 'Lưu sự kiện'}
+            </button>
+          </div>
         </div>
       </Modal>
       <Modal
-        open={Boolean(selectedEntry)}
+        open={!!selectedEntry}
         onClose={() => setSelectedEntry(null)}
-        title={selectedEntry?.title || "Sự kiện"}
+        title={selectedEntry?.visibility === 'personal' ? 'Ghi chú cá nhân' : 'Chi tiết sự kiện'}
         maxWidth="max-w-lg"
       >
-        {selectedEntry && (
-          <div className="space-y-3 text-sm">
-            <p>
-              {getVnNow(new Date(selectedEntry.startsAt)).date}{" "}
-              {getVnNow(new Date(selectedEntry.startsAt)).time}
-            </p>
-            <p className="whitespace-pre-wrap">{selectedEntry.content}</p>
-            <p>{selectedEntry.location}</p>
-            <p className="text-xs text-[#5B6B84]">
-              {selectedEntry.visibility === "personal"
-                ? "Ghi chú cá nhân, chỉ bạn nhìn thấy."
-                : "Sự kiện công bố cho khóa học."}
-            </p>
-            {(selectedEntry.ownerId === actor.id ||
-              (staff && selectedEntry.visibility === "course")) && (
-              <button
-                type="button"
-                onClick={() =>
-                  void onRunMutation(
-                    () => apiClient.deleteCalendarEntry(selectedEntry.id),
-                    "Đã xóa sự kiện.",
-                  ).then((ok) => {
-                    if (ok) setSelectedEntry(null);
-                  })
-                }
-                className="px-3 py-2 border rounded-lg text-[#D7193F] text-xs"
-              >
-                Xóa sự kiện
-              </button>
-            )}
-          </div>
-        )}
+        {selectedEntry &&
+          (() => {
+            const e = selectedEntry,
+              isNote = e.visibility === 'personal',
+              vn = getVnNow(new Date(e.startsAt));
+            const course = state.courses.find((c) => c.id === e.courseId);
+            let href = '';
+            try {
+              const url = new URL(e.location);
+              if (['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) href = url.href;
+            } catch {}
+            return (
+              <div className="space-y-4 text-sm break-words">
+                <div className="flex gap-2 items-center flex-wrap">
+                  {course && (
+                    <span className="bg-indigo-50 text-indigo-800 px-3 py-1 rounded-full">{course.name}</span>
+                  )}
+                  {isNote && (
+                    <span>
+                      {e.category} · {e.completed ? 'Đã hoàn thành' : 'Chưa hoàn thành'}
+                    </span>
+                  )}
+                  {e.pinned && <Pin size={16} />}
+                </div>
+                <h2 className="text-2xl font-semibold">{e.title}</h2>
+                {e.scheduled !== false && (
+                  <p className="flex gap-2 items-center">
+                    <Clock size={16} />
+                    {formatVnDate(vn.date)} · {vn.time}
+                  </p>
+                )}
+                {e.location && (
+                  <div className="flex gap-2 items-center">
+                    <MapPin className="shrink-0" size={16} />
+                    {href ? (
+                      <a
+                        className="break-all underline text-indigo-800"
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {e.location}
+                      </a>
+                    ) : (
+                      e.location
+                    )}
+                  </div>
+                )}
+                <div className="bg-slate-50 p-4 rounded-xl whitespace-pre-wrap">
+                  <strong className="block mb-2">Nội dung</strong>
+                  <p>{e.content || 'Chưa có nội dung.'}</p>
+                </div>
+                {isNote && (
+                  <p className="flex items-center gap-2 text-slate-600 text-xs">
+                    <Lock size={14} />
+                    Ghi chú riêng tư{e.remindMinutes ? ' · Nhắc trước ' + e.remindMinutes + ' phút' : ''}
+                  </p>
+                )}
+                {(e.ownerId === actor.id || (!isNote && staff)) && (
+                  <div className="flex justify-between flex-wrap gap-2">
+                    <button
+                      className="px-3 py-2 border rounded-lg text-[#B91335]"
+                      onClick={async () => {
+                        if (!window.confirm(isNote ? 'Xóa ghi chú này?' : 'Xóa sự kiện này?')) return;
+                        if (
+                          await onRunMutation(
+                            () => apiClient.deleteCalendarEntry(e.id),
+                            isNote ? 'Đã xóa ghi chú.' : 'Đã xóa sự kiện.',
+                          )
+                        )
+                          setSelectedEntry(null);
+                      }}
+                    >
+                      {isNote ? 'Xóa ghi chú' : 'Xóa sự kiện'}
+                    </button>
+                    {isNote && (
+                      <button
+                        className="flex gap-2 items-center px-3 py-2 rounded-lg bg-[#D7193F] text-white"
+                        onClick={() => editNote(e)}
+                      >
+                        <Pencil size={15} />
+                        Chỉnh sửa ghi chú
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
       </Modal>
     </div>
   );

@@ -116,6 +116,7 @@ test("forum creation uses a modal editor and safely renders formatting", async (
   await expect(
     page.getByText("Diễn đàn định dạng QA", { exact: true }),
   ).toBeVisible();
+  await page.getByRole('button',{name:'Diễn đàn định dạng QA',exact:true}).click();
   await expect(
     page.locator("strong").filter({ hasText: "Một nội dung cần thảo luận QA" }),
   ).toBeVisible();

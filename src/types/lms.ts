@@ -248,7 +248,10 @@ export interface RoadmapSubmissionRow {
   id:string;courseId:string;phaseId:string;learnerId:string;content:string;attachments:AttachmentRef[];
   status:'Đã nộp'|'Đã duyệt'|'Yêu cầu sửa';feedback:string;submittedAt:string;
 }
+export type ShelfState='active'|'archive'|'trash';
+export type ShelfItem={kind:'intake'|'course';id:string;code:string;name:string;state:ShelfState;blocked?:boolean;at?:string};
 export interface CalendarEntryRow {
+  scheduled?:boolean;pinned?:boolean;completed?:boolean;category?:string;remindMinutes?:number|null;
   id:string;ownerId:string;courseId:string|null;visibility:'course'|'personal';kind:'Lịch học'|'Hoạt động'|'Ghi chú';title:string;content:string;startsAt:string;location:string;
 }
 
@@ -594,6 +597,7 @@ export interface AuditLogRow {
 }
 
 export interface DiscussionThreadRow {
+  starred?:boolean;
   id: string;
   courseId: string;
   authorId: string;
@@ -602,6 +606,7 @@ export interface DiscussionThreadRow {
 }
 
 export interface DiscussionPostRow {
+  authorName?:string;parentId?:string;title?:string;
   attachmentId?:string;
   id: string;
   threadId: string;
@@ -654,6 +659,7 @@ export interface LmsStoreState {
   mentorWorkTasks: MentorWorkTaskRow[];
   mentorReviewCounts: Record<string, number>;
   roadmapSubmissions:RoadmapSubmissionRow[];
+  shelf:ShelfItem[];
   calendarEntries:CalendarEntryRow[];
   calendarHolidays:Array<{id:string;title:string;startsOn:string;endsOn:string;note:string}>;
   mentoringPrivateNotes: MentoringPrivateNoteRow[];

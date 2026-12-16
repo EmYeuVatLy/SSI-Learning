@@ -106,8 +106,8 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
   const rawMentorWork = (raw.mentorWorkTasks as Array<DbRow<'mentor_work_tasks'>>) || [];
   const rawBaselines = (raw.baselineSnapshots as Array<DbRow<'baseline_snapshots'>>) || [];
   const rawNotifications = (raw.notifications as Array<DbRow<'notifications'>>) || [];
-  const rawThreads = (raw.discussionThreads as Array<DbRow<'discussion_threads'>>) || [];
-  const rawPosts = (raw.discussionPosts as Array<DbRow<'discussion_posts'>&{richBody?:string}>) || [];
+  const rawThreads = (raw.discussionThreads as Array<DbRow<'discussion_threads'>&{starred?:boolean}>) || [];
+  const rawPosts = (raw.discussionPosts as Array<DbRow<'discussion_posts'>&{richBody?:string;author_name?:string}>) || [];
   const rawTickets = (raw.supportTickets as Array<DbRow<'support_tickets'>>) || [];
   const rawAudits = (raw.auditLogs as Array<DbRow<'audit_logs'>>) || [];
   const rawSettingsArr = (raw.systemSettings as Array<DbRow<'system_settings'>>) || [];
@@ -745,7 +745,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     id: String(n.id),
     targetSpace: (n.target_space as 'learner' | 'admin') || 'learner',
     title: String(n.title),
-    detail: String(n.detail),
+    detail: String(n.detail).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3/$2/$1'),
     createdAt: formatVnDateTime(String(n.created_at)),
     read: Boolean(n.read_at),
     linkPath: n.link_path ? String(n.link_path) : undefined,
@@ -806,7 +806,8 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     mentorReviewCounts: (()=>{const result:Record<string,number>={};const journalCourse=new Map(rawJournals.map(j=>[j.id,j.course_id]));const checklistCourse=new Map(rawChecklist.map(i=>[i.id,i.course_id]));for(const r of rawJournalRevisions){if(!['Đã duyệt','Yêu cầu sửa','Mở lại'].includes(r.status))continue;const key=`${r.actor_id}:${journalCourse.get(r.journal_id)}`;result[key]=(result[key]||0)+1;}for(const r of rawChecklistHistory){if(!['Đã duyệt','Yêu cầu sửa'].includes(r.status))continue;const key=`${r.actor_id}:${checklistCourse.get(r.checklist_item_id)}`;result[key]=(result[key]||0)+1;}return result;})(),
     roadmapSubmissions:((raw.roadmapSubmissions||[]) as DbRow<'roadmap_submissions'>[]).map(s=>({id:s.id,courseId:s.course_id,phaseId:s.phase_id,learnerId:s.learner_id,content:s.content,attachments:toAttachmentRefs(s.attachments),status:s.status as 'Đã nộp'|'Đã duyệt'|'Yêu cầu sửa',feedback:s.feedback,submittedAt:s.submitted_at})),
     calendarHolidays:((raw.calendarHolidays||[]) as DbRow<'calendar_holidays'>[]).map(h=>({id:h.id,title:h.title,startsOn:h.starts_on,endsOn:h.ends_on,note:h.note})),
-    calendarEntries:((raw.calendarEntries||[]) as DbRow<'calendar_entries'>[]).map(e=>({id:e.id,ownerId:e.owner_id,courseId:e.course_id,visibility:e.visibility as 'course'|'personal',kind:e.kind as 'Lịch học'|'Hoạt động'|'Ghi chú',title:e.title,content:e.content,startsAt:e.starts_at,location:e.location})),
+    shelf:(raw.shelf??[]) as import('../types/lms').ShelfItem[],
+    calendarEntries:((raw.calendarEntries||[]) as DbRow<'calendar_entries'>[]).map(e=>({id:e.id,ownerId:e.owner_id,courseId:e.course_id,visibility:e.visibility as 'course'|'personal',kind:e.kind as 'Lịch học'|'Hoạt động'|'Ghi chú',title:e.title,content:e.content,startsAt:e.starts_at,location:e.location,scheduled:e.scheduled,pinned:e.pinned,completed:e.completed,category:e.category,remindMinutes:e.remind_minutes})),
     mentoringPrivateNotes: rawPrivateNotes.map((pn) => ({
       id: String(pn.id),
       meetingId: String(pn.meeting_id),
@@ -838,7 +839,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     })),
     systemSettings,
     discussionThreads: rawThreads.map((th) => ({
-      id: String(th.id),
+      id: String(th.id),starred:th.starred,
       courseId: String(th.course_id),
       authorId: String(th.author_id),
       title: String(th.title),
@@ -847,6 +848,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     discussionPosts: rawPosts.map((p) => ({
       id: String(p.id),
       threadId: String(p.thread_id),
+      authorName:p.author_name,parentId:p.parent_id??undefined,title:p.reply_title??undefined,
       attachmentId:p.attachment_id||undefined,
       authorId: String(p.author_id),
       body: String(p.richBody||p.body),

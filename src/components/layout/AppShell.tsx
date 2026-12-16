@@ -443,7 +443,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <div className="ssi-popover absolute right-0 mt-2 w-96 bg-white border border-[#E4E8F0] rounded-2xl shadow-xl overflow-hidden z-40">
                   <div className="px-4 py-3 border-b border-[#E4E8F0] flex items-center justify-between">
                     <span className="text-sm font-semibold text-[#24334B]">
-                      Thông báo ({space === 'learner' ? 'Người học' : 'Quản trị'})
+                      Thông báo
                     </span>
                     {unreadCount > 0 && (
                       <button
