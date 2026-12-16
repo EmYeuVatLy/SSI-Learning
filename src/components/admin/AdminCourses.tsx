@@ -221,8 +221,8 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-    } catch {
-      // handled silently
+    } catch(error) {
+      await onRunMutation(async()=>{throw error});
     }
   };
 

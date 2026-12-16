@@ -12,6 +12,8 @@ Mỗi phản hồi tải lại sau thao tác có số thứ tự. Phản hồi c
 
 Nhập đề Word/Excel dùng multipart thực qua bridge Android. Chỉ POST vào đường dẫn nhập đề của khóa học được chấp nhận cho payload nhị phân, tối đa 2 MiB cả multipart. Cookie, Origin và CSRF tiếp tục được quản lý tại native bridge. Không nhận header Cookie, Authorization hay URL đích từ multipart. Không thay đổi CORS, RLS, CSP hoặc cơ chế xác thực.
 
+Tải tệp private là thao tác đọc. Không tải lại workspace hoặc xóa dấu nháp chưa lưu khi mở tệp. Lỗi tải xuống được báo rõ, giữ nguyên phần đang nhập.
+
 ## Phạm vi bằng chứng
 
 Unit kiểm tra byte multipart, Unicode trong tên tệp, giới hạn, đường dẫn và MIME. Android JUnit kiểm tra origin HTTPS cố định, loại phương thức và từ chối header chứa CR/LF. E2E web kiểm tra tải sai định dạng, mất mạng khi PUT, nội dung chưa lưu, lưu đồng thời, phản hồi thiếu JSON, mất phản hồi sau khi server ghi và đảo thứ tự workspace. Giữ kiểm thử hồi quy bài tập, lộ trình, quiz, phân quyền, PWA và mobile.

@@ -75,6 +75,18 @@ test('failed assignment uploads report errors without losing text, draft writes 
     const i = await (await intent).json();
     f.storagePaths.push(i.file.storage_path);
     await expect(d.getByRole('button', { name: 'android-generic.txt', exact: true })).toBeVisible();
+    await d.locator('#asg-submission-text').fill('Bản nháp cần giữ khi tải tệp lỗi.');
+    await d.locator('#asg-submission-text').fill('Bản nháp cần giữ khi tải tệp lỗi');
+    let downloadRefreshes=0;
+    await page.route('**/api/workspace',async route=>{downloadRefreshes++;await route.continue()});
+    const downloaded=page.waitForResponse(r=>r.url().endsWith('/download-url'));
+    page.once('popup',p=>void p.close());
+    await d.getByRole('button',{name:'android-generic.txt',exact:true}).click();
+    expect((await downloaded).status()).toBe(200);
+    await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+    expect(downloadRefreshes).toBe(0);
+    expect(await page.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented})).toBe(true);
+    await page.unroute('**/api/workspace');
     await page.unroute('**/api/assignments/*/submit');
     await page.route('**/api/assignments/*/submit',route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Incomplete response</title>'}));
     await d.getByRole('button',{name:'Nộp bài',exact:true}).click();

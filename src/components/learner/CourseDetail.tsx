@@ -483,10 +483,12 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
 
   const handleDownloadFile = async (fileId?: string | null, fallbackName = 'tai_lieu') => {
     if (!fileId) return;
-    await onRunMutation(async () => {
+    try {
       const res = await apiClient.getFileDownloadUrl(fileId);
       triggerSignedDownload(res.downloadUrl, res.originalName || fallbackName);
-    });
+    } catch(error) {
+      await onRunMutation(async()=>{throw error});
+    }
   };
 
   const closeAssignment=()=>{
