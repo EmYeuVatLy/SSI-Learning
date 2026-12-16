@@ -88,11 +88,15 @@ export default function App() {
   const workspaceRefreshedAt=useRef(0);
   const workspaceSyncToken=useRef('');
   const workspaceRevision=useRef(0);
+  const mutationRefreshIssued=useRef(0);
+  const mutationRefreshApplied=useRef(0);
   const refreshActor=useRef<string|null>(null);
   const toastTimer=useRef<number|undefined>(undefined);
   const [sessionNotice,setSessionNotice]=useState(false);
   const [health, setHealth] = useState<BackendHealthStatus | null>(null);
   const [actor, setActor] = useState<UserProfile | null>(null);
+  const currentActorId=useRef<string|null>(null);
+  currentActorId.current=actor?.id||null;
   const [state, setState] = useState<LmsStoreState | null>(null);
   const [bootLoading, setBootLoading] = useState(true);
   const [bootError, setBootError] = useState<string | null>(null);
@@ -269,17 +273,24 @@ export default function App() {
 
   const runMutation = useCallback(
     async (fn: () => Promise<unknown>, successMessage?: string): Promise<boolean> => {
-      if(endingSession.current)return false;
+      const initiatedBy=currentActorId.current;
+      if(endingSession.current||!initiatedBy)return false;
+      workspaceRevision.current+=1;
       try {
         await fn();
-        clearDirtyForm();
         workspaceRevision.current+=1;
+        const refreshNumber=++mutationRefreshIssued.current;
         const raw = await apiClient.getWorkspace(true);
-        workspaceSyncToken.current=String(raw.syncToken||'');
-        workspaceRefreshedAt.current=Date.now();
         const mapped = mapWorkspacePayload(raw);
-        setActor(mapped.actor);
-        setState(mapped.state);
+        if(endingSession.current||currentActorId.current!==initiatedBy||mapped.actor.id!==initiatedBy)return false;
+        if(refreshNumber>mutationRefreshApplied.current){
+          mutationRefreshApplied.current=refreshNumber;
+          workspaceSyncToken.current=String(raw.syncToken||'');
+          workspaceRefreshedAt.current=Date.now();
+          clearDirtyForm();
+          setActor(mapped.actor);
+          setState(mapped.state);
+        }
         if (successMessage) {
           showToast('success', successMessage);
         }

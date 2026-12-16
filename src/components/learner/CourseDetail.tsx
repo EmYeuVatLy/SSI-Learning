@@ -37,10 +37,10 @@ import {
   UserProfile,
   WeeklyJournalRow,
 } from '../../types/lms';
-import { apiClient } from '../../services/apiClient';
+import { apiClient, ApiError } from '../../services/apiClient';
 import {QuizSaveQueue,type SaveStatus} from '../../services/quizSaveQueue';
 import {remainingSeconds} from '../../services/serverClock';
-import {setActivity} from '../../services/activity';
+import {setActivity,hasDirtyForm,markDirtyForm} from '../../services/activity';
 import {
   computeCourseProgress,
   formatVnDate,
@@ -127,6 +127,12 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const [asgText, setAsgText] = useState('');
   const [asgFiles, setAsgFiles] = useState<AttachmentRef[]>([]);
   const [uploadingAsgFile, setUploadingAsgFile] = useState(false);
+  const [savingAssignment,setSavingAssignment]=useState(false);
+  const [assignmentUncertain,setAssignmentUncertain]=useState(false);
+  const assignmentBusy=useRef(false);
+  const assignmentUploadBusy=useRef(false);
+  const assignmentView=useRef<string|null>(null);
+  const [assignmentError,setAssignmentError]=useState('');
   const [gradingSubId, setGradingSubId] = useState<string | null>(null);
   const [gradeScore, setGradeScore] = useState('');
   const [gradeFeedback, setGradeFeedback] = useState('');
@@ -262,6 +268,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   );
 
   const openAssignmentModal = (asg: CourseAssignment) => {
+    if(assignmentBusy.current||assignmentUploadBusy.current)return;
+    assignmentView.current=asg.id;setAssignmentError('');setAssignmentUncertain(false);
     const existing = asg.submissions.find((s) => s.learnerId === actor.id);
     setAsgText(existing?.text || '');
     setAsgFiles(existing?.attachments || []);
@@ -481,18 +489,54 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     });
   };
 
+  const closeAssignment=()=>{
+    if(assignmentBusy.current||assignmentUploadBusy.current)return;
+    assignmentView.current=null;setActiveAssignment(null);
+  };
+  const saveAssignment=async(mode:'draft'|'submit')=>{
+    if(!refreshedAsg||assignmentBusy.current||assignmentUploadBusy.current||assignmentUncertain)return;
+    assignmentBusy.current=true;setSavingAssignment(true);setAssignmentError('');
+    let serverConfirmed=false;
+    try{
+      const ok=await onRunMutation(async()=>{
+        try{
+          if(mode==='submit'&&!asgText.trim())throw new Error('Hãy bổ sung Nội dung bài làm/Ghi chú nộp bài.');
+          if(mode==='submit'&&!asgFiles.length)throw new Error('Hãy bổ sung Tệp đính kèm.');
+          await apiClient.submitAssignment(refreshedAsg.id,{mode,text:asgText.trim(),attachments:asgFiles});
+          serverConfirmed=true;
+        }catch(error){
+          if(error instanceof ApiError&&(error.status===0||error.status>=500))setAssignmentUncertain(true);
+          setAssignmentError(error instanceof Error?error.message:'Chưa lưu được bài làm. Hãy kiểm tra lại trước khi thử lại.');throw error;
+        }
+      },mode==='draft'?'Đã lưu nháp bài tập.':'Bạn đã nộp bài thành công!');
+      if(ok){assignmentView.current=null;setActiveAssignment(null);}
+      else if(serverConfirmed){setAssignmentUncertain(true);setAssignmentError('Máy chủ đã nhận bài làm nhưng chưa tải được trạng thái mới. Hãy kiểm tra trạng thái trước khi thao tác tiếp.');}
+    }finally{assignmentBusy.current=false;setSavingAssignment(false);}
+  };
+  const checkAssignment=async()=>{
+    if(assignmentBusy.current||assignmentUploadBusy.current)return;
+    const scope=document.getElementById('asg-submission-text')?.closest('[role="dialog"]');
+    const dirty=!!scope&&hasDirtyForm(scope);
+    assignmentBusy.current=true;setSavingAssignment(true);
+    try{
+      const ok=await onRunMutation(async()=>{},'Đã tải lại trạng thái bài nộp từ máy chủ.');
+      if(ok){setAssignmentUncertain(false);setAssignmentError('');}
+    }finally{assignmentBusy.current=false;setSavingAssignment(false);if(scope&&dirty)markDirtyForm(scope);}
+  };
   const handleUploadAsgFile = async (file: File) => {
-    if (!refreshedAsg) return;
-    setUploadingAsgFile(true);
+    if (!refreshedAsg||assignmentUploadBusy.current||assignmentBusy.current||assignmentUncertain) return;
+    const id=refreshedAsg.id;
+    assignmentUploadBusy.current=true;setUploadingAsgFile(true);setAssignmentError('');
     try {
       const ref = await apiClient.uploadPrivateFile(file, {
-        entityType: 'assignment_submission',
-        entityId: refreshedAsg.id,
-        courseId: course.id,
+        entityType: 'assignment_submission',entityId:id,courseId:course.id,
       });
-      setAsgFiles((prev) => [...prev, ref]);
+      if(assignmentView.current===id)setAsgFiles(prev=>[...prev,ref]);
+    } catch(error) {
+      if(assignmentView.current===id)setAssignmentError(error instanceof Error?error.message:'Không thể tải tệp. Hãy kiểm tra mạng và thử lại.');
+      await onRunMutation(async()=>{throw error});
     } finally {
-      setUploadingAsgFile(false);
+      assignmentUploadBusy.current=false;setUploadingAsgFile(false);
     }
   };
 
@@ -507,6 +551,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       });
       setChkFileId(ref.fileId);
       setChkFileName(ref.name);
+    } catch(error) {
+      await onRunMutation(async()=>{throw error});
     } finally {
       setUploadingChkFile(false);
     }
@@ -1317,7 +1363,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       {/* ASSIGNMENT MODAL */}
       <Modal
         open={Boolean(refreshedAsg)}
-        onClose={() => setActiveAssignment(null)}
+        onClose={closeAssignment}
         title={refreshedAsg?.title || 'Bài tập'}
         subtitle={
           refreshedAsg
@@ -1329,6 +1375,9 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
           const mySub = refreshedAsg.submissions.find((s) => s.learnerId === actor.id);
           return (
             <div className="space-y-5">
+              {assignmentError&&<p className="border border-rose-200 bg-rose-50 rounded-xl p-3 text-sm text-rose-800" aria-live="polite">{assignmentError}</p>}
+              {assignmentUncertain&&<div className="border border-amber-200 bg-amber-50 rounded-xl p-3 text-sm"><p>Chưa xác nhận được trạng thái mới nhất. Nội dung đang nhập được giữ lại. Không cần nộp lại trước khi kiểm tra.</p><button type="button" disabled={savingAssignment} className="mt-2 px-3 py-2 border rounded-lg" onClick={()=>void checkAssignment()}>Kiểm tra trạng thái bài nộp</button></div>}
+              {savingAssignment&&<p role="status" className="text-sm text-[#5B6B84]">Đang lưu bài làm…</p>}
               <div className="p-4 rounded-xl bg-[#F5F6FA] border border-[#E4E8F0] space-y-2">
                 <p className="text-sm text-[#24334B] leading-relaxed">{refreshedAsg.description || 'Bài tập chưa có mô tả. Người phụ trách có thể bổ sung yêu cầu trong phần tạo nội dung khóa học.'}</p>
                 {refreshedAsg.instructions && (
@@ -1386,7 +1435,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                     <textarea
                       id="asg-submission-text"
                       aria-required="true"
-                      readOnly={Boolean(mySub&&!['Nháp','Yêu cầu nộp lại'].includes(mySub.status))}
+                      readOnly={assignmentUncertain||savingAssignment||Boolean(mySub&&!['Nháp','Yêu cầu nộp lại'].includes(mySub.status))}
                       rows={4}
                       value={asgText}
                       onChange={(e) => setAsgText(e.target.value)}
@@ -1405,7 +1454,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                           <input
                             type="file"
                             className="hidden"
-                            disabled={uploadingAsgFile||Boolean(mySub&&!['Nháp','Yêu cầu nộp lại'].includes(mySub.status))}
+                            disabled={assignmentUncertain||savingAssignment||uploadingAsgFile||Boolean(mySub&&!['Nháp','Yêu cầu nộp lại'].includes(mySub.status))}
                             onChange={(e) => {
                               const file = e.target.files?.[0];
                               if (file) void handleUploadAsgFile(file);
@@ -1439,7 +1488,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                                 }
                                 className="text-[#D7193F] font-bold ml-1"
                                 aria-label={`Bỏ tệp ${f.name}`}
-                                disabled={Boolean(mySub&&!['Nháp','Yêu cầu nộp lại'].includes(mySub.status))}
+                                disabled={assignmentUncertain||savingAssignment||uploadingAsgFile||Boolean(mySub&&!['Nháp','Yêu cầu nộp lại'].includes(mySub.status))}
                               >
                                 ×
                               </button>
@@ -1453,43 +1502,24 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                   <div className="flex justify-end gap-2 pt-2 border-t border-[#E4E8F0]">
                     <button
                       type="button"
-                      onClick={() => setActiveAssignment(null)}
+                      disabled={savingAssignment||uploadingAsgFile}
+                      onClick={closeAssignment}
                       className="px-4 py-2 rounded-xl border border-[#E4E8F0] text-sm font-medium"
                     >
                       Đóng
                     </button>
                     <button
                       type="button"
-                      disabled={uploadingAsgFile||(!asgText.trim()&&asgFiles.length===0)||Boolean(mySub&&!['Nháp','Yêu cầu nộp lại'].includes(mySub.status))}
-                      onClick={() =>
-                        void onRunMutation(async () => {
-                          await apiClient.submitAssignment(refreshedAsg.id, {
-                            mode: 'draft',
-                            text: asgText.trim(),
-                            attachments: asgFiles,
-                          });
-                          setActiveAssignment(null);
-                        }, 'Đã lưu nháp bài tập.')
-                      }
+                      disabled={assignmentUncertain||savingAssignment||uploadingAsgFile||(!asgText.trim()&&asgFiles.length===0)||Boolean(mySub&&!['Nháp','Yêu cầu nộp lại'].includes(mySub.status))}
+                      onClick={() => void saveAssignment('draft')}
                       className="px-4 py-2 rounded-xl border border-[#E4E8F0] text-sm font-medium text-[#24334B] hover:bg-[#F5F6FA] disabled:opacity-50"
                     >
                       Lưu nháp
                     </button>
                     <button
                       type="button"
-                      disabled={uploadingAsgFile||Boolean(mySub&&!['Nháp','Yêu cầu nộp lại'].includes(mySub.status))}
-                      onClick={() =>
-                        void onRunMutation(async () => {
-                          if(!asgText.trim())throw new Error('Hãy bổ sung Nội dung bài làm/Ghi chú nộp bài.');
-                          if(!asgFiles.length)throw new Error('Hãy bổ sung Tệp đính kèm.');
-                          await apiClient.submitAssignment(refreshedAsg.id, {
-                            mode: 'submit',
-                            text: asgText.trim(),
-                            attachments: asgFiles,
-                          });
-                          setActiveAssignment(null);
-                        }, 'Bạn đã nộp bài thành công!')
-                      }
+                      disabled={assignmentUncertain||savingAssignment||uploadingAsgFile||Boolean(mySub&&!['Nháp','Yêu cầu nộp lại'].includes(mySub.status))}
+                      onClick={() => void saveAssignment('submit')}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:opacity-50"
                     >
                       <Send className="w-4 h-4" />

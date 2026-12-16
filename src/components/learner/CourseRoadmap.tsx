@@ -32,6 +32,7 @@ export function CourseRoadmap({
     [saving, setSaving] = useState(false);
   const staff = actor.role === "admin" || actor.role === "mentor";
   const download = async (id: string) => {
+    await onRunMutation(async()=>{
     const result = await apiClient.getFileDownloadUrl(id);
     const link = document.createElement("a");
     link.href = result.downloadUrl;
@@ -41,6 +42,7 @@ export function CourseRoadmap({
     document.body.appendChild(link);
     link.click();
     link.remove();
+    });
   };
   return (
     <Panel className="p-6 space-y-4">
