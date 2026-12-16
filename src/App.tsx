@@ -1,5 +1,6 @@
+import {InstallBanner, UpdatePrompt} from './components/common/PwaControls';
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, LoaderCircle, RefreshCw } from 'lucide-react';
 import type {
   AdminNavKey,
   BackendHealthStatus,
@@ -408,15 +409,12 @@ export default function App() {
   if (bootLoading) {
     return (
       <div className="min-h-screen bg-[#F5F6FA] flex items-center justify-center p-6">
-        <Panel className="w-full max-w-md p-6 space-y-4">
-          <div className="flex items-center gap-3">
+        <Panel className="w-full max-w-xs p-5">
+          <div role="status" className="flex items-center gap-4 text-sm font-semibold text-[#24334B]">
             <SsiLogoMark className="w-11 h-11 shrink-0" />
-            <div>
-              <div className="text-base font-bold text-[#24334B]">SSI Training</div>
-              <div className="text-xs text-[#5B6B84]">Đang xác thực phiên làm việc...</div>
-            </div>
+            Đang đăng nhập…
+            <LoaderCircle className="ml-auto w-5 h-5 text-[#D7193F] motion-safe:animate-spin" aria-hidden="true" />
           </div>
-          <SkeletonRows rows={3} />
         </Panel>
       </div>
     );
@@ -453,6 +451,7 @@ export default function App() {
   if (!actor || !state) {
     return (
       <>
+        <UpdatePrompt release={health?.androidRelease} />
         <LoginPage
           health={health}
           onLoggedIn={async () => {
@@ -467,6 +466,8 @@ export default function App() {
 
   return (
     <>
+      <InstallBanner />
+      <UpdatePrompt release={health?.androidRelease} />
       <AppShell
         state={state}
         actor={actor}

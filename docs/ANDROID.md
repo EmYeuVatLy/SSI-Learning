@@ -1,8 +1,14 @@
 # Android thử nghiệm SSI Training
 
-Bản dashboard hiện tại **0.3.0 / versionCode2**: xem [PERFORMANCE_RELEASE.md](PERFORMANCE_RELEASE.md) cho APK checksum và test thực tế. Các mốc 0.2.0 dưới đây được giữ làm lịch sử; artifact rollback lưu riêng, không ghi đè APK cũ đã giữ.
+### 0.3.3 · 16/12/2026
 
-Ứng dụng Capacitor 9.2 đóng gói asset React/Vite tại chỗ. App ID `vn.ssitraining.pilot`, phiên bản 0.2.0, min SDK 26, target SDK 37. Chưa phát hành store. APK debug dành cho phát triển nội bộ, WebView inspection chỉ bật khi BuildConfig.DEBUG; release tắt.
+Android thử nghiệm dùng versionCode 5. Mỗi lần phát hành cần tăng versionCode và versionName trong Gradle, đồng thời cập nhật shared/mobile-release.ts và chạy npm test. Giữ chứng thư ký hiện tại. Trước khi đưa web lên Production, kiểm tra tệp APK đã ký trên máy ảo, phát hành đúng tag android-vX.Y.Z với tên SSI-Training-X.Y.Z-android.apk và đối chiếu SHA-256 sau khi tải.
+
+Ứng dụng đọc phiên bản từ phản hồi health hoặc workspace khi mở, kiểm tra lại khi quay về sau ít nhất 5 phút. Chỉ gợi ý bản có mã cao hơn. Người dùng chọn tải từ GitHub hoặc để sau. Tệp mới vẫn cần người dùng xác nhận cài đặt bằng Android. Không có cài đặt ngầm. Người đang dùng 0.3.2 trở về trước cần tải thủ công lần đầu từ trang đăng nhập web. PWA tiếp tục dùng cơ chế cập nhật service worker với kiểm tra tab đang thi, tải tệp và dữ liệu chưa lưu.
+
+Mốc dashboard **0.3.0 / versionCode2**: xem [PERFORMANCE_RELEASE.md](PERFORMANCE_RELEASE.md) cho APK checksum và test thực tế. Các mốc 0.2.0 dưới đây được giữ làm lịch sử; artifact rollback lưu riêng, không ghi đè APK cũ đã giữ.
+
+Ứng dụng Capacitor 9.2 đóng gói asset React/Vite tại chỗ. App ID `vn.ssitraining.pilot`, phiên bản 0.3.3, min SDK 26, target SDK 37. Chưa phát hành store. APK debug dành cho phát triển nội bộ, WebView inspection chỉ bật khi BuildConfig.DEBUG; release tắt.
 
 ## Build và artifact
 

@@ -1,3 +1,4 @@
+import {androidRelease} from '../../shared/mobile-release.ts';
 import { Hono } from 'hono';
 import { getVnNow } from '../../shared/time.ts';
 import { getBackendStatus, resolveEnv, type AppEnvBindings } from '../env.ts';
@@ -14,6 +15,7 @@ healthRoutes.get('/health', (c) => {
   const vn = getVnNow();
 
   return c.json({
+    androidRelease,
     ok: status.configured,
     configured: status.configured,
     missingVars: status.missingVars,

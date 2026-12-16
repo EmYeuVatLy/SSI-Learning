@@ -62,6 +62,7 @@ export type AttendanceVerifyStatus = 'Chờ duyệt' | 'Đã xác nhận' | 'T�
 export type LifecycleStatus = 'Đang tham gia' | 'Tạm dừng' | 'Hoàn thành' | 'Rút khỏi đợt';
 
 export interface BackendHealthStatus {
+  androidRelease?: {version:string;build:number};
   ok: boolean;
   configured: boolean;
   missingVars: string[];

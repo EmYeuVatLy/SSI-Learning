@@ -200,15 +200,29 @@ textarea,input {scroll-margin-block:96px}
 .ssi-dialog[data-full-page]>div {height:100%;max-height:100%;max-width:none;border-radius:0;border:0;box-shadow:none}
 .ssi-dialog[data-full-page]>div>div {padding-inline:max(16px,calc((100vw - 960px)/2))}
 .ssi-dialog[data-full-page]>div>div:last-child {flex:1;background:#f5f6fa}
-.ssi-dialog[data-full-page] [data-quiz-answer] {background:white;overflow-wrap:anywhere}
-.ssi-dialog[data-full-page] .ssi-clock {position:sticky;top:0;z-index:1;flex-wrap:wrap;gap:8px;background:white}
+.ssi-dialog [data-quiz-answer] {background:white;overflow-wrap:anywhere}
+.ssi-dialog .ssi-clock {position:sticky;top:0;z-index:1;flex-wrap:wrap;gap:8px;background:white}
 
 .ssi-rich {overflow-wrap:anywhere;white-space:pre-wrap}
 .ssi-rich ul,.ssi-rich ol,.ssi-rich blockquote {padding-inline-start:1.5rem}
 .ssi-rich ul {list-style:disc}
 .ssi-rich ol {list-style:decimal}
 .ssi-rich a {text-decoration:underline;color:#B91335}
-.ssi-rich h2 {font-weight:700;font-size:1.2em}
+.ssi-rich :is(h1,h2,h3) {font-weight:700;line-height:1.45}
+.ssi-rich h1 {font-size:1.5em}
+.ssi-rich h2 {font-size:1.25em}
+.ssi-rich h3 {font-size:1.1em}
+.ssi-rich pre {white-space:pre-wrap;background:#f5f6fa;padding:.5em}
+.ssi-rich li {line-height:1.65;min-height:1.65em;font-variant-numeric:tabular-nums}
+.ssi-rich li> :is(p,div,h1,h2,h3,pre) {margin:0;padding-block:0;line-height:inherit}
+.ssi-rich li::marker {font-size:1em;font-weight:500}
+.ssi-rich :is([style*="background-color: rgb(185, 19, 53)"],[style*="background-color: rgb(17, 24, 39)"]),
+.ssi-rich :is([style*="background-color: rgb(185, 19, 53)"],[style*="background-color: rgb(17, 24, 39)"]) * {color:white!important}
+.ssi-rich [data-tex] {display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.25em}
+/* Native editing checks vertical-align to toggle an existing selection. */
+.ssi-rich sup {vertical-align:super;top:auto}
+.ssi-rich sub {vertical-align:sub;bottom:auto}
+.ssi-symbols {display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
 
 @media(max-width:640px) {
  .ssi-main .ssi-quiz-summary {flex-direction:column;align-items:start;gap:8px}

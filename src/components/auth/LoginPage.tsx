@@ -1,3 +1,4 @@
+import {MobileDownload} from '../common/PwaControls';
 import React, { useMemo, useState } from 'react';
 import { AlertCircle, ArrowRight, KeyRound, ShieldCheck } from 'lucide-react';
 import type { BackendHealthStatus } from '../../types/lms';
@@ -157,6 +158,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ health, onLoggedIn }) => {
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
+          <MobileDownload release={health?.androidRelease} />
 
           {health?.googleOAuthConfigured && configured && (
               <button

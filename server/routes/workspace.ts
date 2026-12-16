@@ -1,3 +1,4 @@
+import {androidRelease} from '../../shared/mobile-release.ts';
 import {Hono} from 'hono';
 import {evaluateCourseGrades} from '../../shared/grading.ts';
 import {getVnNow} from '../../shared/time.ts';
@@ -108,7 +109,7 @@ workspaceRoutes.get('/',async c=>{
   }
 
  const backend=getBackendStatus(c.get('env'));
- return c.json({...bundle,backendStatus:{ok:true,configured:backend.configured,missingVars:backend.missingVars,googleOAuthConfigured:backend.googleOAuthConfigured,supabaseHost:backend.supabaseUrlHost,storageBucket:'ssi-private-files',serverVnNow:getVnNow()},serverVnNow:getVnNow(),gradeSummariesByCourse,currentUser:{
+ return c.json({...bundle,backendStatus:{androidRelease,ok:true,configured:backend.configured,missingVars:backend.missingVars,googleOAuthConfigured:backend.googleOAuthConfigured,supabaseHost:backend.supabaseUrlHost,storageBucket:'ssi-private-files',serverVnNow:getVnNow()},serverVnNow:getVnNow(),gradeSummariesByCourse,currentUser:{
  id:user.id,code:user.code,username:user.username,fullName:user.fullName,displayEmail:user.displayEmail,role:user.role,
  mustChangePassword:user.mustChangePassword,department:user.department,assignedIntakeIds:user.assignedIntakeIds,
  }});

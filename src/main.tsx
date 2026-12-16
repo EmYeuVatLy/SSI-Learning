@@ -15,6 +15,6 @@ import {setupPwa} from './services/pwa';
 import {PwaControls} from './components/common/PwaControls';
 import {setupNative} from './services/native';
 
-createRoot(document.getElementById('root')!).render(<><PwaControls /><App /></>);
+createRoot(document.getElementById('root')!).render(<PwaControls><App /></PwaControls>);
 void setupPwa().catch(()=>{});
 void setupNative().catch(()=>{});

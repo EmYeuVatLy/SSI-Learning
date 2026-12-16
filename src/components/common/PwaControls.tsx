@@ -1,19 +1,229 @@
-import {useEffect,useState} from 'react';import {requestPwaUpdate} from '../../services/pwa';
-type InstallEvent=Event&{prompt:()=>Promise<void>;userChoice:Promise<{outcome:string}>};
-export function PwaControls(){
- const [install,setInstall]=useState<InstallEvent|null>(null),[update,setUpdate]=useState(false),[message,setMessage]=useState(''),[offline,setOffline]=useState(!navigator.onLine);
- const standalone=matchMedia('(display-mode: standalone)').matches;
- const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
- useEffect(()=>{const ready=(e:Event)=>{e.preventDefault();setInstall(e as InstallEvent);},updated=()=>setUpdate(true),blocked=()=>setMessage('Còn tab đang thi, tải tệp hoặc chỉnh sửa. Hãy hoàn tất trước khi cập nhật.'),online=()=>setOffline(false),off=()=>setOffline(true);
- window.addEventListener('beforeinstallprompt',ready);window.addEventListener('ssi:pwa-update',updated);window.addEventListener('ssi:pwa-blocked',blocked);window.addEventListener('online',online);window.addEventListener('offline',off);
- return()=>{window.removeEventListener('beforeinstallprompt',ready);window.removeEventListener('ssi:pwa-update',updated);window.removeEventListener('ssi:pwa-blocked',blocked);window.removeEventListener('online',online);window.removeEventListener('offline',off);};},[]);
- if(import.meta.env.MODE==='native'&&!offline)return null;
- if(!offline&&!install&&!update&&!(ios&&!standalone)&&!message)return null;
- return <section aria-label="Cài đặt và kết nối" className="mx-3 my-2 p-3 rounded-xl border border-[#D6DCE8] bg-white text-sm text-[#24334B]" role="status">
- {offline&&<p>Mất kết nối. Chấm công, tải tệp và bài thi cần máy chủ; thao tác chưa xác nhận chưa được coi là đã lưu.</p>}
- {install&&!standalone&&<button type="button" className="underline p-2" onClick={()=>void install.prompt().then(()=>setInstall(null))}>Cài SSI Training trên thiết bị</button>}
- {import.meta.env.MODE!=='native'&&ios&&!standalone&&!install&&<details><summary className="cursor-pointer p-2">Thêm SSI Training vào màn hình chính</summary><p>Mở menu Chia sẻ của trình duyệt → Thêm vào Màn hình chính. Bản cài vẫn cần mạng để đăng nhập và thao tác.</p></details>}
- {update&&<button type="button" className="underline p-2" onClick={()=>{if(!requestPwaUpdate())setMessage('Hãy lưu dữ liệu và đóng bài thi/biểu mẫu trước khi cập nhật.');}}>Có phiên bản mới — cập nhật khi sẵn sàng</button>}
- {message&&<p>{message}</p>}
- </section>;
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Download, X } from 'lucide-react';
+import { requestPwaUpdate } from '../../services/pwa';
+import { canReload } from '../../services/activity';
+import { androidRelease, apkUrl, newerAndroid } from '../../../shared/mobile-release';
+import { apiClient } from '../../services/apiClient';
+
+type InstallEvent = Event & { prompt: () => Promise<void> };
+type ReleaseProps = { release?: typeof androidRelease };
+const native = import.meta.env.MODE === 'native';
+const standalone = () =>
+  matchMedia('(display-mode: standalone)').matches ||
+  !!(navigator as Navigator & { standalone?: boolean }).standalone;
+const controls = createContext<{
+  install?: () => void;
+  update: boolean;
+  message: string;
+  activate: () => void;
+  dismiss: () => void;
+}>({
+  update: false,
+  message: '',
+  activate: () => {},
+  dismiss: () => {},
+});
+
+export function PwaControls({ children }: { children: ReactNode }) {
+  const [prompt, setPrompt] = useState<InstallEvent | null>(null);
+  const [update, setUpdate] = useState(false),
+    [message, setMessage] = useState(''),
+    [offline, setOffline] = useState(!navigator.onLine);
+  useEffect(() => {
+    const ready = (e: Event) => {
+      e.preventDefault();
+      setPrompt(e as InstallEvent);
+    };
+    const updated = () => setUpdate(true);
+    const blocked = () => setMessage('Còn tab đang thi, tải tệp hoặc chỉnh sửa. Hãy hoàn tất trước khi cập nhật.');
+    const online = () => setOffline(false),
+      off = () => setOffline(true),
+      installed = () => setPrompt(null);
+    const handlers: Record<string, EventListener> = {
+      beforeinstallprompt: ready,
+      appinstalled: installed,
+      'ssi:pwa-update': updated,
+      'ssi:pwa-blocked': blocked,
+      online,
+      offline: off,
+    };
+    for (const [name, handler] of Object.entries(handlers)) window.addEventListener(name, handler);
+    return () => {
+      for (const [name, handler] of Object.entries(handlers)) window.removeEventListener(name, handler);
+    };
+  }, []);
+  function install() {
+    setPrompt(null);
+    void prompt?.prompt().catch(() => setMessage('Không thể mở trình cài đặt. Hãy thử lại từ menu trình duyệt.'));
+  }
+  function activate() {
+    setMessage(requestPwaUpdate() ? '' : 'Hãy lưu dữ liệu và đóng bài thi/biểu mẫu trước khi cập nhật.');
+  }
+  return (
+    <controls.Provider
+      value={{
+        install: prompt ? install : undefined,
+        update,
+        message,
+        activate,
+        dismiss: () => {
+          setUpdate(false);
+          setMessage('');
+        },
+      }}
+    >
+      {offline && (
+        <p role="status" className="p-3 bg-amber-50 text-sm">
+          Mất kết nối. Chấm công, tải tệp và bài thi cần máy chủ. Hãy kiểm tra lại thao tác chưa được xác nhận.
+        </p>
+      )}
+      {children}
+    </controls.Provider>
+  );
+}
+
+const button =
+  'inline-flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold hover:bg-slate-50';
+
+export function MobileDownload({ release }: ReleaseProps) {
+  const { install } = useContext(controls);
+  const [open, setOpen] = useState(false);
+  if (native || standalone()) return null;
+  const version = release?.version ?? androidRelease.version;
+  const url = apkUrl(version);
+  return (
+    <div className="space-y-3 text-sm text-[#24334B]">
+      <div className="flex items-center gap-3 text-xs text-slate-600">
+        <hr className="flex-1" />
+        hoặc
+        <hr className="flex-1" />
+      </div>
+      <button type="button" className={button + ' w-full'} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Download className="w-4 h-4 text-[#D7193F]" />
+        Tải ứng dụng trên điện thoại
+      </button>
+      {open && (
+        <div className="rounded-xl bg-slate-50 p-3 space-y-3">
+          {url && (
+            <a
+              className="block underline text-[#B91335] font-semibold"
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Android · Tải APK {version} (thử nghiệm)
+            </a>
+          )}
+          <p>
+            <strong>iPhone</strong> · Mở trang này bằng Safari, chọn Chia sẻ → Thêm vào Màn hình chính.
+          </p>
+          {install && (
+            <button type="button" className={button} onClick={install}>
+              Cài bản web trên thiết bị
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function InstallBanner() {
+  const { install } = useContext(controls);
+  const [hidden, setHidden] = useState(false);
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  if (native || hidden || standalone() || (!install && !ios)) return null;
+  return (
+    <section
+      aria-label="Cài đặt ứng dụng"
+      className="flex items-center justify-between gap-2 p-2 text-sm text-[#24334B] bg-white"
+    >
+      {install ? (
+        <button type="button" className="underline p-2" onClick={install}>
+          Cài SSI Training trên thiết bị
+        </button>
+      ) : (
+        <p>Để cài SSI Training, chọn Chia sẻ → Thêm vào Màn hình chính.</p>
+      )}
+      <button type="button" className="p-2" aria-label="Đóng gợi ý cài đặt" onClick={() => setHidden(true)}>
+        <X size={18} />
+      </button>
+    </section>
+  );
+}
+
+export function UpdatePrompt({ release }: ReleaseProps) {
+  const { update, message, activate, dismiss } = useContext(controls);
+  const [version, setVersion] = useState<string | null>(null),
+    [later, setLater] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!native) return;
+    let disposed = false,
+      lastCheck = Date.now();
+    async function check(refresh: boolean) {
+      try {
+        const { App } = await import('@capacitor/app');
+        const installed = Number((await App.getInfo()).build);
+        const latest = refresh ? (await apiClient.getHealth()).androidRelease : release;
+        if (!disposed) setVersion(newerAndroid(latest, installed));
+      } catch {
+        /* Optional update checks must not block login. */
+      }
+    }
+    void check(false);
+    const resume = () => {
+      if (navigator.onLine && Date.now() - lastCheck > 300000) {
+        lastCheck = Date.now();
+        void check(true);
+      }
+    };
+    window.addEventListener('focus', resume);
+    return () => {
+      disposed = true;
+      window.removeEventListener('focus', resume);
+    };
+  }, [release?.build, release?.version]);
+  if (native ? !version || version === later : !update && !message) return null;
+  return (
+    <aside
+      role="status"
+      aria-label="Cập nhật ứng dụng"
+      className="fixed bottom-[max(16px,env(safe-area-inset-bottom))] inset-x-3 sm:left-auto sm:max-w-sm z-40 rounded-2xl border p-4 bg-white shadow-xl text-sm text-[#24334B]"
+    >
+      {version ? (
+        <a
+          href={apkUrl(version)!}
+          className="font-semibold text-[#B91335] underline"
+          onClick={(e) => {
+            if (!canReload()) {
+              e.preventDefault();
+              e.stopPropagation();
+              setBusy(true);
+            }
+          }}
+        >
+          Tải bản cập nhật Android {version}
+        </a>
+      ) : (
+        update && (
+          <button type="button" className="font-semibold text-[#B91335] underline" onClick={activate}>
+            Có phiên bản mới — cập nhật khi sẵn sàng
+          </button>
+        )
+      )}
+      {message && <p className="mt-2">{message}</p>}
+      {busy && <p>Hãy lưu dữ liệu và hoàn tất thao tác trước khi cập nhật.</p>}
+      <button
+        type="button"
+        className="block mt-2 py-2 underline"
+        onClick={() => {
+          setLater(version);
+          dismiss();
+        }}
+      >
+        Để sau
+      </button>
+    </aside>
+  );
 }
