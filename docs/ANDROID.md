@@ -1,5 +1,9 @@
 # Android thử nghiệm SSI Training
 
+### 0.3.12 · Giao diện V4 cho web và Android
+
+Bố cục, màu, font Be Vietnam Pro và dashboard đối chiếu với HTML V4. Trang Chấm công hiển thị bốn số liệu tổng hợp từ dữ liệu thật. Giữ phiên đăng nhập và phân quyền hiện hành. Android debug APK dùng versionCode 14.
+
 ### 0.3.11 · Chấm công theo tài khoản và đăng ký buổi training
 
 VersionCode 13 cho học viên chấm công, đăng ký lịch tuần và đề xuất ngoại lệ khi chưa tham gia khóa học hoặc đợt thực tập. Lịch sử chấm công được giữ theo tài khoản. Trong Lịch học, admin/mentor tạo đăng ký training/talkshow theo đợt, học viên chọn tham gia và người phụ trách điểm danh từng buổi. Cần migration 0071 và 0072. Xem [hướng dẫn đăng ký buổi](TRAINING_REGISTRATION.md).
