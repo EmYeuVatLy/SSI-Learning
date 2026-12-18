@@ -1,0 +1,51 @@
+{
+  "dateLocal": "2026-12-12",
+  "timezone": "Asia/Saigon",
+  "environment": "Windows, Docker Supabase, Chrome desktop; local only",
+  "typecheck": "passed",
+  "viteBuild": "passed",
+  "workerDryRun": "passed; not deployed",
+  "unitPassed": 16,
+  "integrationPassed": 24,
+  "browserScenariosPassed": 4,
+  "freshInstallMigrations": 42,
+  "restore": {
+    "tablesCompared": 79,
+    "filesVerified": 1,
+    "loginAfterRestart": true,
+    "privateFileAfterRestart": true,
+    "sourcePreserved": true,
+    "dumpSha256": "3a65854d820af0689793db91a4a52fa9d828058fd3df7d26443a3fa12226c62d"
+  },
+  "load": {
+    "learners": 100,
+    "checklistRows": 2000,
+    "requests": 100,
+    "concurrency": 10,
+    "failures": 0,
+    "p50Ms": 1005,
+    "p95Ms": 1646,
+    "maxMs": 2143,
+    "adminWorkspaceMs": 1466,
+    "scopeIsolation": true,
+    "measuredAt": "2026-12-12T08:49:15.805Z"
+  },
+  "runtimeDependencyAuditVulnerabilities": 0,
+  "pending": [
+    "Supabase cloud connection",
+    "hosting deployment and online checks",
+    "real Google OAuth",
+    "program owner acceptance"
+  ],
+  "vercelEntryPointTestsPassed": 3,
+  "vercelDeployed": false,
+  "databaseCron": {
+    "verifiedAt": "2026-12-12T08:54:13.028Z",
+    "realPgCron": true,
+    "browserIndependent": true,
+    "normalSchedule": "*/5 * * * *",
+    "temporaryDrillSucceeded": true,
+    "objectiveScore": 100,
+    "clientExecutionDenied": true
+  }
+}
