@@ -88,6 +88,19 @@ function Stat({
     </Panel>
   );
 }
+function ChecklistStat({ report }: { report: PerformanceReport }) {
+  const done = report.rows.reduce((n, row) => n + row.checklist_done, 0);
+  const total = report.rows.reduce((n, row) => n + row.checklist_total, 0);
+  const paged = report.total > report.rows.length;
+  return (
+    <Stat
+      label={paged ? 'Checklist duyệt · trang này' : 'Checklist đã duyệt'}
+      value={total ? `${done}/${total}` : '—'}
+      note={total ? `${percent(done, total)} mục đã duyệt` : 'Chưa có checklist'}
+      icon={ClipboardCheck}
+    />
+  );
+}
 function Bar({
   label,
   value,
@@ -215,18 +228,24 @@ function useReport(filters: PerformanceFilters, revision: number, actor?: UserPr
   }, [key, revision, wake, actor, sync]);
   return { data, error, loading };
 }
-function PersonalKpiTrend({ journals }: { journals: NonNullable<PerformanceReport['detail']>['journals'] }) {
-  const rows = [...journals].sort((a, b) => a.due_at.localeCompare(b.due_at));
+function PersonalKpiTrend({ detail }: { detail: NonNullable<PerformanceReport['detail']> }) {
+  const rows = [...detail.journals].sort((a, b) => a.due_at.localeCompare(b.due_at));
   return (
     <Panel className="perf-panel">
       <h2>KPI theo tuần báo cáo</h2>
-      <KpiChart mode="line" rows={rows.map((journal) => ({
-        period_code: journal.id,
-        label: journal.period_label,
-        due: journal.due_at,
-        count: journal.kpi_published && journal.published_summary?.overallPercent != null ? 1 : 0,
-        value: journal.kpi_published ? journal.published_summary?.overallPercent ?? null : null,
-      }))} />
+      <KpiChart mode="line" rows={rows.map((journal) => {
+        const snapshot = journal.id === detail.kpiSource ? detail.learner.kpi : null;
+        const value = journal.kpi_published
+          ? snapshot ?? journal.published_summary?.overallPercent ?? null
+          : null;
+        return {
+          period_code: journal.id,
+          label: journal.period_label,
+          due: journal.due_at,
+          count: value == null ? 0 : 1,
+          value,
+        };
+      })} />
     </Panel>
   );
 }
@@ -414,16 +433,6 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
             </button>
           );
         })}
-        <button
-          className={button}
-          onClick={() => {
-            setSelected(null);
-            setMentor(null);
-            setFilters({ ...performancePeriod(today, 'month'), page: 1, pageSize: 20 });
-          }}
-        >
-          Đặt lại
-        </button>
       </div>
       <form
         className="perf-filters"
@@ -448,7 +457,7 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
               update({ intakeId: e.target.value || undefined, courseId: undefined, mentorId: undefined })
             }
           >
-            <option value="">Tất cả trong quyền</option>
+            <option value="">Tất cả đợt</option>
             {data?.intakes.map((i) => (
               <option key={i.id} value={i.id}>
                 {i.code} · {i.name}
@@ -463,7 +472,7 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
             value={filters.courseId ?? ''}
             onChange={(e) => update({ courseId: e.target.value || undefined })}
           >
-            <option value="">Tất cả trong quyền</option>
+            <option value="">Tất cả khóa học</option>
             {data?.courses.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.code} · {c.name}
@@ -486,6 +495,11 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
             </select>
           </label>
         )}
+        <button type="button" className={button} onClick={() => {
+          setSelected(null);
+          setMentor(null);
+          setFilters({ ...performancePeriod(today, 'month'), page: 1, pageSize: 20 });
+        }}>Đặt lại</button>
         {filters.mentorId && (
           <button type="button" className={button} onClick={() => update({ mentorId: undefined })}>
             Bỏ lọc mentor
@@ -493,6 +507,8 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
         )}
       </form>
       </div>
+      <details className="perf-period-note">
+        <summary className="cursor-pointer">Phạm vi và cách chọn kỳ báo cáo</summary>
       <p className="perf-scope">
         <Info size={15} aria-hidden="true" />
         {actor.role === 'admin'
@@ -502,8 +518,7 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
             : 'Chỉ dữ liệu của bạn'}{' '}
         · UTC+7 · {dateLabel(filters.from)} – {dateLabel(filters.to)}
       </p>
-      <details className="perf-period-note">
-        <summary className="cursor-pointer">Cách chọn kỳ báo cáo</summary>KPI và nhật ký được chọn theo{' '}
+        KPI và nhật ký được chọn theo{' '}
         <strong>tuần báo cáo</strong> giao khoảng ngày trên, kể cả khi hạn nộp ở tuần sau. Công theo ngày làm; bài
         tập theo hạn nộp; bài kiểm tra theo ngày nộp.
       </details>
@@ -539,28 +554,23 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
               {tab !== 'personal' && (
                 <div className="perf-stats">
                   <Stat
-                    label="Thực tập sinh"
-                    value={data.summary.learners}
-                    note="Người duy nhất trong bộ lọc"
-                    icon={Users}
-                  />
-                  <Stat
                     label="KPI công bố bình quân"
                     value={number(data.summary.kpiAverage, '%')}
-                    note={`${data.summary.published}/${data.summary.learners} người có KPI công bố`}
+                    note={`${data.summary.published}/${data.summary.learners} người có KPI`}
                     icon={BarChart3}
                   />
                   <Stat
-                    label="Công việc quá hạn"
-                    value={data.summary.overdue}
-                    note="Bài tập và nhiệm vụ chưa nộp / cần sửa"
-                    icon={Clock}
+                    label="Học viên trong phạm vi"
+                    value={data.summary.learners}
+                    note={`${data.summary.overdue} công việc quá hạn`}
+                    icon={Users}
                   />
+                  <ChecklistStat report={data} />
                   <Stat
                     label="Hồ sơ chờ xử lý"
                     value={data.summary.pending}
-                    note="Nhật ký, bài tập/thi chờ chấm, công, lịch / ngoại lệ"
-                    icon={ClipboardCheck}
+                    note="Nhật ký, bài nộp, công, lịch"
+                    icon={Clock}
                   />
                 </div>
               )}
@@ -568,7 +578,10 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
                 data.detail ? (
                   <LearnerDetail detail={data.detail} onPeriod={latestPeriod} />
                 ) : (
-                  <Panel className="perf-empty">Chưa có hồ sơ thực tập trong khoảng ngày đã chọn.</Panel>
+                  <Panel className="perf-empty">
+                    <p>Chưa có hồ sơ thực tập trong khoảng ngày đã chọn.</p>
+                    {!data.intakes.length && <p>Không có đợt nào đang hiển thị. Nếu đã được phân công, hãy nhờ quản trị viên kiểm tra đợt thực tập và mục lưu trữ.</p>}
+                  </Panel>
                 )
               ) : (
                 <>
@@ -885,7 +898,7 @@ function LearnerDetail({
         ký. Lịch: {p.schedules_pending}; ngoại lệ: {p.exceptions_pending}.
       </p>
       <div className="perf-columns perf-v4-overview">
-        <PersonalKpiTrend journals={d.journals} />
+        <PersonalKpiTrend detail={d} />
         <PersonalProgress person={p} />
       </div>
       <ScoreChart detail={d} />

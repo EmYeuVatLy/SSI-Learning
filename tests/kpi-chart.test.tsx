@@ -22,3 +22,11 @@ test('an empty KPI chart explains missing data without inventing a zero score', 
   assert.match(html, /Chưa có KPI công bố/);
   assert.doesNotMatch(html, /class="perf-chart-point"/);
 });
+
+test('weeks with only unpublished journals have a visible explanation and no plotted zeros', () => {
+  const rows = [{ period_code: 'w1', label: 'Tuần đầu', due: '2026-12-18', count: 0, value: null }];
+  const html = renderToStaticMarkup(createElement(KpiChart, { rows, mode: 'line' }));
+  assert.match(html, /Chưa có KPI công bố/);
+  assert.match(html, /Tuần đầu/);
+  assert.doesNotMatch(html, /class="perf-chart-point"/);
+});

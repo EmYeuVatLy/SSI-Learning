@@ -26,6 +26,7 @@ test('populated default dashboard and staff modal show current-week KPI, pending
   let scope=page.locator('.performance-dashboard');
   if(actor!==demo.learner){await page.getByLabel('Đợt',{exact:true}).selectOption(demo.intakeId);await page.getByRole('button',{name:'Xem dashboard '+demo.learner.username,exact:true}).click();scope=page.getByRole('dialog');}
   await expect(scope.locator('.perf-stats').getByText('78,9%',{exact:true}).first()).toBeVisible();await expect(scope.getByText('Đã nộp · Chờ chấm tự luận',{exact:true})).toBeVisible();await expect(scope.getByText(/Khóa kiểm thử tự động · /)).toBeVisible();await expect(scope.getByText('DỮ LIỆU MÔ PHỎNG',{exact:true})).toBeVisible();await expect(scope.getByRole('meter',{name:'Video',exact:true})).toHaveAttribute('aria-valuenow','80');
+  await expect(scope.locator('.perf-chart-point .perf-chart-value')).toHaveText('78,9%');
   if(actor!==demo.learner)await page.keyboard.press('Escape');
   await page.locator('header').getByRole('button').filter({hasText:actor.username}).click();await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await expect(page.locator('#login-username')).toBeVisible();
  }

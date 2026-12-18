@@ -8,15 +8,18 @@ export function KpiChart({ rows, mode = 'bar' }: { rows: PerformanceReport['tren
   const [active, setActive] = useState<number | null>(null);
   const values = rows.slice(-12);
   const max = Math.max(100, Math.ceil(Math.max(0, ...values.map(r => r.value ?? 0)) / 25) * 25);
-  const x = (i: number) => 60 + (i + .5) * 600 / Math.max(1, values.length);
+  const width = Math.max(340, 80 + values.length * 76);
+  const x = (i: number) => 54 + (i + .5) * (width - 70) / Math.max(1, values.length);
+  const hasPublished = values.some(r => r.value != null);
   const y = (n: number) => 220 - n / max * 180;
   const label = (n: number | null) => n == null ? 'Chưa công bố' : new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(n) + '%';
   return <div className="perf-chart">
     <div className="perf-chart-legend"><span><i />KPI đã công bố</span><span>Đơn vị: % · {values.length} kỳ</span></div>
-    <svg viewBox="0 0 700 275" role="img" aria-labelledby={titleId}>
+    <div className="perf-chart-scroll" tabIndex={0} role="region" aria-label="Biểu đồ KPI theo kỳ">
+    <svg viewBox={`0 0 ${width} 275`} style={{ minWidth: width }} role="img" aria-labelledby={titleId}>
       <title id={titleId}>{'KPI theo kỳ. ' + (values.length ? values.map(r => `${r.label}: ${label(r.value)}, ${r.count} người`).join('; ') : 'Chưa có kỳ KPI đã công bố trong khoảng này.')}</title>
       {[0, 1, 2, 3, 4].map(tick => <g key={tick} aria-hidden="true">
-        <line x1="52" x2="675" y1={y(max * tick / 4)} y2={y(max * tick / 4)} stroke="#dfe5ec" />
+        <line x1="52" x2={width - 12} y1={y(max * tick / 4)} y2={y(max * tick / 4)} stroke="#dfe5ec" />
         <text x="43" y={y(max * tick / 4) + 4} textAnchor="end">{max * tick / 4}%</text>
       </g>)}
       {mode === 'line' && values.map((r, i) => i > 0 && r.value != null && values[i - 1].value != null ? <line key={r.period_code} x1={x(i - 1)} y1={y(values[i - 1].value!)} x2={x(i)} y2={y(r.value)} stroke="#c8102e" strokeWidth="3" /> : null)}
@@ -27,10 +30,11 @@ export function KpiChart({ rows, mode = 'bar' }: { rows: PerformanceReport['tren
           {mode === 'bar' ? <rect x={x(i) - Math.min(22, 170 / values.length)} y={y(r.value)} width={Math.min(44, 340 / values.length)} height={220 - y(r.value)} rx="4" fill={active === i ? '#8f0d25' : '#c8102e'} /> : <circle cx={x(i)} cy={y(r.value)} r={active === i ? 7 : 5} fill="#c8102e" stroke="white" strokeWidth="2" />}
           <text x={x(i)} y={Math.max(22, y(r.value) - 10)} textAnchor="middle" className="perf-chart-value">{label(r.value)}</text>
         </g>}
-        <text x={x(i)} y="247" textAnchor="middle" aria-hidden="true">{values.length > 6 ? i + 1 : r.label.slice(0, 18)}</text>
+        <text x={x(i)} y="247" textAnchor="middle" aria-hidden="true">{r.label.length > (values.length > 2 ? 8 : 14) ? `Kỳ ${i + 1}` : r.label}</text>
       </g>)}
     </svg>
-    {!values.length && <p className="perf-chart-empty">Chưa có KPI công bố trong khoảng ngày đã chọn.</p>}
+    </div>
+    {!hasPublished && <p className="perf-chart-empty">Chưa có KPI công bố trong khoảng ngày đã chọn.</p>}
     <details className="perf-chart-data"><summary>Xem số liệu biểu đồ</summary>
       <div role="region" aria-label="Số liệu KPI theo kỳ" tabIndex={0} className="perf-table"><table><thead><tr><th>Kỳ báo cáo</th><th>KPI công bố</th><th>Số người có KPI</th></tr></thead><tbody>{values.map(r => <tr key={r.period_code}><td>{r.label}</td><td>{label(r.value)}</td><td>{r.count}</td></tr>)}</tbody></table></div>
     </details>
