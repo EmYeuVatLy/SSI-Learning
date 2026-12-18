@@ -383,7 +383,7 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
             <RefreshCw size={16} />
             Tải lại
           </button>
-          <button className={button + " perf-export"} onClick={() => void download()} disabled={!data || loading || exporting}>
+          <button aria-label="CSV trang này" className={button + " perf-export"} onClick={() => void download()} disabled={!data || loading || exporting}>
             <Download size={16} />
             Xuất CSV
           </button>

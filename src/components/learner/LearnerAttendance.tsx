@@ -89,6 +89,10 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
     [state.attendance, actor.id]
   );
 
+  const confirmedDays = myRecords.filter((record) => record.checkInStatus === 'Đã xác nhận' && record.checkOutStatus === 'Đã xác nhận');
+  const pendingDays = myRecords.filter((record) => record.checkInStatus === 'Chờ duyệt' || record.checkOutStatus === 'Chờ duyệt');
+  const onTimeDays = confirmedDays.filter((record) => record.conclusion === 'Đúng giờ');
+  const lateDays = confirmedDays.filter((record) => record.conclusion === 'Trễ');
   const todayRecord = useMemo(
     () => myRecords.find((r) => r.date === serverToday),
     [myRecords, serverToday]
@@ -157,7 +161,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
-            Chấm công hằng ngày
+            Chấm công
           </h1>
           <p className="text-sm text-[#5B6B84] mt-1">
             Giờ Việt Nam (UTC+7). Giờ tự khai cần Quản trị/Mentor kiểm tra và xác nhận mới được tính công hợp lệ.
@@ -180,7 +184,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
       </div>
 
       {/* Today Clock-in/out Panel */}
-      <Panel className="p-6">
+      <Panel className="p-6 ssi-attendance-today">
         <div className="grid grid-cols-12 gap-6 items-center">
           <div className="col-span-7 space-y-2">
             <div className="flex items-center gap-2 text-xs font-medium text-[#5B6B84]">
@@ -267,6 +271,21 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
             })}>Tải lại trạng thái ca</button>
         </div>}
       </Panel>
+
+      <div className="ssi-attendance-metrics" aria-label="Tổng hợp chấm công">
+        {[
+          ['Ngày công đã xác nhận', confirmedDays.length],
+          ['Đúng giờ', onTimeDays.length],
+          ['Đi trễ', lateDays.length],
+          ['Chờ duyệt', pendingDays.length],
+        ].map(([label, value]) => (
+          <Panel className="ssi-attendance-metric" key={label}>
+            <span>{label}</span>
+            <strong className="font-mono-num">{value}</strong>
+            <small>ngày</small>
+          </Panel>
+        ))}
+      </div>
 
       {/* Attendance History Table */}
       <WorkSchedulePanel state={state} actor={actor} onRunMutation={onRunMutation}/>

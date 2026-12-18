@@ -274,3 +274,12 @@ body:has(.ssi-v4 .ssi-exam-room) .ssi-install-banner {
  .ssi-v4 .perf-stat-label svg { padding:5px; }
  .ssi-v4 .perf-value { font-size:27px; }
 }
+
+.ssi-attendance-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.ssi-v4 .ssi-attendance-metric { padding:17px 18px 16px; }
+.ssi-attendance-metric span { display:block; color:#536278; font-size:14px; }
+.ssi-attendance-metric strong { display:inline-block; margin-top:10px; color:#182f4a; font-size:32px; line-height:1.2; }
+.ssi-attendance-metric small { margin-left:5px; color:#58697d; font-size:13px; }
+.ssi-v4 .ssi-attendance-today { border-radius:10px; }
+@media(max-width:1023px) { .ssi-attendance-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:480px) { .ssi-attendance-metric span { font-size:12px; } .ssi-attendance-metric strong { font-size:27px; } }
