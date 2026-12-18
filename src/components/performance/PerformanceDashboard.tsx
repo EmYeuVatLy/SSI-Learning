@@ -371,7 +371,7 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
         <div>
           <h1 id="performance-title">
             {actor.role === 'learner'
-              ? 'Dashboard của tôi'
+              ? 'Hiệu suất cá nhân'
               : actor.role === 'mentor'
                 ? 'Hiệu suất nhóm phụ trách'
                 : 'Dashboard hiệu suất'}
@@ -385,7 +385,7 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
           </button>
           <button className={button + " perf-export"} onClick={() => void download()} disabled={!data || loading || exporting}>
             <Download size={16} />
-            CSV trang này
+            Xuất CSV
           </button>
           <button
             className={button}
@@ -421,10 +421,11 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
           </button>
         ))}
       </nav>
+      <div className="perf-filter-panel">
       <div className="perf-presets" role="group" aria-label="Chọn nhanh khoảng ngày">
         {(
           [
-            ['month', 'Tháng này đến hôm nay'],
+            ['month', 'Tháng này'],
             ['previous-month', 'Tháng trước'],
             ['30-days', '30 ngày gần đây'],
           ] as const
@@ -449,7 +450,7 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
             setFilters({ ...performancePeriod(today, 'month'), page: 1, pageSize: 20 });
           }}
         >
-          Đặt lại bộ lọc
+          Đặt lại
         </button>
       </div>
       <form
@@ -519,6 +520,7 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
           </button>
         )}
       </form>
+      </div>
       <p className="perf-scope">
         <Info size={15} aria-hidden="true" />
         {actor.role === 'admin'

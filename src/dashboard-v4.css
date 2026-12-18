@@ -9,7 +9,7 @@
   --ssi-v4-muted: #475569;
   background: var(--ssi-v4-bg);
   color: var(--ssi-v4-text);
-  font-family: 'Segoe UI', Arial, sans-serif;
+  font-family: 'Be Vietnam Pro', sans-serif;
 }
 .ssi-v4 :is(.ssi-sidebar, .ssi-topbar, .ssi-panel, .perf-panel, .perf-stat, .perf-filters) {
   border-color: var(--ssi-v4-border);
@@ -238,4 +238,39 @@ body:has(.ssi-v4 .ssi-exam-room) .ssi-install-banner {
 @media (max-width: 600px) {
   .ssi-v4 .perf-stat-label { font-size: 12px; }
   .ssi-v4 .perf-stat p { font-size: 12px; }
+}
+
+/* Align the live shell and report controls with the approved V4 HTML. */
+.ssi-v4 .ssi-sidebar { background:#fff; border-color:#dfe5ec; }
+.ssi-v4 .ssi-sidebar nav { padding-top:10px; }
+.ssi-v4 .ssi-sidebar .ssi-nav-group { margin:15px 11px 5px; color:#64748b; }
+.ssi-v4 .ssi-sidebar nav a { min-height:43px; padding-block:9px; }
+.ssi-v4 .ssi-sidebar nav a[aria-current="page"]::before { inset:7px auto 7px 0; }
+.ssi-v4 .ssi-topbar { border-color:#dfe5ec; }
+.ssi-v4 .ssi-main { background:#f4f6f9; }
+.ssi-v4 .performance-dashboard { color:#182637; gap:16px; }
+.ssi-v4 .perf-heading h1 { color:#182f4a; font-size:29px; line-height:1.25; margin:2px 0 5px; }
+.ssi-v4 .perf-heading p { font-size:14px; color:#58697d; }
+.ssi-v4 .perf-button { border-color:#dfe5ec; border-radius:7px; font-size:13px; min-height:40px; }
+.ssi-v4 .perf-export { background:#c8102e; color:#fff; border-color:#c8102e; }
+.ssi-v4 .perf-export:hover:not(:disabled) { background:#ad0e28; color:#fff; border-color:#ad0e28; }
+.ssi-v4 .perf-filter-panel { background:#fff; border:1px solid #dfe5ec; border-radius:10px; padding:12px; }
+.ssi-v4 .perf-presets { margin-bottom:11px; }
+.ssi-v4 .perf-presets [aria-pressed=true] { background:#fdf0f2; color:#c8102e; border-color:#edb8c4; }
+.ssi-v4 .perf-filters { background:none; border:0; box-shadow:none; padding:0; border-radius:0; }
+.ssi-v4 .perf-filters label { font-size:13px; color:#58697d; max-width:none; }
+.ssi-v4 .perf-filters :is(input,select) { background:#f7f9fb; border-color:#dfe5ec; font-size:14px; }
+.ssi-v4 .perf-stat, .ssi-v4 .perf-panel { background:#fff; border:1px solid #dfe5ec; border-radius:10px; box-shadow:0 1px 2px #192d4508; }
+.ssi-v4 .perf-stat { padding:17px 18px 16px; }
+.ssi-v4 .perf-stat-label { font-size:14px; color:#536278; }
+.ssi-v4 .perf-stat-label svg { box-sizing:content-box; padding:7px; border-radius:7px; background:#fdf0f2; color:#c8102e; }
+.ssi-v4 .perf-value { color:#182f4a; font-size:32px; letter-spacing:-.6px; }
+.ssi-v4 .perf-panel h2 { font-size:17px; color:#182f4a; }
+@media(max-width:760px) {
+ .ssi-v4 .perf-heading h1 { font-size:24px; }
+ .ssi-v4 .perf-filter-panel { padding:12px; }
+ .ssi-v4 .perf-filters label { min-width:min(135px,100%); }
+ .ssi-v4 .perf-stat-label { font-size:12px; }
+ .ssi-v4 .perf-stat-label svg { padding:5px; }
+ .ssi-v4 .perf-value { font-size:27px; }
 }

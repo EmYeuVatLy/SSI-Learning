@@ -259,7 +259,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               SSI Training
             </div>
             <div className="text-[11px] text-[#5B6B84] whitespace-nowrap truncate">
-              {space === 'learner' ? 'Cổng Người học' : 'Cổng Quản trị & Mentor'}
+              {space === 'learner' ? 'Cổng người học' : 'Cổng quản trị đào tạo'}
             </div>
           </div>
         </div>
