@@ -26,7 +26,7 @@ test('Admin creates an intake and course, learner opens assigned course in anoth
  await admin.locator('#course-cohort').selectOption(createdIntake);await admin.locator('#course-start').fill(getVnNow().date);await admin.locator('#course-end').fill('2027-12-31');
  const courseResponse=admin.waitForResponse(r=>r.url().endsWith('/api/courses')&&r.request().method()==='POST');
  await admin.getByRole('button',{name:'Tạo khóa học',exact:true}).click();const course=await courseResponse;expect(course.status()).toBe(201);
- await expect(admin.getByRole('dialog')).toHaveCount(0);await expect(admin.getByText('Khóa thao tác giao diện QA',{exact:true})).toBeVisible();
+ await expect(admin.getByRole('dialog')).toHaveCount(0);await expect(admin.getByRole('region',{name:'Danh sách khóa học'}).getByRole('button',{name:'Khóa thao tác giao diện QA',exact:true})).toBeVisible();
  await learner.getByRole('button',{name:'Khóa học & thực tập',exact:true}).click();await openQaCourse(learner,f);
  await expect(learner.getByRole('heading',{name:'Khóa kiểm thử tự động',exact:true})).toBeVisible();
  await learner.reload();await expect(learner.getByRole('heading',{name:'Khóa kiểm thử tự động',exact:true})).toBeVisible();

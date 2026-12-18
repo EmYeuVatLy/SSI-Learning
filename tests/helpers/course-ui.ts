@@ -19,6 +19,13 @@ export async function qaCourseCard(
     throw new Error("Blocked: course is not owned by this QA fixture");
   const card = page.locator(`[data-course-id="${f.courseId}"]`);
   await expect(card).toHaveCount(1);
+  if (!(await card.isVisible())) {
+    const row = page.getByRole("region", { name: "Danh sách khóa học" }).locator("tr", {
+      has: page.getByRole("button", { name: "Chi tiết", exact: true }),
+    }).filter({ hasText: data.code });
+    await row.getByRole("button", { name: "Chi tiết", exact: true }).click();
+    await expect(card).toBeVisible();
+  }
   return card;
 }
 export async function openQaCourse(

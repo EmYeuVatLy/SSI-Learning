@@ -283,3 +283,42 @@ body:has(.ssi-v4 .ssi-exam-room) .ssi-install-banner {
 .ssi-v4 .ssi-attendance-today { border-radius:10px; }
 @media(max-width:1023px) { .ssi-attendance-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:480px) { .ssi-attendance-metric span { font-size:12px; } .ssi-attendance-metric strong { font-size:27px; } }
+
+/* Course directory follows the linked V4 prototype on larger screens. */
+.ssi-course-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; border:1px solid #dfe5ec; border-radius:10px; overflow:hidden; background:#fff; }
+.ssi-v4 .ssi-course-summary-item { display:flex; flex-direction:column; gap:4px; min-width:0; padding:15px 18px; border:0; border-right:1px solid #dfe5ec; border-radius:0; box-shadow:none; }
+.ssi-v4 .ssi-course-summary-item:last-child { border-right:0; }
+.ssi-course-summary-item span { font-size:13px; color:#58697d; }
+.ssi-course-summary-item strong { font-size:26px; line-height:1.2; color:#182f4a; }
+.ssi-course-summary-item small { font-size:12px; color:#58697d; }
+.ssi-course-table-panel { border-radius:10px; }
+.ssi-course-table-title { padding:15px 18px; border-bottom:1px solid #dfe5ec; font-size:16px; font-weight:700; color:#182f4a; }
+.ssi-course-table { width:100%; border-collapse:collapse; text-align:left; font-size:13px; }
+.ssi-course-table th { padding:11px 14px; background:#f7f9fb; border-bottom:1px solid #dfe5ec; color:#58697d; font-weight:650; white-space:nowrap; }
+.ssi-course-table td { padding:12px 14px; border-bottom:1px solid #e9edf1; vertical-align:middle; }
+.ssi-course-table td:first-child { min-width:190px; }
+.ssi-course-table td small { display:block; color:#58697d; font-size:11px; margin-top:3px; }
+.ssi-course-link { color:#c8102e; font-weight:650; text-align:left; }
+.ssi-course-link:hover { text-decoration:underline; }
+.ssi-course-table-actions { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.ssi-course-open { background:#c8102e; color:white; border-radius:7px; padding:7px 10px; font-weight:650; }
+.ssi-course-open:hover { background:#ad0e28; }
+.ssi-course-edit { border:1px solid #dfe5ec; border-radius:7px; padding:6px 9px; }
+.ssi-course-table-footer { padding:11px 16px; font-size:12px; color:#58697d; }
+.ssi-course-cards { display:block; }
+.ssi-course-cards > .ssi-course-detail { display:none; }
+.ssi-course-cards > .ssi-course-detail.is-expanded { display:block; }
+.ssi-course-cards > * + * { margin-top:16px; }
+.ssi-v4 .perf-personal-progress > strong { display:block; color:#182f4a; font-size:32px; line-height:1.25; margin:12px 0 5px; }
+.ssi-v4 .perf-personal-progress-row { display:flex; align-items:baseline; justify-content:space-between; gap:14px; padding:8px 0; border-bottom:1px solid #e9edf1; color:#58697d; font-size:13px; }
+.ssi-v4 .perf-personal-progress-row b { color:#182f4a; white-space:nowrap; }
+.ssi-v4 .perf-personal-progress .perf-track { margin:3px 0 8px; }
+@media(max-width:1050px) {
+ .ssi-course-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .ssi-v4 .ssi-course-summary-item:nth-child(2) { border-right:0; }
+ .ssi-v4 .ssi-course-summary-item:nth-child(-n+2) { border-bottom:1px solid #dfe5ec; }
+ .ssi-course-table-panel { display:none; }
+ .ssi-course-cards { display:block; }
+ .ssi-course-cards > .ssi-course-detail { display:block; }
+ .ssi-course-cards > * + * { margin-top:16px; }
+}

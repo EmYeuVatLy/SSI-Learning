@@ -58,6 +58,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
     setSessionLocation(session?.locationOrLink || 'Phòng đào tạo chi nhánh SSI');setSessionReason('');setSessionError('');
   };
   const [selectedCohortFilter, setSelectedCohortFilter] = useState<string>('all');
+  const [expandedCourseId, setExpandedCourseId] = useState<string | null>(null);
   const [courseModalOpen, setCourseModalOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -468,7 +469,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
-            Quản lý Khóa học &amp; Đợt thực tập
+            Khóa học &amp; đợt
           </h1>
           <p className="text-sm text-[#5B6B84] mt-1">
             Tạo đợt thực tập/học việc, cấu hình khóa học, bổ sung học liệu/bài tập/quiz, chấm bài và điểm danh buổi học.
@@ -495,6 +496,21 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
             </button>
           </div>
         )}
+      </div>
+
+      <div className="ssi-course-summary" aria-label="Tổng quan khóa học và đợt">
+        {[
+          ['Đợt thực tập', visibleCohorts.length, 'Đợt trong phạm vi'],
+          ['Khóa học', scopedCourses.length, 'Khóa theo bộ lọc'],
+          ['Học viên', new Set(scopedCourses.flatMap((course) => course.enrolledUserIds)).size, 'Người đã ghi danh'],
+          ['Bài kiểm tra', scopedCourses.reduce((count, course) => count + course.quizzes.length, 0), 'Trong các khóa học'],
+        ].map(([label, value, description]) => (
+          <Panel key={label} className="ssi-course-summary-item">
+            <span>{label}</span>
+            <strong className="font-mono-num">{value}</strong>
+            <small>{description}</small>
+          </Panel>
+        ))}
       </div>
 
       {actor.role==='admin'&&<TrainingShelf items={state.shelf} run={onRunMutation}/>}
@@ -610,6 +626,36 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
         />
       ) : (
         <div className="space-y-4">
+          <Panel className="ssi-course-table-panel overflow-hidden">
+            <h2 className="ssi-course-table-title">Khóa học</h2>
+            <div className="overflow-x-auto" role="region" aria-label="Danh sách khóa học">
+              <table className="ssi-course-table">
+                <thead><tr>
+                  <th>Khóa học</th><th>Đợt</th><th>Sĩ số</th><th>Học liệu</th>
+                  <th>Bài tập</th><th>Kiểm tra</th><th>Trạng thái</th><th>Thao tác</th>
+                </tr></thead>
+                <tbody>{scopedCourses.map((course) => (
+                  <tr key={course.id}>
+                    <td><button type="button" onClick={() => onOpenCourse(course.id)} className="ssi-course-link">{course.name}</button><small>{course.code}</small></td>
+                    <td>{course.cohortName}</td>
+                    <td className="font-mono-num">{course.enrolledUserIds.length}</td>
+                    <td className="font-mono-num">{course.materials.length}</td>
+                    <td className="font-mono-num">{course.assignments.length}</td>
+                    <td className="font-mono-num">{course.quizzes.length}</td>
+                    <td><StatusTag label={course.status} tone={mapWorkflowTone(course.status)} /></td>
+                    <td><div className="ssi-course-table-actions">
+                      <button type="button" onClick={() => onOpenCourse(course.id)} className="ssi-course-open">Mở khóa</button>
+                      {actor.role === 'admin' && <button type="button" onClick={() => openEditCourseModal(course)} className="ssi-course-edit">Sửa</button>}
+                      <button type="button" onClick={() => setExpandedCourseId((current) => current === course.id ? null : course.id)} className="ssi-course-edit" aria-expanded={expandedCourseId === course.id} aria-controls={`course-detail-${course.id}`}>{expandedCourseId === course.id ? 'Ẩn chi tiết' : 'Chi tiết'}</button>
+                      {actor.role === 'admin' && <ShelfActions item={{kind:'course',id:course.id,name:course.name,code:course.code,state:'active'}} run={onRunMutation}/>}
+                    </div></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+            <p className="ssi-course-table-footer">Hiển thị {scopedCourses.length} khóa học</p>
+          </Panel>
+          <div className="ssi-course-cards">
           {scopedCourses.map((course) => {
             const pendingSubs = course.assignments.reduce(
               (sum, a) => sum + a.submissions.filter((s) => s.status === 'Đã nộp').length,
@@ -621,7 +667,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
             );
 
             return (
-              <Panel key={course.id} className="p-5" data-course-id={course.id}>
+              <Panel key={course.id} id={`course-detail-${course.id}`} className={`p-5 ssi-course-detail ${expandedCourseId === course.id ? 'is-expanded' : ''}`} data-course-id={course.id}>
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="space-y-1.5 max-w-2xl">
                     <div className="flex items-center gap-2 text-xs text-[#5B6B84]">
@@ -728,6 +774,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
               </Panel>
             );
           })}
+          </div>
         </div>
       )}
 

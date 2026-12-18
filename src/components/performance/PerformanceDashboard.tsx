@@ -237,39 +237,33 @@ function useReport(filters: PerformanceFilters, revision: number, actor?: UserPr
   }, [key, revision, wake, actor, sync]);
   return { data, error, loading };
 }
-function ProgressRings({ person: p }: { person: PerformanceLearner }) {
-  const items = [
-    { name: 'Bài đúng hạn', n: p.assignments_on_time, total: p.assignments_due, color: '#B91335' },
-    { name: 'Checklist', n: p.checklist_done, total: p.checklist_total, color: '#2563a5' },
-    {
-      name: 'Công đã xác nhận',
-      n: p.attendance_confirmed,
-      total: p.attendance_confirmed + p.attendance_pending,
-      color: '#0b806b',
-    },
-  ];
+function PersonalKpiTrend({ journals }: { journals: NonNullable<PerformanceReport['detail']>['journals'] }) {
+  const rows = journals.filter((journal) => journal.kpi_published && journal.published_summary?.overallPercent != null);
   return (
     <Panel className="perf-panel">
-      <h2>Tiến độ trong kỳ</h2>
-      <div className="progress-rings">
-        {items.map(({ name, n, total, color }) => {
-          const rate = safePercent(n, total);
-          return (
-            <div key={name}>
-              <div
-                className="progress-ring"
-                role="img"
-                aria-label={name + ' ' + n + ' / ' + total}
-                style={{ background: 'conic-gradient(' + color + ' ' + (rate ?? 0) + '%, #e9eef5 0)' }}
-              >
-                <strong>{rate === null ? '—' : number(rate, '%')}</strong>
-              </div>
-              <b>{name}</b>
-              <span>{total ? n + ' / ' + total : 'Chưa có dữ liệu'}</span>
-            </div>
-          );
-        })}
+      <h2>KPI theo tuần báo cáo</h2>
+      {rows.length ? <Trend rows={rows.map((journal) => ({
+        period_code: journal.id,
+        label: journal.period_label,
+        due: journal.due_at,
+        count: 1,
+        value: journal.published_summary!.overallPercent,
+      }))} /> : <p className="perf-empty">Chưa có KPI công bố trong khoảng ngày đã chọn.</p>}
+    </Panel>
+  );
+}
+function PersonalProgress({ person: p }: { person: PerformanceLearner }) {
+  const rate = safePercent(p.checklist_done, p.checklist_total);
+  return (
+    <Panel className="perf-panel perf-personal-progress">
+      <h2>Tiến độ thực tập</h2>
+      <strong>{rate === null ? '—' : number(rate, '%')}</strong>
+      <div className="perf-personal-progress-row"><span>Checklist đã duyệt</span><b>{p.checklist_done} / {p.checklist_total}</b></div>
+      <div className="perf-track" role="meter" aria-label="Checklist đã duyệt" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rate ?? 0} aria-valuetext={rate === null ? 'Chưa có checklist áp dụng' : number(rate, '%')}>
+        <div style={{ width: `${rate ?? 0}%` }} />
       </div>
+      <div className="perf-personal-progress-row"><span>Ngày công xác nhận</span><b>{p.attendance_confirmed} ngày</b></div>
+      <div className="perf-personal-progress-row"><span>Chờ xác nhận</span><b>{p.attendance_pending} ngày</b></div>
     </Panel>
   );
 }
@@ -912,10 +906,11 @@ function LearnerDetail({
         Đang chờ: {p.submissions_pending} bài tập, {p.quizzes_pending ?? 0} bài kiểm tra, {p.journals_pending} nhật
         ký. Lịch: {p.schedules_pending}; ngoại lệ: {p.exceptions_pending}.
       </p>
-      <div className="perf-columns">
-        <ProgressRings person={p} />
-        <ScoreChart detail={d} />
+      <div className="perf-columns perf-v4-overview">
+        <PersonalKpiTrend journals={d.journals} />
+        <PersonalProgress person={p} />
       </div>
+      <ScoreChart detail={d} />
       <div className="perf-columns">
         <Panel className="perf-panel">
           <h2>KPI 11 chỉ số · thực tế / mục tiêu</h2>

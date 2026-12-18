@@ -1,5 +1,9 @@
 # Android thử nghiệm SSI Training
 
+### 0.3.13 · Giao diện theo bản HTML V4 liên kết
+
+Trang Khóa học & đợt hiển thị bảng tóm tắt theo mẫu trên desktop; nút Chi tiết mở các thao tác đầy đủ. Dashboard học viên hiển thị KPI theo tuần đã công bố và tiến độ thực tập theo dữ liệu thật. Android debug APK dùng versionCode 15.
+
 ### 0.3.12 · Giao diện V4 cho web và Android
 
 Bố cục, màu, font Be Vietnam Pro và dashboard đối chiếu với HTML V4. Trang Chấm công hiển thị bốn số liệu tổng hợp từ dữ liệu thật. Giữ phiên đăng nhập và phân quyền hiện hành. Android debug APK dùng versionCode 14.
