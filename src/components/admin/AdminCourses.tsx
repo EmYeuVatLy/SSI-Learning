@@ -26,6 +26,7 @@ import type {
 import { apiClient, type QuizQuestionInput } from '../../services/apiClient';
 import { formatVnDate, formatVnDateTime } from '../../utils/lmsHelpers';
 import { EmptyState, Modal, Panel, StatusTag, mapWorkflowTone } from '../common/UiPrimitives';
+import { QuizReviewOptions } from '../common/QuizReviewOptions';
 
 interface AdminCoursesProps {
   state: LmsStoreState;
@@ -382,7 +383,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
     if (contentKind === 'quiz') {
       if(!Number.isInteger(quizDuration)||quizDuration<1||quizDuration>240){setContentError('Nhập thời lượng từ 1 đến 240 phút.');return;}
       if(!Number.isInteger(quizMaxAttempts)||quizMaxAttempts<1||quizMaxAttempts>10){setContentError('Chọn từ 1 đến 10 lượt.');return;}
-      if(quizAllowReview&&!itemHidden&&!reviewAttempts.some(n=>n>=1&&n<=quizMaxAttempts)){setContentError('Chọn lượt công bố đáp án.');return;}
+      if(quizAllowReview&&!itemHidden&&!reviewAttempts.some(n=>n>=1&&n<=quizMaxAttempts)){setContentError('Chọn ít nhất một lượt được xem lại.');return;}
       if (quizQuestionPrompt.trim()) {try{stagedQuestions.push(readManualQuestion());}catch(error){setContentError(error instanceof Error?error.message:'Câu hỏi không hợp lệ.');return;}}
       if(!stagedQuestions.length){setContentError('Cần thêm hoặc nhập ít nhất một câu hỏi.');return;}
       if(stagedQuestions.length>200){setContentError('Tối đa 200 câu hỏi mỗi bài kiểm tra.');return;}
@@ -1259,21 +1260,11 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 text-xs">
-                <input type="checkbox" disabled={itemHidden} checked={quizAllowReview&&!itemHidden}
-                  onChange={e=>{setQuizAllowReview(e.target.checked);setReviewAttempts(e.target.checked?[quizMaxAttempts]:[])}}/>
-                Cho xem đáp án đúng và điểm từng câu sau khi chấm
-              </label>
-              {itemHidden?<p className="text-xs">Điểm và đáp án được ẩn ở mọi lượt.</p>:quizAllowReview&&
-                <fieldset className="text-xs space-y-2">
-                  <legend>Chọn lượt công bố đáp án</legend>
-                  <div className="flex flex-wrap gap-3">
-                  {Array.from({length:Math.min(10,quizMaxAttempts)},(_,i)=>i+1).map(n=>
-                    <label key={n} className="flex gap-1 items-center"><input type="checkbox" checked={reviewAttempts.includes(n)}
-                      onChange={e=>setReviewAttempts(old=>e.target.checked?[...old,n]:old.filter(v=>v!==n))}/>Lượt {n}</label>)}
-                  </div>
-                  {reviewAttempts.some(n=>n<quizMaxAttempts)&&<p className="text-amber-900">Học viên có thể biết đáp án trước lượt tiếp theo.</p>}
-                </fieldset>}
+              <QuizReviewOptions enabled={quizAllowReview} attempts={reviewAttempts} maxAttempts={quizMaxAttempts}
+                hiddenScore={itemHidden} onAttemptsChange={setReviewAttempts} onToggle={enabled => {
+                  setQuizAllowReview(enabled);
+                  setReviewAttempts(enabled ? [quizMaxAttempts] : []);
+                }} />
 
               <div className="rounded-xl border border-[#E4E8F0] bg-white p-3 space-y-2">
                 <div className="text-xs font-semibold text-[#24334B]">Nhập nhiều câu hỏi từ Word hoặc Excel</div>

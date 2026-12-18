@@ -577,19 +577,19 @@ export default function App() {
                 actor={actor}
                 onRunMutation={runMutation}
                 onClockIn={async () => {
-                  await runMutation(
+                  return await runMutation(
                     () => apiClient.clockIn(),
                     'Đã ghi nhận Bắt đầu ca (Trạng thái: Chờ duyệt).'
                   );
                 }}
                 onClockOut={async () => {
-                  await runMutation(
+                  return await runMutation(
                     () => apiClient.clockOut(),
                     'Đã ghi nhận Kết thúc ca (Trạng thái: Chờ duyệt).'
                   );
                 }}
                 onRequestAdjustment={async (recordId, payload) => {
-                  await runMutation(
+                  return await runMutation(
                     () => apiClient.requestCorrection(recordId, payload),
                     'Đã gửi đề nghị điều chỉnh chấm công tới Quản trị.'
                   );

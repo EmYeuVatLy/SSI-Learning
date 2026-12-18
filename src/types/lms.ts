@@ -204,6 +204,8 @@ export interface QuizAttempt {
   learnerId: string;
   attemptNumber: number;
   fullscreenExits?: number;
+  canReview?: boolean;
+  elapsedSeconds?: number;
   startedAt: string;
   expiresAt: string;
   submittedAt?: string;
@@ -233,6 +235,7 @@ export interface CourseQuiz {
   weight: number;
   isHiddenScore: boolean;
   allowReviewAnswers: boolean;
+  reviewAttempts?: number[];
   shuffleQuestions?: boolean;
   questions: QuizQuestion[];
   attempts: QuizAttempt[];

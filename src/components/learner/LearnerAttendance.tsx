@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Clock, FileEdit, LogIn, LogOut } from 'lucide-react';
 import { DEFAULT_SHIFT_CONFIG } from '../../../shared/time';
 import {isScheduledWorkday} from '../../../shared/work-schedule';
 import {WorkSchedulePanel} from '../common/WorkSchedulePanel';
 import {WorkExceptionPanel} from '../common/WorkExceptionPanel';
 import { AttendanceRecord, LmsStoreState, UserProfile } from '../../types/lms';
+import { apiClient } from '../../services/apiClient';
+import { serverNow } from '../../services/serverClock';
 import {
   formatVnDate,
   getVietnamNowParts,
@@ -22,12 +24,12 @@ interface LearnerAttendanceProps {
   state: LmsStoreState;
   actor: UserProfile;
   onRunMutation:(fn:()=>Promise<unknown>,message?:string)=>Promise<boolean>;
-  onClockIn: () => Promise<void>;
-  onClockOut: () => Promise<void>;
+  onClockIn: () => Promise<boolean>;
+  onClockOut: () => Promise<boolean>;
   onRequestAdjustment: (
     recordId: string,
     payload: { requestedIn?: string; requestedOut?: string; reason: string }
-  ) => Promise<void>;
+  ) => Promise<boolean>;
 }
 
 export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
@@ -38,13 +40,15 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
   onClockOut,
   onRequestAdjustment,
 }) => {
-  const [vnClock, setVnClock] = useState(() => getVietnamNowParts());
+  const [vnClock, setVnClock] = useState(() => getVietnamNowParts(new Date(serverNow())));
   const [adjustTarget, setAdjustTarget] = useState<AttendanceRecord | null>(null);
   const [reqIn, setReqIn] = useState('');
   const [reqOut, setReqOut] = useState('');
   const [reqReason, setReqReason] = useState('');
   const [reqError, setReqError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const actionInFlight = useRef(false);
+  const [actionMessage, setActionMessage] = useState('');
 
   const shiftCfg = (state.systemSettings.attendance_shift || {}) as Record<string, unknown>;
   const shiftName = String(shiftCfg.shiftName || DEFAULT_SHIFT_CONFIG.shiftName);
@@ -54,14 +58,27 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
 
   useEffect(() => {
     const t = window.setInterval(() => {
-      setVnClock(getVietnamNowParts());
+      setVnClock(getVietnamNowParts(new Date(serverNow())));
     }, 1000);
-    return () => window.clearInterval(t);
+    const resume = () => {
+      if (document.visibilityState === 'visible') {
+        void apiClient.getServerTime()
+          .then(() => setVnClock(getVietnamNowParts(new Date(serverNow()))))
+          .catch(() => {});
+      }
+    };
+    window.addEventListener('focus', resume);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      window.clearInterval(t);
+      window.removeEventListener('focus', resume);
+      document.removeEventListener('visibilitychange', resume);
+    };
   }, []);
 
-  const serverToday = state.serverVnNow.date || vnClock.date;
+  const serverToday = vnClock.date;
   const intake=state.cohorts.find(c=>c.id===actor.cohortId);
-  const inPeriod=serverToday>=actor.joinDate&&(!actor.endDate||serverToday<=actor.endDate)&&(!intake||serverToday>=intake.startDate&&serverToday<=intake.endDate);
+  const inPeriod=!!actor.membershipId&&!!intake&&intake.status!=='Đã kết thúc'&&serverToday>=actor.joinDate&&(!actor.endDate||serverToday<=actor.endDate)&&serverToday>=intake.startDate&&serverToday<=intake.endDate;
   const scheduledToday=inPeriod&&isScheduledWorkday(state.workSchedules||[],actor.id,actor.cohortId,serverToday,state.calendarHolidays,state.workExceptions);
 
   const myRecords = useMemo(
@@ -76,7 +93,13 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
     () => myRecords.find((r) => r.date === serverToday),
     [myRecords, serverToday]
   );
-  const priorOpenShift=myRecords.find(r=>r.date<serverToday&&!r.selfClockOut);
+  const clockInBlockReason = todayRecord
+    ? todayRecord.selfClockOut ? 'Bạn đã kết thúc ca hôm nay.' : 'Bạn đã bắt đầu ca hôm nay.'
+    : !actor.membershipId || !intake ? 'Bạn chưa có hồ sơ thực tập chính để chấm công. Hãy liên hệ quản trị viên.'
+    : actor.lifecycleStatus !== 'Đang tham gia' ? `Hồ sơ đang ở trạng thái ${actor.lifecycleStatus.toLowerCase()}. Hãy liên hệ người phụ trách.`
+    : !inPeriod ? 'Hôm nay nằm ngoài thời gian thực tập đang áp dụng.'
+    : !scheduledToday ? 'Hôm nay là ngày nghỉ hoặc nằm ngoài lịch đi làm đã duyệt.'
+    : '';
 
   const openAdjustModal = (rec: AttendanceRecord) => {
     setAdjustTarget(rec);
@@ -86,12 +109,17 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
     setReqError(null);
   };
 
-  const handleClockAction = async (fn: () => Promise<void>) => {
-    if (submitting) return;
+  const handleClockAction = async (fn: () => Promise<boolean>) => {
+    if (actionInFlight.current) return;
+    actionInFlight.current = true;
+    setActionMessage('');
     setSubmitting(true);
     try {
-      await fn();
+      if (!(await fn())) setActionMessage('Chưa xác nhận được thao tác. Hãy kiểm tra thông báo lỗi và tải lại trạng thái trước khi thử tiếp.');
+    } catch {
+      setActionMessage('Kết nối bị gián đoạn. Hãy tải lại trạng thái để kiểm tra ca đã được ghi nhận chưa.');
     } finally {
+      actionInFlight.current = false;
       setSubmitting(false);
     }
   };
@@ -114,12 +142,13 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
     setReqError(null);
     setSubmitting(true);
     try {
-      await onRequestAdjustment(adjustTarget.id, {
+      const saved = await onRequestAdjustment(adjustTarget.id, {
         requestedIn: reqIn.trim() || undefined,
         requestedOut: reqOut.trim() || undefined,
         reason: reqReason.trim(),
       });
-      setAdjustTarget(null);
+      if (saved) setAdjustTarget(null);
+      else setReqError('Chưa gửi được đề nghị. Hãy kiểm tra thông báo lỗi và thử lại.');
     } finally {
       setSubmitting(false);
     }
@@ -146,7 +175,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
               minute: '2-digit',
               second: '2-digit',
               hour12: false,
-            }).format(new Date())}{' '}
+            }).format(new Date(serverNow()))}{' '}
             · {formatVnDate(serverToday)}
           </div>
         </div>
@@ -165,9 +194,14 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
             <h2 className="text-lg font-semibold text-[#24334B]">
               Trạng thái hôm nay ({formatVnDate(serverToday)})
             </h2>
+            {clockInBlockReason && !todayRecord && (
+              <div id="clock-in-block-reason" role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+                <p>{clockInBlockReason}</p>
+              </div>
+            )}
             {!todayRecord ? (
               <p className="text-sm text-[#5B6B84]">
-                {!inPeriod?<>Hôm nay nằm ngoài thời gian thực tập của hồ sơ hoặc đợt hiện tại.</>:scheduledToday?<>Bạn chưa bấm <strong>Bắt đầu ca</strong> hôm nay. Mỗi ngày chỉ tồn tại tối đa 01 bản ghi đang hoạt động.</>:<>Hôm nay là ngày nghỉ hoặc không thuộc lịch đi làm. Lịch riêng và ngoại lệ theo ngày cần admin/mentor duyệt trước.</>}
+                {!clockInBlockReason && <>Bạn chưa bấm <strong>Bắt đầu ca</strong> hôm nay. Mỗi ngày chỉ tồn tại tối đa 01 bản ghi đang hoạt động.</>}
               </p>
             ) : (
               <div className="flex flex-wrap items-center gap-4 pt-1 text-sm">
@@ -193,6 +227,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
                 </div>
               </div>
             )}
+            <p className="text-sm text-[#475569]">Mỗi ngày bắt đầu ca mới theo giờ Việt Nam. Quên chấm công ra hôm trước vẫn được bắt đầu ca hôm nay.</p>
             <div className="text-xs text-[#5B6B84] flex items-center gap-1.5 pt-1">
               <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
               <span>
@@ -204,7 +239,9 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
           <div className="col-span-5 flex items-center justify-end gap-3">
             <button
               type="button"
-              disabled={submitting || Boolean(todayRecord) || Boolean(priorOpenShift) || !scheduledToday || actor.lifecycleStatus!=='Đang tham gia'}
+              disabled={submitting || !!clockInBlockReason}
+              aria-describedby={clockInBlockReason && !todayRecord ? 'clock-in-block-reason' : undefined}
+              aria-busy={submitting}
               onClick={() => void handleClockAction(onClockIn)}
               className="px-5 py-3 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:bg-[#E4E8F0] disabled:text-[#56657A] transition-colors inline-flex items-center gap-2 whitespace-nowrap"
             >
@@ -222,11 +259,19 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
             </button>
           </div>
         </div>
+        {actionMessage && <div role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-950">
+          <p>{actionMessage}</p>
+          <button type="button" disabled={submitting} className="mt-2 rounded-lg border px-3 py-2 font-semibold"
+            onClick={() => void handleClockAction(async () => {
+              const refreshed = await onRunMutation(async () => {});
+              if (refreshed) setActionMessage('');
+              return refreshed;
+            })}>Tải lại trạng thái ca</button>
+        </div>}
       </Panel>
 
       {/* Attendance History Table */}
       <WorkSchedulePanel state={state} actor={actor} onRunMutation={onRunMutation}/>
-      {priorOpenShift&&<p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Ca ngày {formatVnDate(priorOpenShift.date)} chưa kết thúc. Vui lòng liên hệ admin để đối soát và bổ sung giờ ra; bản ghi gốc được giữ nguyên.</p>}
       <WorkExceptionPanel state={state} actor={actor} onRunMutation={onRunMutation}/>
       <Panel className="overflow-hidden">
         <div className="px-6 py-4 border-b border-[#E4E8F0] flex items-center justify-between">
@@ -266,7 +311,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
                     </td>
                     <td className="py-3.5 px-4 font-mono-num text-[#24334B] whitespace-nowrap">
                       {rec.selfClockIn || '—'} <span className="text-[#9AA6B8]">→</span>{' '}
-                      {rec.selfClockOut || 'Chưa bấm'}
+                      {rec.selfClockOut || (rec.date < serverToday ? 'Thiếu giờ ra' : 'Chưa bấm')}
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="flex flex-col gap-1 items-start">

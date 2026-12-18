@@ -6,7 +6,7 @@
   --ssi-v4-red: #c8102e;
   --ssi-v4-pink: #fdf0f2;
   --ssi-v4-border: #dfe5ec;
-  --ssi-v4-muted: #58697d;
+  --ssi-v4-muted: #475569;
   background: var(--ssi-v4-bg);
   color: var(--ssi-v4-text);
   font-family: 'Segoe UI', Arial, sans-serif;
@@ -50,12 +50,22 @@
   letter-spacing: -.025em;
   line-height: 1.25;
 }
-.ssi-v4 .ssi-main :is(button,a)[class~="bg-[#D7193F]"] {
+.ssi-v4 .ssi-main :is(button,a)[class~="bg-[#D7193F]"]:not(:disabled) {
   border-radius: 8px;
   background-color: var(--ssi-v4-red);
+  color: #fff;
 }
 .ssi-v4 .ssi-main :is(button,a)[class~="bg-[#D7193F]"]:hover:not(:disabled) {
   background-color: #a90e28;
+}
+.ssi-v4 .ssi-main button:is([class~="bg-[#D7193F]"],[class~="bg-[#24334B]"]):disabled {
+  background-color: #e2e8f0;
+  color: #475569;
+  opacity: 1;
+  cursor: not-allowed;
+}
+.ssi-v4 :is(.ssi-main, .ssi-topbar, .ssi-sidebar) :is([class~="text-[#5B6B84]"],[class~="text-[#9AA6B8]"]) {
+  color: #475569;
 }
 .ssi-v4 .ssi-main table th {
   background: #f7f9fb;
@@ -153,6 +163,30 @@ body:has(.ssi-v4 .ssi-exam-room) .ssi-install-banner {
   overflow-wrap: anywhere;
 }
 .ssi-exam-receipt h2, .ssi-exam-warning h2 { font-weight: 700; font-size: 18px; }
+.ssi-quiz-attempts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 12px;
+}
+.ssi-quiz-attempt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 15px 18px;
+  background: white;
+  border: 1px solid var(--ssi-v4-border);
+  border-radius: 10px;
+}
+.ssi-quiz-attempt h3 { color: var(--ssi-v4-navy); font-size: 16px; font-weight: 700; }
+.ssi-quiz-attempt-score { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-block: 12px; }
+.ssi-quiz-attempt-score strong { color: var(--ssi-v4-navy); font-size: 23px; font-variant-numeric: tabular-nums; }
+.ssi-quiz-attempt dl { margin-bottom: 12px; font-size: 13px; }
+.ssi-quiz-attempt dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding-block: 5px; }
+.ssi-quiz-attempt dt, .ssi-quiz-attempt-action span { color: var(--ssi-v4-muted); }
+.ssi-quiz-attempt dd { margin: 0; font-variant-numeric: tabular-nums; }
+.ssi-quiz-attempt-action { border-top: 1px solid var(--ssi-v4-border); padding-top: 10px; margin-top: auto; font-size: 14px; }
+.ssi-quiz-attempt-action button { padding: 7px 14px; border: 1px solid currentColor; border-radius: 7px; color: var(--ssi-v4-red); font-weight: 650; }
+.ssi-quiz-attempt-action button:disabled { opacity: .7; }
 .ssi-exam-warning { border-color: #ecd3a1; background: #fff5df; }
 .ssi-exam-receipt button, .ssi-exam-warning button {
   padding: 8px 14px;

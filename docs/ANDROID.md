@@ -1,5 +1,9 @@
 # Android thử nghiệm SSI Training
 
+### 0.3.10 · Điểm từng lượt và chấm công theo ngày
+
+VersionCode 12 hiển thị điểm từng lượt kiểm tra, mở chi tiết khi admin hoặc mentor phụ trách cấp quyền và bổ sung tùy chọn khi tạo đề. Nút chấm công dùng màu tương phản rõ, mở ca theo ngày Việt Nam kể cả khi hôm trước thiếu giờ ra. Bản ghi cũ được giữ trong lịch sử. Cần migration 0069 và 0070 trước khi phát hành.
+
 ### 0.3.9 · Dashboard V4
 
 VersionCode 11 dùng chung giao diện V4 và phòng kiểm tra với web. Phòng thi có đồng hồ máy chủ, đánh dấu câu, bước rà soát, biên nhận và ghi nhận thoát toàn màn hình trên trình duyệt có hỗ trợ. Cần migration 0068. Xem [quy trình nghiệm thu và quay lại](DASHBOARD_V4.md).

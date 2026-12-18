@@ -55,7 +55,7 @@ test('real browser fullscreen counts three warnings, retries by the same ID and 
       await expect(room.getByRole('radio',{name:'A',exact:true})).toBeEnabled();
     }
     await expect(room.getByRole('heading',{name:'Biên nhận bài kiểm tra'})).toBeVisible();
-    await expect(room.getByText('Kết quả: 100/100',{exact:true})).toBeVisible();
+    await expect(room.getByText('100/100',{exact:true})).toBeVisible();
     await expect(room.getByText(/được đánh dấu để người phụ trách xem xét/)).toBeVisible();
     await expect(page).toHaveURL(/\/luot\/[^/]+\/bien-nhan$/);
     expect(ids).toHaveLength(5);expect(ids[0]).toBe(ids[1]);expect(new Set(ids).size).toBe(4);

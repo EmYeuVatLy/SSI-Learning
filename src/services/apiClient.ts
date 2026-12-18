@@ -241,6 +241,8 @@ export const apiClient = {
   deleteCalendarEntry:(id:string)=>apiFetch<{ok:boolean}>(`/api/calendar-entries/${id}`,{method:'DELETE'}),
   changeUserRole:(id:string,role:string,reason:string)=>apiFetch<{ok:boolean}>(`/api/admin/users/${id}/role`,{method:'POST',body:JSON.stringify({role,reason})}),
   updateQuizSchedule:(id:string,dueAt:string,opensAt?:string|null)=>apiFetch<{ok:boolean}>(`/api/quizzes/${id}/schedule`,{method:'PATCH',body:JSON.stringify({dueAt,opensAt})}),
+  updateQuizReviewPolicy: (id: string, attempts: number[]) => apiFetch<{ ok: boolean }>(
+    `/api/quizzes/${id}/review-policy`, { method: 'PATCH', body: JSON.stringify({ attempts }) }),
   createHoliday:(payload:{title:string;startsOn:string;endsOn:string;note:string})=>apiFetch<{holiday:unknown}>('/api/calendar-holidays',{method:'POST',body:JSON.stringify(payload)}),
   deleteHoliday:(id:string)=>apiFetch<{ok:boolean}>(`/api/calendar-holidays/${id}`,{method:'DELETE'}),
 

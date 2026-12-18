@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {api,createFixture,type QaUser} from '../helpers/qa.ts';
+import {api,createFixture,rootDb,row,type QaUser} from '../helpers/qa.ts';
 import {qaCourseCard,openQaCourse} from '../helpers/course-ui.ts';
 
 async function login(page:Page,actor:QaUser){
@@ -58,12 +58,13 @@ test('notification bounds, menu, responsive grades, month picker and logout',asy
   await expect(page.getByRole('alert')).toHaveText(/Tài khoản đã được đăng xuất/);
  }finally{await f.cleanup()}
 });
-test('mixed quiz displays previous attempt independently and submits only essay rows',async({browser})=>{
- const f=await createFixture(),learner=await browser.newPage(),staff=await browser.newPage();
+test('quiz shows separate scores and opens details only when the mentor enables each attempt',async({browser})=>{
+ const f=await createFixture(),learner=await browser.newPage(),staff=await browser.newPage(),mentor=await browser.newPage();
  try{
   const made=await api(f.admin,'/courses/'+f.courseId+'/quizzes','POST',{title:'Đề hỗn hợp QA',dueAt:new Date(Date.now()+86400000).toISOString(),durationMinutes:10,maxAttempts:2,reviewAttempts:[1],allowReviewAnswers:true,
    questions:[{questionType:'single_choice',prompt:'Một cộng một?',options:['Hai','Ba'],correctIndices:[0],points:1},{questionType:'essay',prompt:'Giải thích',points:4}]});
   expect(made.status).toBe(201);
+  const {quiz} = await made.json();
   await login(learner,f.learner);await openQaCourse(learner,f);
   await learner.getByRole('tab',{name:'Kỳ kiểm tra',exact:true}).click();
   await learner.getByRole('button',{name:'Mở bài kiểm tra',exact:true}).click();
@@ -80,7 +81,9 @@ test('mixed quiz displays previous attempt independently and submits only essay 
   await exam.getByLabel('Câu trả lời tự luận 2').fill('Nội dung lượt một');
   await exam.getByRole('button',{name:'Nộp bài kiểm tra'}).click();
   await exam.getByRole('button',{name:'Xác nhận nộp bài',exact:true}).click();
-  await expect(exam.getByText('Đã nộp (chờ chấm bài)',{exact:true})).toBeVisible();
+  await expect(exam.getByText('Chờ chấm bài',{exact:true})).toBeVisible();
+  await expect(exam.getByText('Không được xem lại',{exact:true})).toBeVisible();
+  await expect(exam.getByLabel('Câu trả lời tự luận 2')).toHaveCount(0);
   await expect(exam.getByText('Đáp án đúng')).toHaveCount(0);
   await login(staff,f.admin);
   await staff.getByRole('button',{name:'Khóa học & đợt',exact:true}).click();
@@ -94,17 +97,55 @@ test('mixed quiz displays previous attempt independently and submits only essay 
   const response=staff.waitForResponse(r=>r.url().endsWith('/grade-essay'));
   await save.click();const result=await response;expect(result.status()).toBe(200);expect(result.request().postDataJSON().questionGrades).toHaveLength(1);
   await learner.reload();await expect(exam).toBeVisible();
-  await expect(exam.getByText('Đáp án đúng')).toBeVisible();await expect(exam.getByText('Kết quả: 100/100')).toBeVisible();
+  const initialResult = exam.getByRole('article', { name: 'Lượt 1', exact: true });
+  await expect(initialResult.getByText('100/100',{exact:true})).toBeVisible();
+  await expect(exam.getByText('Đáp án đúng')).toHaveCount(0);
+  await initialResult.getByRole('button',{name:'Xem lại',exact:true}).click();
+  await expect(exam.getByText('Đáp án đúng')).toBeVisible();
   await exam.getByRole('button',{name:'Làm lượt mới'}).click();
   await exam.getByRole('radio',{name:'Ba'}).check();await exam.getByLabel('Câu trả lời tự luận 2').fill('Nội dung lượt hai');
   await exam.getByRole('button',{name:'Nộp bài kiểm tra'}).click();
+  const submitted = learner.waitForResponse(response => response.url().endsWith('/submit') &&
+    response.request().method() === 'POST');
   await exam.getByRole('button',{name:'Xác nhận nộp bài',exact:true}).click();
-  await exam.getByRole('button',{name:'Lượt 1',exact:true}).click();
+  expect((await submitted).status()).toBe(200);
+  await expect(exam.getByRole('article',{name:'Lượt 2',exact:true})).toBeVisible();
+  const secondAttempt = await row<{id:string}>(rootDb.from('quiz_attempts').select('id')
+    .eq('quiz_id',quiz.id).eq('learner_id',f.learner.id).eq('attempt_number',2).single());
+  const essay = await row<{id:string}>(rootDb.from('quiz_questions').select('id').eq('quiz_id',quiz.id)
+    .eq('question_type','essay').single());
+  const answer = await row<{id:string}>(rootDb.from('quiz_answers').select('id').eq('attempt_id',secondAttempt.id)
+    .eq('question_id',essay.id).single());
+  expect((await api(f.mentor,`/quiz-attempts/${secondAttempt.id}/grade-essay`,'POST',{
+    questionGrades:[{answerId:answer.id,awardedPoints:0}],
+  })).status).toBe(200);
+  await learner.reload();
+  const first = exam.getByRole('article',{name:'Lượt 1',exact:true});
+  const second = exam.getByRole('article',{name:'Lượt 2',exact:true});
+  await expect(first.getByText('100/100',{exact:true})).toBeVisible();
+  await expect(second.getByText('0/100',{exact:true})).toBeVisible();
+  await expect(second.getByText('Không được xem lại',{exact:true})).toBeVisible();
+  await expect(second.getByRole('button',{name:'Xem lại',exact:true})).toHaveCount(0);
+  await expect(exam.getByLabel('Câu trả lời tự luận 2')).toHaveCount(0);
+  expect(await learner.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  await learner.screenshot({path:'.review/quiz-attempt-receipts-mobile.png',fullPage:true});
+  await first.getByRole('button',{name:'Xem lại',exact:true}).click();
   await expect(exam.getByLabel('Câu trả lời tự luận 2')).toHaveValue('Nội dung lượt một');
-  await exam.getByRole('button',{name:'Lượt 2',exact:true}).click();
+
+  await login(mentor,f.mentor);
+  await mentor.goto(`/quan-tri/khoa-hoc/${f.courseId}`);
+  await mentor.getByRole('tab',{name:'Kỳ kiểm tra',exact:true}).click();
+  await mentor.getByRole('button',{name:'Quyền xem lại',exact:true}).click();
+  const policy = mentor.getByRole('dialog',{name:/Quyền xem lại/});
+  await policy.getByLabel('Lượt 1',{exact:true}).uncheck();
+  await policy.getByLabel('Lượt 2',{exact:true}).check();
+  await policy.getByRole('button',{name:'Lưu quyền xem lại',exact:true}).click();
+  await expect(policy).toBeHidden();
+  await learner.reload();
+  await expect(first.getByText('Không được xem lại',{exact:true})).toBeVisible();
+  await second.getByRole('button',{name:'Xem lại',exact:true}).click();
   await expect(exam.getByLabel('Câu trả lời tự luận 2')).toHaveValue('Nội dung lượt hai');
-  await expect(exam.getByText('Đáp án đúng')).toHaveCount(0);
- }finally{await learner.close();await staff.close();await f.cleanup()}
+ }finally{await learner.close();await staff.close();await mentor.close();await f.cleanup()}
 });
 
 test('choice D, integer spin and per-attempt publication settings persist',async({page})=>{
@@ -130,7 +171,9 @@ test('choice D, integer spin and per-attempt publication settings persist',async
   const points=form.getByLabel('Điểm trọng số câu');
   await points.clear();await expect(points).toHaveValue('');
   await points.fill('4');await points.press('ArrowUp');await expect(points).toHaveValue('5');await points.fill('4.5');
-  await form.getByLabel(/Cho xem đáp án đúng/).check();
+  const reviewToggle = form.getByLabel('Cho phép thực tập sinh xem lại bài',{exact:true});
+  await expect(reviewToggle).not.toBeChecked();
+  await reviewToggle.check();
   const req=page.waitForResponse(r=>r.url().endsWith('/'+f.courseId+'/quizzes'));
   await form.getByRole('button',{name:'Lưu vào khóa học'}).click();
   const res=await req;expect(res.status()).toBe(201);expect(res.request().postDataJSON().questions[0]).toMatchObject({points:4.5,correctIndices:[3]});

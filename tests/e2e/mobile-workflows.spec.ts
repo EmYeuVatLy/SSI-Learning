@@ -119,7 +119,7 @@ for (const engine of ["chromium", "webkit"] as const) {
         .getByRole("button", { name: "Nộp bài kiểm tra", exact: true })
         .click();
     await modal.getByRole("button", { name: "Xác nhận nộp bài", exact: true }).click();
-      await expect(modal.getByText(/Kết quả: 100\/100/)).toBeVisible();
+      await expect(modal.getByText("100/100", { exact: true })).toBeVisible();
     } finally {
       await browser.close();
       if (f) await f.cleanup();

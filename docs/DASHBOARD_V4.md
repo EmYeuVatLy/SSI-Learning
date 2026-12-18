@@ -15,3 +15,11 @@ Máy chủ đếm các sự kiện thoát mà trình duyệt gửi sau khi đã 
 3. Khi cần quay lại, chọn deployment hoặc mã nguồn trước V4. Giữ migration và bản ghi sự kiện đã phát sinh. Nếu cần đảo thay đổi database, dùng migration tiếp theo đã kiểm tra.
 
 Hai nhóm kiểm thử riêng nằm ở `tests/e2e/dashboard-v4-layout.spec.ts`, `tests/e2e/exam-room-v4.spec.ts` và `tests/exam-fullscreen.integration.test.ts`.
+
+## Kết quả từng lượt và quyền xem lại
+
+Migration 0069 tách điểm tổng của mỗi lượt khỏi chi tiết câu trả lời. Sau khi nộp, học viên thấy thẻ cho từng lượt với thời điểm bắt đầu, thời điểm nộp, thời gian làm và điểm đã được công bố. Nút **Xem lại** chỉ xuất hiện với các lượt máy chủ cho phép. Các lượt còn lại ghi **Không được xem lại**.
+
+Admin hoặc mentor phụ trách chọn quyền này khi tạo đề và có thể cập nhật tại **Kỳ kiểm tra → Quyền xem lại**. Quyền áp dụng riêng cho từng lượt. Bài tự luận chờ chấm, điểm ẩn và lượt đang làm đều chưa mở xem lại. Khi mở chi tiết, ứng dụng kiểm tra lại quyền hiện hành. API và RPC chỉ trả câu trả lời của lượt đã được phép, gồm trường hợp đề chỉ có tự luận.
+
+Migration 0070 áp dụng quy tắc chấm công theo từng ngày. Giữ bản ghi thiếu giờ ra của ngày trước và cho mở ca ngày tiếp theo khi đủ điều kiện. Giao diện phân biệt màu nút đang hoạt động và nút bị khóa, dùng giờ máy chủ để cập nhật ngày khi qua nửa đêm hoặc mở lại ứng dụng.

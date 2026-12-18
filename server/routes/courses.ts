@@ -602,6 +602,25 @@ courseRoutes.patch('/quizzes/:id/schedule',requireRoles('admin','mentor'),async 
  return c.json({ok:true});
 });
 
+courseRoutes.patch('/quizzes/:id/review-policy', requireRoles('admin', 'mentor'), async (c) => {
+  const parsed = z.object({
+    quizId: z.string().uuid(),
+    attempts: z.array(z.number().int().min(1).max(10)).max(10),
+  }).safeParse({
+    quizId: c.req.param('id'),
+    attempts: (await c.req.json<{ attempts?: unknown }>().catch(() => null))?.attempts,
+  });
+  if (!parsed.success) return c.json({ error: 'INVALID_REVIEW_POLICY', message: 'Chọn các lượt làm được xem lại.' }, 400);
+
+  const db = createUserClient(c.get('env'), c.get('user').accessToken);
+  const result = await db.rpc('rpc_set_quiz_review_policy', {
+    p_quiz: parsed.data.quizId, p_attempts: parsed.data.attempts,
+  });
+  if (result.error) return c.json({ error: 'REVIEW_POLICY_FAILED', message: result.error.message }, 400);
+  if (!result.data) return c.json({ error: 'FORBIDDEN', message: 'Bạn không phụ trách khóa học này.' }, 403);
+  return c.json({ ok: true });
+});
+
 courseRoutes.post('/quiz-attempts/:attemptId/grade-essay', requireRoles('admin', 'mentor'), async (c) => {
   const env = c.get('env');
   const actor = c.get('user');

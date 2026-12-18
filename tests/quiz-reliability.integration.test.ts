@@ -20,6 +20,7 @@ test('answer CAS blocks stale writes, replays safely after lost responses, and c
 
 test('post-grading solutions are opt-in per attempt, masked while pending, hidden, or accessed by peers',async()=>{
  const f=await createFixture();
+ const other=await createFixture();
  try {
   const made=await api(f.admin,`/courses/${f.courseId}/quizzes`,'POST',{
     title:'QA per-attempt review',dueAt:new Date(Date.now()+86400000).toISOString(),maxAttempts:2,
@@ -30,25 +31,46 @@ test('post-grading solutions are opt-in per attempt, masked while pending, hidde
   assert.equal(made.status,201);
   const {quiz}=await made.json();
   const questions=await row<{id:string}[]>(rootDb.from('quiz_questions').select('id').eq('quiz_id',quiz.id).order('sort_order'));
+  const ids: string[] = [];
+  const policyPath = '/quizzes/' + quiz.id + '/review-policy';
+  assert.equal((await api(f.learner,policyPath,'PATCH',{attempts:[1]})).status,403);
+  assert.equal((await api(other.mentor,policyPath,'PATCH',{attempts:[1]})).status,403);
+  assert.equal((await api(f.mentor,policyPath,'PATCH',{attempts:[3]})).status,400);
   for(const n of [1,2]){
    const start=await api(f.learner,`/quizzes/${quiz.id}/start`,'POST');
    const {attempt}=await start.json();
+   ids.push(attempt.id);
    const path='/quiz-attempts/'+attempt.id;
    assert.equal((await api(f.learner,path+'/answer','POST',{questionId:questions[0].id,selectedIndices:[1]})).status,200);
    const submit=await api(f.learner,path+'/submit','POST');
    assert.equal((await submit.json()).attempt.total_score,null);
    const pending=await (await api(f.learner,'/workspace','GET')).json();
    assert.deepEqual(pending.quizReviews,[]);
-   assert(pending.answers.filter((x:{attempt_id:string})=>x.attempt_id===attempt.id).every((x:{awarded_points:null})=>x.awarded_points===null));
+   assert.deepEqual(pending.quizReviewableAttempts,[]);
+   assert(!pending.answers.some((x:{attempt_id:string})=>x.attempt_id===attempt.id));
    const essay=await row<{id:string}>(rootDb.from('quiz_answers').select('id').eq('attempt_id',attempt.id).eq('question_id',questions[1].id).single());
    const grade=await api(f.mentor,path+'/grade-essay','POST',{questionGrades:[{answerId:essay.id,awardedPoints:0}],overallFeedback:'Blank'});
    assert.equal(grade.status,200);
    const graded=await (await api(f.learner,'/workspace','GET')).json();
    assert.deepEqual(graded.quizReviews,n===1?[]:[{attempt_id:attempt.id,question_id:questions[0].id,solution:[1]}]);
    assert.deepEqual(graded.answerKeys,[]);
+   assert.deepEqual(graded.quizReviewableAttempts, n === 1 ? [] : [{attempt_id:attempt.id}]);
+   assert.equal(graded.answers.some((x:{attempt_id:string}) => x.attempt_id === attempt.id), n === 2);
+   const directAnswers = await f.learner.db.rpc('rpc_read_quiz_answers').eq('attempt_id',attempt.id);
+   assert.equal(directAnswers.error,null);
+   assert.equal(!!directAnswers.data?.length,n === 2);
    assert.deepEqual((await f.peer.db.rpc('rpc_my_quiz_reviews')).data,[]);
   }
+  assert.equal((await api(f.mentor,policyPath,'PATCH',{attempts:[1]})).status,200);
+  const changed=await (await api(f.learner,'/workspace')).json();
+  assert.deepEqual(changed.quizReviewableAttempts,[{attempt_id:ids[0]}]);
+  assert.deepEqual(new Set(changed.answers.map((answer:{attempt_id:string}) => answer.attempt_id)),new Set([ids[0]]));
+  assert.deepEqual(changed.attempts.map((attempt:{total_score:number}) => attempt.total_score),[20,20]);
+  assert.equal((await api(f.admin,policyPath,'PATCH',{attempts:[]})).status,200);
+  assert.deepEqual((await f.learner.db.rpc('rpc_read_quiz_answers')).data,[]);
+  assert.equal((await api(f.admin,policyPath,'PATCH',{attempts:[2]})).status,200);
   await row(rootDb.from('quizzes').update({is_hidden_score:true}).eq('id',quiz.id).select('id'));
   assert.deepEqual((await f.learner.db.rpc('rpc_my_quiz_reviews')).data,[]);
- } finally{await f.cleanup()}
+  assert.deepEqual((await f.learner.db.rpc('rpc_read_quiz_answers')).data,[]);
+ } finally{await f.cleanup();await other.cleanup()}
 });

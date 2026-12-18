@@ -1,6 +1,7 @@
 # Lịch đi làm và đăng ký lịch
 
 - Mặc định: thứ 2 đến thứ 6, dùng ngày Việt Nam UTC+7.
+- Từ migration 0070, ngày mới tự mở lại thao tác bắt đầu ca theo 00:00 Việt Nam. Ca cũ thiếu giờ ra được giữ trong lịch sử và không chặn chấm công ngày tiếp theo. Lịch làm việc, ngày nghỉ và thời gian thực tập vẫn được kiểm tra cho ngày mới. Một ngày vẫn chỉ có một bản ghi đang hoạt động.
 - Học viên đang tham gia đợt thực tập vào **Chấm công → Đăng ký lịch đi làm**, chọn các thứ cố định, ngày bắt đầu và ghi chú. Một học viên chỉ có một đề xuất chờ duyệt trong đợt; có thể rút để gửi lại.
 - **Bảng công & xác nhận → Duyệt lịch đi làm** hiển thị lượt chọn theo thứ và các đề xuất. Admin hoặc mentor được phân công cho đợt có thể duyệt/từ chối. Từ chối cần lý do; học viên nhận thông báo và thấy phản hồi. Mentor bị thu hồi phân công mất quyền ngay. Không được tự duyệt.
 - Khi chưa duyệt, tiếp tục dùng lịch hiện có hoặc mặc định. Thứ 7/Chủ nhật chỉ trở thành ngày đi làm khi lịch có các ngày này được duyệt.

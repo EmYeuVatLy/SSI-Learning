@@ -17,13 +17,13 @@ import type {
 
 const WEEKDAYS_VN = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
-export function getVietnamNowParts(): {
+export function getVietnamNowParts(now: Date = new Date()): {
   date: string;
   time: string;
   weekday: string;
   full: string;
 } {
-  const vn = getVnNow();
+  const vn = getVnNow(now);
   return {
     date: vn.date,
     time: vn.time,

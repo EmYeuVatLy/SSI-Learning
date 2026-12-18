@@ -1,4 +1,4 @@
-export const androidRelease = { version: '0.3.9', build: 11 };
+export const androidRelease = { version: '0.3.10', build: 12 };
 
 export function apkUrl(version: string) {
   if (typeof version !== 'string' || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version)) return null;

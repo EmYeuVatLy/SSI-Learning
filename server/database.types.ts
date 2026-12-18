@@ -2405,6 +2405,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rpc_my_quiz_reviewable_attempts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "attempt_id": string
+            }[]
+                           },
 "rpc_my_quiz_reviews":
 { Args: Record<PropertyKey, never>; Returns: {
               "attempt_id": string,"question_id": string,"solution": Json
@@ -2684,6 +2689,9 @@ isOneToOne: false
                            },
 "rpc_set_intake_mentor":
 { Args: { "p_active": boolean | null,"p_intake": string | null,"p_mentor": string | null,"p_reason": string | null }; Returns: undefined
+                           },
+"rpc_set_quiz_review_policy":
+{ Args: { "p_attempts": (number)[],"p_quiz": string | null }; Returns: boolean
                            },
 "rpc_submit_quiz_attempt":
 { Args: { "p_attempt_id": string | null,"p_auto_expired"?: boolean | null }; Returns: {

@@ -90,6 +90,8 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
   }
   const fullscreenExits = new Map(((raw.quizFullscreenStates || []) as {attempt_id:string;exit_count:number}[])
     .map(record => [record.attempt_id, record.exit_count]));
+  const reviewableAttempts = new Set(((raw.quizReviewableAttempts || []) as { attempt_id: string }[])
+    .map(record => record.attempt_id));
   const rawAttempts = (raw.attempts as Array<DbRow<'quiz_attempts'>>) || [];
   const rawAnswers = (raw.answers as Array<DbRow<'quiz_answers'>>) || [];
   const rawGradeItems = (raw.gradeItems as Array<DbRow<'grade_items'>>) || [];
@@ -344,6 +346,10 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
               learnerId: String(at.learner_id),
               attemptNumber: Number(at.attempt_number || 1),
               fullscreenExits: fullscreenExits.get(at.id) ?? 0,
+              canReview: reviewableAttempts.has(atId),
+              elapsedSeconds: at.submitted_at
+                ? Math.max(0, Math.floor((Date.parse(at.submitted_at) - Date.parse(at.started_at)) / 1000))
+                : undefined,
               startedAt: formatVnDateTime(String(at.started_at)),
               expiresAt: String(at.expires_at),
               submittedAt: at.submitted_at ? formatVnDateTime(String(at.submitted_at)) : undefined,
@@ -383,6 +389,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
           weight: Number(q.weight || 0),
           isHiddenScore: Boolean(q.is_hidden_score),
           allowReviewAnswers: Boolean(q.allow_review_answers),
+          reviewAttempts: q.review_attempts ?? undefined,
           shuffleQuestions: Boolean(q.shuffle_questions),
           questions: qs,
           attempts,
