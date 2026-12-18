@@ -89,6 +89,14 @@ Máy operator có Avast HTTPS inspection: emulator ban đầu báo TLS_TRUST vì
 
 IME không che mật khẩu, xoay portrait/landscape và DocumentsUI picker đã kiểm tra trên emulator, gồm đối chiếu byte tệp QA và cleanup. Chưa nghiệm thu camera hay điện thoại Android/iPhone thật; iOS native cần macOS/Xcode và signing riêng. Các luồng nghiệp vụ có E2E web không tự động được tính là E2E native phần cứng.
 
+### Kiểm tra TLS trên emulator QA Windows
+
+Chỉ dùng khi đã xác nhận lỗi `TLS_TRUST` của emulator do Avast kiểm tra HTTPS trên Windows. Dùng AVD riêng `SSI_QA_API37` có hỗ trợ adb root, không có tài khoản cá nhân, khởi động với `-port 5556 -no-snapshot`. Chờ máy khởi động xong và cài APK thử nghiệm trước khi chạy `node scripts/android-qa-trust.mjs` từ thư mục dự án với Node 24 và OpenSSL của Git for Windows.
+
+Script xác minh hostname và chuỗi TLS qua kho tin cậy Windows. Nó chỉ lấy chứng chỉ công khai của Avast đã ký chứng chỉ đang phục vụ tên miền SSI. Script kiểm tra đúng AVD, tạo bản sao kho CA trong RAM, đối chiếu vân tay, trả adb về quyền thường và mở lại ứng dụng. Các ứng dụng khởi động qua zygote trong AVD này cũng chịu ảnh hưởng. Không dùng máy ảo này cho công việc khác. Kết thúc bằng `adb -s emulator-5556 emu kill` và khởi động nguội không dùng snapshot để bỏ cấu hình tạm.
+
+Kiểm tra sau khi mở app bằng yêu cầu native đến `/api/health`, đăng nhập bot, đổi kỳ dashboard rồi đăng xuất. Đợt lưu trữ hoặc trong thùng rác bị loại khỏi dashboard. Giữ nguyên đợt bị ẩn khi kiểm thử. Với máy thật báo TLS, kiểm tra thời gian máy, mạng và chuỗi chứng chỉ tại máy đó. Không cài CA thử nghiệm vào điện thoại hoặc APK.
+
 ## Rollback
 
 Web: deployment/commit quay lại tag baseline, giữ migrations và dữ liệu mới, làm đúng runbook PWA. Android: cài lại APK debug trước được giữ riêng; version tương thích backend phải được kiểm tra. Không downgrade database để làm ứng dụng cũ chạy. Đổi signing key có thể buộc uninstall, mất dữ liệu/phiên cục bộ; lưu key ngoài Git và không tự thay khi build tiếp.
