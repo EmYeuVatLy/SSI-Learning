@@ -382,7 +382,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ state, actor, on
 
       {/* Compact Metrics + Action Queue */}
       <div className="grid grid-cols-12 gap-5 items-stretch">
-        <div className="col-span-7 grid grid-cols-3 gap-4">
+        <div className="col-span-12 grid grid-cols-4 gap-4">
           <Panel className="p-5 flex flex-col justify-between">
             <div className="flex items-center gap-2 text-xs font-medium text-[#5B6B84]">
               <BookOpen className="w-4 h-4 text-[#D7193F]" />
@@ -421,10 +421,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ state, actor, on
               Tính theo học liệu &amp; bài nộp thực tế
             </div>
           </Panel>
+          <Panel className="p-5 flex flex-col justify-between">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#5B6B84]"><ClipboardCheck className="w-4 h-4 text-[#D7193F]" />Việc cần xử lý</div>
+            <div className="text-3xl font-bold font-mono-num text-[#24334B] mt-3">{pendingClockCount + pendingApprovals.length}</div>
+            <div className="text-xs text-[#5B6B84] mt-2">Chấm công và hồ sơ chờ duyệt</div>
+          </Panel>
         </div>
 
         {/* Action Queue */}
-        <Panel className="col-span-5 p-5 flex flex-col justify-between">
+        <Panel className="col-span-12 p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-sm font-semibold text-[#24334B]">Hàng đợi chờ xử lý</h2>
             <span className="text-xs font-mono-num text-[#D7193F] font-semibold">

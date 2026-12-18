@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { BookOpen, Search } from 'lucide-react';
 import { CourseTabKey, LmsStoreState, UserProfile } from '../../types/lms';
 import { computeCourseProgress, formatVnDate } from '../../utils/lmsHelpers';
-import { CourseArtworkBanner } from '../common/BrandArtwork';
 import { EmptyState, Panel } from '../common/UiPrimitives';
 
 interface LearnerCoursesProps {
@@ -40,7 +39,14 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
   }, [enrolledCourses, query, progressFilter, actor.id]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 ssi-v4-course-directory">
+      <div className="ssi-v4-course-summary" aria-label="Tổng hợp khóa học đã ghi danh">
+        {[
+          ['Khóa học', enrolledCourses.length, 'Đã ghi danh'],
+          ['Đang học', enrolledCourses.filter(c => computeCourseProgress(c, actor.id) < 100).length, 'Đang tham gia'],
+          ['Hoàn thành', enrolledCourses.filter(c => computeCourseProgress(c, actor.id) >= 100).length, 'Đã hoàn thành nội dung'],
+        ].map(([label, value, note]) => <Panel key={label} className="ssi-v4-course-stat"><span>{label}</span><strong>{value}</strong><small>{note}</small></Panel>)}
+      </div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
@@ -51,7 +57,8 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+      </div>
+      <div className="ssi-v4-course-toolbar flex items-center justify-between gap-3">
           <div className="relative w-64">
             <Search className="w-4 h-4 text-[#56657A] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -85,7 +92,6 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
               </button>
             ))}
           </div>
-        </div>
       </div>
 
       {filtered.length === 0 ? (
@@ -120,7 +126,7 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
                   }}
                   className="text-left cursor-pointer focus:outline-none"
                 >
-                  <CourseArtworkBanner variant={course.artworkVariant} code={course.code} />
+                  <div className="ssi-v4-course-badge-row"><span className="ssi-v4-course-badge">{course.code.match(/\d+/)?.[0]?.slice(-2) || 'SSI'}</span><span>{pct >= 100 ? 'Hoàn thành' : 'Đang học'}</span></div>
                   <div className="p-5">
                     <div className="flex items-center gap-1.5 text-xs text-[#5B6B84] mb-1.5">
                       <BookOpen className="w-3.5 h-3.5 text-[#D7193F] shrink-0" />

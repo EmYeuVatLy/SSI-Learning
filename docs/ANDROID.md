@@ -1,5 +1,9 @@
 # Android thử nghiệm SSI Training
 
+### 0.3.14 · Dashboard SVG và các giao diện V4
+
+VersionCode 16. Biểu đồ KPI SVG responsive có bảng số liệu, hỗ trợ focus; chú thích thẻ dashboard được hiển thị. Đồng bộ kiểu bảng/biểu mẫu, bốn thẻ tổng quan quản trị, danh sách module học viên và FAQ tìm kiếm. Xem [đối chiếu V4](V4_VISUAL_REVIEW.md).
+
 ### 0.3.13 · Giao diện theo bản HTML V4 liên kết
 
 Trang Khóa học & đợt hiển thị bảng tóm tắt theo mẫu trên desktop; nút Chi tiết mở các thao tác đầy đủ. Dashboard học viên hiển thị KPI theo tuần đã công bố và tiến độ thực tập theo dữ liệu thật. Android debug APK dùng versionCode 15.

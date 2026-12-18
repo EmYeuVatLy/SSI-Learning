@@ -1,4 +1,62 @@
 /* Shared V4 theme for existing learner and staff routes. */
+.ssi-v4 .ssi-main > .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top:20px; }
+.ssi-v4 .ssi-main:not(:has(.ssi-exam-room)) :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+  border-color:#dfe5ec; border-radius:7px; color:#182637; background-color:#f7f9fb;
+}
+.ssi-v4 .ssi-main:not(:has(.ssi-exam-room)) :is(input,select):not([type=checkbox]):not([type=radio]) { min-height:40px; }
+.ssi-v4 .ssi-main :is(input,select,textarea,button,a,summary):focus-visible { outline:2px solid #2563a5; outline-offset:3px; }
+.ssi-v4 .ssi-main table td { font-size:14px; line-height:1.45; border-color:#e9edf1; }
+.ssi-v4 .ssi-main table th { font-size:13px; }
+.ssi-v4 .ssi-main table tbody tr:hover { background-color:#f7f9fb; }
+.ssi-v4 .ssi-main .ssi-panel > :is(h2,header h2) { color:#182f4a; font-size:17px; }
+.ssi-v4 .ssi-main .ssi-panel :is(.text-2xl,.text-3xl).font-bold { color:#182f4a; font-size:32px; line-height:1.2; }
+.ssi-v4 .ssi-main .ssi-panel [class~="text-[11px]"] { font-size:12px; }
+.ssi-v4 .ssi-main .ssi-panel :is(button,a).rounded-xl { border-radius:8px; }
+.ssi-v4 .ssi-main .ssi-panel > [class~="border-b"] { border-color:#dfe5ec; }
+.ssi-v4 .ssi-main .ssi-panel > [class~="border-b"] h2 { color:#182f4a; font-size:17px; }
+.ssi-v4 .ssi-main .overflow-x-auto { overscroll-behavior-inline:contain; scrollbar-color:#b6c3d1 #f4f6f9; }
+.perf-chart { position:relative; min-width:0; }
+.perf-chart svg { display:block; width:100%; height:auto; min-height:180px; overflow:visible; }
+.perf-chart svg text { font:12px 'Be Vietnam Pro',sans-serif; fill:#52637a; }
+.perf-chart svg .perf-chart-value { fill:#182f4a; font-weight:650; font-size:13px; }
+.perf-chart-legend { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin:12px 0 6px; font-size:12px; color:#52637a; }
+.perf-chart-legend span { display:flex; align-items:center; gap:6px; }
+.perf-chart-legend i { width:9px; height:9px; border-radius:2px; background:#c8102e; }
+.perf-chart-point { outline:none; cursor:help; }
+.perf-chart-point:focus-visible > rect:first-of-type { stroke:#2563a5; stroke-width:2px; }
+.perf-chart-empty { position:absolute; inset:35% 8% auto; text-align:center; padding:14px; background:#fff; border:1px solid #dfe5ec; border-radius:8px; font-size:13px; color:#475569; }
+.perf-chart-data { color:#475569; font-size:12px; margin-top:8px; }
+.perf-chart-data summary { cursor:pointer; padding:7px 0; }
+.perf-chart-data table { width:100%; text-align:left; }
+.perf-chart-data td,.perf-chart-data th { padding:9px; border-bottom:1px solid #e9edf1; }
+.ssi-v4 .ssi-v4-course-directory { display:flex; flex-direction:column; gap:20px; }
+.ssi-v4 .ssi-v4-course-directory > * { margin-top:0; }
+.ssi-v4 .ssi-main > .ssi-v4-course-directory > :not([hidden]) ~ :not([hidden]) { margin-top:0; }
+.performance-dashboard[data-role="learner"] .perf-tabs { display:none; }
+.performance-dashboard[data-role="learner"] .perf-detail-heading h2 { display:none; }
+.performance-dashboard[data-role="learner"] .perf-detail-heading p { margin:0; }
+.ssi-v4-course-directory > .ssi-v4-course-summary { order:1; }
+.ssi-v4-course-directory > .ssi-v4-course-toolbar { order:2; padding:12px; background:white; border:1px solid #dfe5ec; border-radius:10px; flex-wrap:wrap; }
+.ssi-v4-course-directory > .grid,.ssi-v4-course-directory > .ssi-panel { order:2; }
+.ssi-v4-course-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.ssi-v4-course-stat { display:flex; flex-direction:column; gap:12px; padding:18px; }
+.ssi-v4-course-stat span { font-size:14px; color:#536278; }
+.ssi-v4-course-stat strong { color:#182f4a; font-size:32px; line-height:1.2; }
+.ssi-v4-course-stat small { color:#475569; font-size:13px; }
+.ssi-v4-course-badge-row { display:flex; justify-content:space-between; align-items:start; gap:12px; padding:20px 20px 0; }
+.ssi-v4-course-badge { display:grid; place-items:center; width:46px; height:46px; border-radius:9px; background:#fdf0f2; border:1px solid #f5c7d0; color:#c8102e; font-weight:700; }
+.ssi-v4-course-badge-row > span + span { font-size:12px; color:#1d5b96; background:#eaf2ff; padding:4px 8px; border-radius:5px; }
+.ssi-v4-faq-search { width:100%; padding:10px 12px; border:1px solid #dfe5ec; }
+.ssi-v4-faq summary { cursor:pointer; min-height:36px; line-height:1.6; }
+.ssi-v4-faq p { padding:8px 0 4px 15px; line-height:1.75; }
+@media(max-width:767px) {
+ .ssi-v4-course-summary { gap:8px; }
+ .ssi-v4-course-stat { padding:12px; gap:8px; }
+ .ssi-v4-course-stat span,.ssi-v4-course-stat small { font-size:12px; }
+ .ssi-v4-course-stat strong { font-size:26px; }
+ .ssi-v4 .ssi-main:not(:has(.ssi-exam-room)) :is(input,select,textarea):not([type=checkbox]):not([type=radio]) { min-height:44px; font-size:16px; }
+ .perf-chart svg text { font-size:14px; }
+}
 .ssi-v4 {
   --ssi-v4-bg: #f4f6f9;
   --ssi-v4-text: #182637;

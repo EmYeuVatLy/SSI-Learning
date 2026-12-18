@@ -31,6 +31,7 @@ import { performanceCsv } from '../../../shared/performanceCsv';
 import { exportReportCsv, printReport, isReportExportActive } from '../../services/reportExport';
 import type { UserProfile } from '../../types/lms';
 import './performance.css';
+import { KpiChart } from './KpiChart';
 const number = (n: number | null | undefined, unit = '') =>
   n == null ? '—' : new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(n) + unit;
 const percent = (a: number, b: number) => number(safePercent(a, b), '%');
@@ -83,7 +84,7 @@ function Stat({
       <div className="perf-value" title={note}>
         {value}
       </div>
-      <span className="sr-only">{note}</span>
+      <p>{note}</p>
     </Panel>
   );
 }
@@ -119,30 +120,7 @@ function Bar({
     <div className="perf-bar">{body}</div>
   );
 }
-function Trend({ rows }: { rows: PerformanceReport['trend'] }) {
-  if (!rows.length) return <p className="perf-empty">Chưa có kỳ KPI đã công bố trong khoảng này.</p>;
-  // Labelled dots with gaps: a missing period is not silently treated as zero.
-  const values = rows.slice(-12),
-    max = 100;
-  return (
-    <div
-      className="perf-trend"
-      role="img"
-      aria-label={values.map((r) => `${r.label}: ${number(r.value, '%')}, ${r.count} người`).join('; ')}
-    >
-      {values.map((r) => (
-        <div className="perf-trend-column" key={r.period_code}>
-          <span>{number(r.value, '%')}</span>
-          <div className="perf-trend-track">
-            <div style={{ height: (r.value == null ? 0 : Math.min(100, (r.value / max) * 100)) + '%' }} />
-          </div>
-          <span>{r.label}</span>
-          <small>n={r.count}</small>
-        </div>
-      ))}
-    </div>
-  );
-}
+function Trend({ rows }: { rows: PerformanceReport['trend'] }) { return <KpiChart rows={rows} />; }
 function Loading() {
   return (
     <p className="flex items-center justify-center gap-2 p-5 text-sm" role="status">
@@ -238,17 +216,17 @@ function useReport(filters: PerformanceFilters, revision: number, actor?: UserPr
   return { data, error, loading };
 }
 function PersonalKpiTrend({ journals }: { journals: NonNullable<PerformanceReport['detail']>['journals'] }) {
-  const rows = journals.filter((journal) => journal.kpi_published && journal.published_summary?.overallPercent != null);
+  const rows = [...journals].sort((a, b) => a.due_at.localeCompare(b.due_at));
   return (
     <Panel className="perf-panel">
       <h2>KPI theo tuần báo cáo</h2>
-      {rows.length ? <Trend rows={rows.map((journal) => ({
+      <KpiChart mode="line" rows={rows.map((journal) => ({
         period_code: journal.id,
         label: journal.period_label,
         due: journal.due_at,
-        count: 1,
-        value: journal.published_summary!.overallPercent,
-      }))} /> : <p className="perf-empty">Chưa có KPI công bố trong khoảng ngày đã chọn.</p>}
+        count: journal.kpi_published && journal.published_summary?.overallPercent != null ? 1 : 0,
+        value: journal.kpi_published ? journal.published_summary?.overallPercent ?? null : null,
+      }))} />
     </Panel>
   );
 }
@@ -360,7 +338,7 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
   };
   if (actor.role === 'manager') return null;
   return (
-    <section className="performance-dashboard" aria-labelledby="performance-title">
+    <section className="performance-dashboard" data-role={actor.role} aria-labelledby="performance-title">
       <header className="perf-heading">
         <div>
           <h1 id="performance-title">
@@ -867,13 +845,13 @@ function LearnerDetail({
       <div className="perf-stats">
         <Stat
           label="KPI đã công bố"
-          value={p.kpi == null ? <span className="perf-no-value">Chưa công bố</span> : number(p.kpi, '%')}
+          value={p.kpi == null ? <span aria-label="Chưa công bố">—</span> : number(p.kpi, '%')}
           note={d.period ?? 'Điểm 0 và chưa có điểm là hai trạng thái khác nhau'}
           icon={BarChart3}
         />
         <Stat
           label="Bài nộp đúng hạn / đã đến hạn"
-          value={`${p.assignments_on_time}/${p.assignments_due}`}
+          value={p.assignments_due ? `${p.assignments_on_time}/${p.assignments_due}` : <span aria-label="Chưa có bài đến hạn">—</span>}
           note={
             p.assignments_due
               ? percent(p.assignments_on_time, p.assignments_due) + ' · nộp muộn vẫn được ghi nhận'

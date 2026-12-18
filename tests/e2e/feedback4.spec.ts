@@ -160,7 +160,7 @@ test('returning to the dashboard checks the live revision without downloading th
     await login(page, f.learner);
     const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
     await nav.getByRole('button', { name: 'Dashboard hiệu suất' }).click();
-    const rings = page.locator('.progress-rings');
+    const rings = page.getByRole('heading', { name: 'Tiến độ thực tập', exact: true });
     await expect(rings).toBeVisible();
     await page.screenshot({ path: '.review/dashboard4.png' });
     const before = reports;

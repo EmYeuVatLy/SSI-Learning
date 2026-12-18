@@ -38,6 +38,8 @@ export const LearnerSupport: React.FC<LearnerSupportProps> = ({
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [faqQuery, setFaqQuery] = useState('');
+  const visibleFaqs = FAQS.filter(item => (item.q + ' ' + item.a).toLocaleLowerCase('vi').includes(faqQuery.trim().toLocaleLowerCase('vi')));
 
   const myTickets = state.supportTickets.filter((t) => t.userId === actor.id);
 
@@ -71,13 +73,15 @@ export const LearnerSupport: React.FC<LearnerSupportProps> = ({
               <HelpCircle className="w-5 h-5 text-[#D7193F]" />
               <h2 className="text-base font-semibold text-[#24334B]">Câu hỏi thường gặp</h2>
             </div>
+            <input type="search" aria-label="Tìm câu hỏi hỗ trợ" placeholder="Tìm kiếm câu hỏi thường gặp..." value={faqQuery} onChange={e => setFaqQuery(e.target.value)} className="ssi-v4-faq-search" />
             <div className="divide-y divide-[#EEF1F6]">
-              {FAQS.map((item) => (
-                <div key={item.q} className="py-3.5 first:pt-0 last:pb-0">
-                  <div className="text-sm font-semibold text-[#24334B]">{item.q}</div>
+              {visibleFaqs.map((item) => (
+                <details key={item.q} className="ssi-v4-faq py-3.5 first:pt-0 last:pb-0">
+                  <summary className="text-sm font-semibold text-[#24334B]">{item.q}</summary>
                   <p className="text-xs text-[#5B6B84] mt-1 leading-relaxed">{item.a}</p>
-                </div>
+                </details>
               ))}
+              {!visibleFaqs.length && <p role="status" className="text-sm py-4">Không tìm thấy câu hỏi phù hợp. Bạn có thể gửi yêu cầu hỗ trợ.</p>}
             </div>
           </Panel>
 

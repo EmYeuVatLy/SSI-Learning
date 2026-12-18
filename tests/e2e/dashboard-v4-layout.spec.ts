@@ -38,8 +38,8 @@ test('V4 preserves all learner and admin menu destinations across desktop, table
             await page.setViewportSize({ width, height: 1000 });
             await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
               { message: `Page overflow at ${width}px on ${path}` }).toBeLessThanOrEqual(1);
-            if (path.endsWith('/hieu-suat') && width !== 768) {
-              await page.screenshot({ path: `.review/v4-${role}-${width}.png` });
+            if (width !== 768) {
+              await page.screenshot({ path: `.review/v4-${role}-${path.split('/' ).filter(Boolean).join('-')}-${width}.png` });
             }
           }
         }
