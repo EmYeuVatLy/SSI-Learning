@@ -1,0 +1,5 @@
+# Use only on a computer whose HTTPS inspection root CA was exported locally.
+services:
+  web:
+    volumes:
+      - ./local-ca.crt:/usr/local/share/ca-certificates/local-ca.crt:ro

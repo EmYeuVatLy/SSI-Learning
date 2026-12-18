@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-10",
+  "scope": "Local Docker storage migration; no deployment or Git push",
+  "storage": {
+    "docker_data_root": "D:\\DockerDesktop\\wsl\\DockerDesktopWSL",
+    "data_disk": "D:\\DockerDesktop\\wsl\\DockerDesktopWSL\\disk\\docker_data.vhdx",
+    "wsl_runtime": "D:\\DockerDesktop\\wsl\\DockerDesktopWSL\\main",
+    "original_docker_vhdx_remaining_on_c": false,
+    "free_c_bytes_after_checks": 14252646400,
+    "free_d_bytes_after_checks": 205599535104
+  },
+  "preservation": {
+    "all_existing_container_ids_unchanged": true,
+    "all_existing_image_ids_unchanged": true,
+    "all_four_existing_volumes_retained": true,
+    "other_stopped_container_remained_stopped": true,
+    "offline_disk_backup_checksum_verified": true,
+    "offline_recovery_directory": "D:\\DockerDesktop\\migration-backup-20261210"
+  },
+  "post_migration_regression": {
+    "legacy_core_clock_http": 107,
+    "internship_service": 67,
+    "native_assessment_boundaries": 16,
+    "total_run_this_round": 190,
+    "passed": true,
+    "internship_http_85": "Passed in prior 09 December run; not rerun in migration round",
+    "browser": "Admin reauthentication and existing cohort dashboard verified after migration"
+  },
+  "restore": {
+    "memoryDatabase": false,
+    "restartVerified": true,
+    "finished": "2026-12-10T09:45:16.0051885+07:00",
+    "project": "ssi_restore_20261210094413",
+    "started": "2026-12-10T09:44:13.4475643+07:00",
+    "port": 8001,
+    "backup": "20261210-000352",
+    "dockerDataDrive": "D:\\",
+    "workspaceStorage": false,
+    "passed": true,
+    "file_hashes_verified_before_and_after_restart": 38,
+    "apache_http_login_and_dashboards": true,
+    "isolated_network": true,
+    "test_resources_cleaned": true
+  },
+  "live_application": "http://localhost:8000/local/ssi/portal.php",
+  "limits": [
+    "This verifies local migration and the tested backup; business UAT and external OAuth/SMTP remain pending.",
+    "No fresh load benchmark during disk migration; prior load results remain historical."
+  ]
+}

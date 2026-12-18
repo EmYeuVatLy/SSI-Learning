@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-10",
+  "baseline_commit": "bbf6acc7103b1c2a7a1731f2e65efcf1708fe105",
+  "baseline_tag": "ssi-before-clock-approval-20261210",
+  "plugin_version": 2026121002,
+  "scope": [
+    "Separate admin decisions and actual observed arrival/departure, preserving claimed timestamps",
+    "No self-approval, current revision/fingerprint, CSRF, audit and invalidation after corrections",
+    "Account-scoped SSI inbox, live unread bell, duplicate prevention and cron retry",
+    "Privacy export/deletion and claimed-versus-verified CSV"
+  ],
+  "assertions": {
+    "native_lms": 14,
+    "clock_backend": 34,
+    "clock_verification_backend": 43,
+    "feedback_http": 101,
+    "internship_backend": 67,
+    "native_assessment_boundaries": 16,
+    "internship_http": 114,
+    "total": 389
+  },
+  "delivery_check": {
+    "active_admin_accounts": 2,
+    "clock_in_out_account_notifications_verified": 4,
+    "popup_disabled_account_supported_without_changing_email_preferences": true
+  },
+  "browser": {
+    "admin_clicked_arrival_and_departure_save_on_fictitious_record": true,
+    "notification_opens_exact_review": true,
+    "both_clock_notifications_unread_in_popup_disabled_account": true,
+    "live_bell_changed_without_page_reload_after_fixture_cleanup": true,
+    "console_errors_observed": 0,
+    "responsive_css_viewport_widths_without_page_overflow": [355, 1309],
+    "sanitized_screenshot": "screenshots/clock-approval-form.jpg"
+  },
+  "restore": {
+    "backup": "20261210-110040",
+    "passed": true,
+    "isolated_project": "ssi_restore_20261210110134",
+    "persistent_database_survived_restart": true,
+    "file_hashes_verified_before_and_after_restart": 40,
+    "http_signin_and_portal_verified": true,
+    "test_resources_removed": true
+  },
+  "privacy": "Only marked fictitious QA records were approved. No real attendance decisions created; temporary QA users, reviews and notifications cleaned. Backups and credentials remain ignored and private.",
+  "limits": [
+    "Manual physical verification is required; no GPS or biometric presence proof.",
+    "Bell polling is every 30 seconds while an SSI page is visible, not closed-browser push.",
+    "No new load benchmark, external email, Google OAuth test or server deployment in this change."
+  ]
+}

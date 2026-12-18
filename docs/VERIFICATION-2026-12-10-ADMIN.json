@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-10",
+  "baseline_commit": "1385bdfc50e04fc6791deee2a7af91353b0abbca",
+  "baseline_tag": "ssi-before-admin-fixes-20261210",
+  "scope": [
+    "browser form submission context",
+    "admin daily attendance with person/date filters and matching CSV",
+    "course entry actions",
+    "compact program settings"
+  ],
+  "assertions": {
+    "native_lms": 14,
+    "clock_backend": 34,
+    "feedback_http": 73,
+    "internship_backend": 67,
+    "native_assessment_boundaries": 16,
+    "internship_http": 114,
+    "total": 318
+  },
+  "browser": {
+    "create_and_edit_intake_by_clicking_save": true,
+    "save_isolated_program_version_by_clicking_save": true,
+    "program_submit_button_inside_form": true,
+    "native_iso_date_picker": true,
+    "course_entry_admin_and_learner": true,
+    "clock_person_filter": true,
+    "responsive_no_page_overflow_css_widths": [
+      360,
+      390,
+      1366
+    ]
+  },
+  "privacy": "Only synthetic fixtures used in regression; original recording and personal account/attendance data are not included in Git.",
+  "limits": [
+    "No new load benchmark in this bugfix round.",
+    "Business UAT, Google OAuth and SMTP are still pending; no server deployment."
+  ]
+}
