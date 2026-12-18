@@ -1,5 +1,9 @@
 # Android thử nghiệm SSI Training
 
+### 0.3.9 · Dashboard V4
+
+VersionCode 11 dùng chung giao diện V4 và phòng kiểm tra với web. Phòng thi có đồng hồ máy chủ, đánh dấu câu, bước rà soát, biên nhận và ghi nhận thoát toàn màn hình trên trình duyệt có hỗ trợ. Cần migration 0068. Xem [quy trình nghiệm thu và quay lại](DASHBOARD_V4.md).
+
 ### 0.3.8 · 16/12/2026
 
 VersionCode 10 sửa báo lỗi tải tệp, xử lý MIME bị thiếu trên Android, khóa thao tác khi lưu/nộp và bổ sung kiểm tra trạng thái sau lỗi mạng. Nhập đề Word/Excel dùng multipart nhị phân có giới hạn qua native bridge. Phản hồi tải lại workspace được áp dụng theo thứ tự, giữ kiểm tra tài khoản hiện hành. Xem ANDROID_WORKFLOW_QA.md cho quy trình kiểm thử và rollback.
