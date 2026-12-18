@@ -43,6 +43,9 @@ export async function createFixture(options:{withWorkSchedule?:boolean}={}){
      const requests=await rootDb.from('work_schedule_requests').select('id').in('learner_id',users.map(u=>u.id));
      const scheduleKeys=(requests.data??[]).flatMap(r=>['pending','approved','rejected'].map(status=>'work-schedule:'+r.id+':'+status));
      if(scheduleKeys.length)await rootDb.from('notifications').delete().in('event_key',scheduleKeys);
+     const exceptions=await rootDb.from('work_day_exceptions').select('id').in('learner_id',users.map(u=>u.id));
+     const exceptionKeys=(exceptions.data??[]).flatMap(e=>['pending','approved','rejected'].map(status=>'work-exception:'+e.id+':'+status));
+     if(exceptionKeys.length)await rootDb.from('notifications').delete().in('event_key',exceptionKeys);
    }
    if(users.length)await rootDb.from('calendar_holidays').delete().in('created_by',users.map(u=>u.id));
    if(users.length)await rootDb.from('calendar_entries').delete().in('owner_id',users.map(u=>u.id));
@@ -58,10 +61,15 @@ export async function createFixture(options:{withWorkSchedule?:boolean}={}){
      await rootDb.from('intakes').delete().eq('id',item.id);
    }
    if(intakeId){
+     const sessions=await rootDb.from('training_sessions').select('id').eq('intake_id',intakeId);
+     const registrationKeys=(sessions.data??[]).map(s=>'training-registration:'+s.id);
+     if(registrationKeys.length)await rootDb.from('notifications').delete().in('event_key',registrationKeys);
+     await rootDb.from('training_sessions').delete().eq('intake_id',intakeId).is('course_id',null);
      await rootDb.from('mentor_work_tasks').delete().eq('intake_id',intakeId);
-     const records=await rootDb.from('attendance_records').select('id').eq('intake_id',intakeId);
+     const records=await rootDb.from('attendance_records').select('id').in('user_id',users.map(u=>u.id));
      const keys=(records.data??[]).flatMap(r=>['clock-in:'+r.id,'clock-out:'+r.id]);
      if(keys.length)await rootDb.from('notifications').delete().in('event_key',keys);
+     await rootDb.from('attendance_records').delete().in('user_id',users.map(u=>u.id));
      await rootDb.from('attendance_records').delete().eq('intake_id',intakeId);
      await rootDb.from('courses').delete().eq('intake_id',intakeId);
      await rootDb.from('intake_memberships').delete().eq('intake_id',intakeId);

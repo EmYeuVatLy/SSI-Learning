@@ -52,7 +52,7 @@ test("Monday-Friday is the default; pending votes cannot grant days or bypass RL
     work_date: "2027-01-10",
     self_clock_in: "08:00",
   });
-  assert(deniedInsert.error?.message.includes("không thuộc lịch"));
+  assert(deniedInsert.error?.message.includes("tương lai"));
   const req = await submit(f.learner, [1, 3, 5, 7]);
   const sunday = await rootDb.rpc("app_is_scheduled_workday", {
     p_user_id: f.learner.id,
@@ -63,7 +63,7 @@ test("Monday-Friday is the default; pending votes cannot grant days or bypass RL
   assert.equal(
     (
       await api(f.learner, "/attendance/work-schedules", "POST", {
-        membershipId: req.membership_id,
+        membershipId: req.membership_id!,
         weekdays: [1],
         effectiveFrom: getVnNow().date,
       })
@@ -234,20 +234,18 @@ test("future approval preserves earlier days; concurrent reviewers cannot overwr
       .update({ role: "learner" })
       .eq("id", f.peer.id);
   }
-  assert.equal(
-    (
-      await api(f.learner, "/attendance/work-schedules", "POST", {
-        membershipId: self.membership_id,
-        weekdays: [1],
-        effectiveFrom: getVnNow().date,
-      })
-    ).status,
-    400,
-  );
+  const independent = await api(f.learner, "/attendance/work-schedules", "POST", {
+    membershipId: self.membership_id,
+    weekdays: [1], effectiveFrom: getVnNow().date,
+  });
+  assert.equal(independent.status, 201);
+  const ownedSchedule = (await independent.json()).schedule;
+  assert.equal(ownedSchedule.learner_id, f.learner.id);
+  assert.equal(ownedSchedule.membership_id, null);
   assert.equal(
     (
       await api(f.peer, "/attendance/work-schedules", "POST", {
-        membershipId: self.membership_id,
+        membershipId: self.membership_id!,
         weekdays: [1, 1],
         effectiveFrom: getVnNow().date,
       })

@@ -1,15 +1,27 @@
 # Lịch đi làm và đăng ký lịch
 
+## Chấm công theo tài khoản từ migration 0071
+
+Chấm công hằng ngày dành cho tài khoản học viên đang hoạt động, kể cả khi chưa ghi danh khóa học hoặc đợt thực tập. Thời gian, trạng thái và việc lưu trữ của đợt học không chặn chấm công. Ca mới dùng cấu hình ca chung và không gắn đợt. Bản ghi cũ tiếp tục giữ tham chiếu và lịch sử ban đầu.
+
+Lịch tuần đã được duyệt áp dụng theo tài khoản. Đề xuất lịch và ngoại lệ mới có thể gửi khi chưa có hồ sơ thực tập. Admin duyệt mọi tài khoản. Mentor chỉ xem và duyệt các học viên đang thuộc đợt được phân công. Học viên chưa có đợt gửi admin duyệt. Lịch mặc định thứ 2–6, ngày nghỉ công bố và ngoại lệ theo ngày được duyệt vẫn được kiểm tra tại database. Không tự xác nhận công.
+
+Training/talkshow dùng đăng ký và điểm danh riêng. Kết quả điểm danh buổi không tự tạo giờ công hằng ngày.
+
 - Mặc định: thứ 2 đến thứ 6, dùng ngày Việt Nam UTC+7.
-- Từ migration 0070, ngày mới tự mở lại thao tác bắt đầu ca theo 00:00 Việt Nam. Ca cũ thiếu giờ ra được giữ trong lịch sử và không chặn chấm công ngày tiếp theo. Lịch làm việc, ngày nghỉ và thời gian thực tập vẫn được kiểm tra cho ngày mới. Một ngày vẫn chỉ có một bản ghi đang hoạt động.
-- Học viên đang tham gia đợt thực tập vào **Chấm công → Đăng ký lịch đi làm**, chọn các thứ cố định, ngày bắt đầu và ghi chú. Một học viên chỉ có một đề xuất chờ duyệt trong đợt; có thể rút để gửi lại.
+- Từ migration 0070, ngày mới tự mở lại thao tác bắt đầu ca theo 00:00 Việt Nam. Ca cũ thiếu giờ ra được giữ trong lịch sử và không chặn chấm công ngày tiếp theo. Lịch làm việc và ngày nghỉ vẫn được kiểm tra cho ngày mới. Một ngày vẫn chỉ có một bản ghi đang hoạt động.
+- Học viên vào **Chấm công → Đăng ký lịch đi làm**, chọn các thứ cố định, ngày bắt đầu và ghi chú. Một học viên chỉ có một đề xuất lịch chờ duyệt; có thể rút để gửi lại.
 - **Bảng công & xác nhận → Duyệt lịch đi làm** hiển thị lượt chọn theo thứ và các đề xuất. Admin hoặc mentor được phân công cho đợt có thể duyệt/từ chối. Từ chối cần lý do; học viên nhận thông báo và thấy phản hồi. Mentor bị thu hồi phân công mất quyền ngay. Không được tự duyệt.
 - Khi chưa duyệt, tiếp tục dùng lịch hiện có hoặc mặc định. Thứ 7/Chủ nhật chỉ trở thành ngày đi làm khi lịch có các ngày này được duyệt.
 - Lịch mới áp dụng từ ngày đề xuất hoặc ngày duyệt, lấy ngày đến sau. Lịch tương lai không đổi lịch hiện tại. Trong nhiều lịch được duyệt, dùng ngày hiệu lực gần nhất không vượt ngày cần xem; nếu cùng ngày, dùng lần duyệt mới nhất. Không thay đổi các ngày đã qua.
 - Ngày ngoài lịch không được tạo bản ghi chấm công, kể cả gọi trực tiếp database. Ca đã mở vẫn được kết thúc nếu lịch đổi trong ngày. Duyệt lịch không thay cho xác nhận giờ vào/ra.
 - Lịch cá nhân được hiển thị trên lịch tháng bằng nhãn **Đi làm / Nghỉ theo lịch**. Điểm danh buổi đào tạo là nghiệp vụ riêng.
 
-## Cập nhật nghiệm thu 13/12/2026 (migration 0056–0058)
+## Lịch sử quy tắc trước migration 0071
+
+Các quy tắc về thời gian hồ sơ trong phần này áp dụng cho phiên bản trước. Migration 0071 thay bằng chấm công theo tài khoản.
+
+### Nghiệm thu 13/12/2026 (migration 0056–0058)
 
 Ngày đi làm hợp lệ phải trong giao của ngày thực tập hồ sơ và ngày đợt; hồ sơ current/đang tham gia và tài khoản active. `end_date` hồ sơ rỗng dùng ngày kết thúc đợt. Kiểm tra ở database khi tạo cả ca thường và bổ sung. Ca đã mở được kết thúc, không xóa hay viết lại lịch sử.
 

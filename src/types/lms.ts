@@ -505,6 +505,19 @@ export interface TrainingSessionRow {
   scheduledEnd: string;
   locationOrLink: string;
   instructorId: string | null;
+  registrationEnabled?: boolean;
+  registrationOpen?: boolean;
+  registrationClosesAt?: string | null;
+  eventKind?: 'training' | 'talkshow';
+}
+
+export interface TrainingRegistration {
+  sessionId: string;
+  learnerId: string;
+  attending: boolean;
+  note: string;
+  revision: number;
+  updatedAt: string;
 }
 
 export interface SessionAttendanceRow {
@@ -515,6 +528,7 @@ export interface SessionAttendanceRow {
   verifiedBy: string | null;
   verifiedAt: string | null;
   note: string;
+  revision?: number;
 }
 
 export interface MakeupLinkRow {
@@ -660,6 +674,7 @@ export interface LmsStoreState {
   weeklyJournals: WeeklyJournalRow[];
   checklistItems: ChecklistItemRow[];
   trainingSessions: TrainingSessionRow[];
+  trainingRegistrations?: TrainingRegistration[];
   sessionAttendance: SessionAttendanceRow[];
   makeupLinks: MakeupLinkRow[];
   mentoringMeetings: MentoringMeetingRow[];

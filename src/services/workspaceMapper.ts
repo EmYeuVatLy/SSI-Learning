@@ -468,7 +468,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
       revision: Number(rec.revision || 1),
       userId: uid,
       userName: prof ? String(prof.full_name) : 'Nhân sự SSI',
-      cohortId: String(rec.intake_id),
+      cohortId: rec.intake_id ?? '',
       date: String(rec.work_date),
       shiftName: String(rec.shift_name || DEFAULT_SHIFT_CONFIG.shiftName),
       shiftStart: String(rec.shift_start || DEFAULT_SHIFT_CONFIG.shiftStart),
@@ -545,7 +545,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
   const trainingSessions = rawSessions.map((s) => ({
     id: String(s.id),
     revision: s.revision,
-    courseId: String(s.course_id),
+    courseId: s.course_id ?? '',
     intakeId: String(s.intake_id),
     title: String(s.title),
     sessionOrder: Number(s.session_order),
@@ -553,6 +553,10 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     scheduledEnd: String(s.scheduled_end),
     locationOrLink: String(s.location_or_link || 'Phòng đào tạo SSI'),
     instructorId: s.instructor_id ? String(s.instructor_id) : null,
+    registrationEnabled: s.registration_enabled,
+    registrationOpen: s.registration_open,
+    registrationClosesAt: s.registration_closes_at,
+    eventKind: s.event_kind as 'training' | 'talkshow',
   }));
 
   const sessionAttendance = rawSessionAtt.map((sa) => ({
@@ -563,6 +567,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     verifiedBy: sa.verified_by ? String(sa.verified_by) : null,
     verifiedAt: sa.verified_at ? String(sa.verified_at) : null,
     note: String(sa.note || ''),
+    revision: sa.revision,
   }));
 
   const makeupLinks = rawMakeupLinks.map((ml) => ({
@@ -783,6 +788,10 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     ...rawSubmissionRevisions.map(r=>{const sub=rawSubmissions.find(x=>x.id===r.submission_id);const assignment=rawAssignments.find(a=>a.id===sub?.assignment_id);return {id:r.id,courseId:assignment?.course_id || '',learnerId:sub?.learner_id || '',at:r.created_at,title:(assignment?.title || 'Bài tập')+` · Rev #${r.revision_number}`,detail:r.action+(r.feedback?' · '+r.feedback:'')};}),
   ];
   const state: LmsStoreState = {
+    trainingRegistrations: ((raw.trainingRegistrations || []) as DbRow<'training_registrations'>[]).map(row => ({
+      sessionId: row.session_id, learnerId: row.learner_id, attending: row.attending,
+      note: row.note, revision: row.revision, updatedAt: row.updated_at,
+    })),
     inboxStates: (raw.inboxStates || []) as LmsStoreState["inboxStates"],
     historyEvents,
     managerScopes: ((raw.managerScopes as Array<Record<string, unknown>>) || []).map(s => ({intakeId: String(s.intake_id), managerId: String(s.manager_id), isActive: Boolean(s.is_active)})),

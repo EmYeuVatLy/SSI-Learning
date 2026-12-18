@@ -77,9 +77,9 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
   }, []);
 
   const serverToday = vnClock.date;
-  const intake=state.cohorts.find(c=>c.id===actor.cohortId);
-  const inPeriod=!!actor.membershipId&&!!intake&&intake.status!=='Đã kết thúc'&&serverToday>=actor.joinDate&&(!actor.endDate||serverToday<=actor.endDate)&&serverToday>=intake.startDate&&serverToday<=intake.endDate;
-  const scheduledToday=inPeriod&&isScheduledWorkday(state.workSchedules||[],actor.id,actor.cohortId,serverToday,state.calendarHolidays,state.workExceptions);
+  const scheduledToday = isScheduledWorkday(
+    state.workSchedules || [], actor.id, null, serverToday, state.calendarHolidays, state.workExceptions,
+  );
 
   const myRecords = useMemo(
     () =>
@@ -95,9 +95,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
   );
   const clockInBlockReason = todayRecord
     ? todayRecord.selfClockOut ? 'Bạn đã kết thúc ca hôm nay.' : 'Bạn đã bắt đầu ca hôm nay.'
-    : !actor.membershipId || !intake ? 'Bạn chưa có hồ sơ thực tập chính để chấm công. Hãy liên hệ quản trị viên.'
-    : actor.lifecycleStatus !== 'Đang tham gia' ? `Hồ sơ đang ở trạng thái ${actor.lifecycleStatus.toLowerCase()}. Hãy liên hệ người phụ trách.`
-    : !inPeriod ? 'Hôm nay nằm ngoài thời gian thực tập đang áp dụng.'
+    : actor.accountStatus !== 'active' ? 'Tài khoản đang bị khóa. Hãy liên hệ quản trị viên.'
     : !scheduledToday ? 'Hôm nay là ngày nghỉ hoặc nằm ngoài lịch đi làm đã duyệt.'
     : '';
 
@@ -159,7 +157,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
-            Chấm công thực tập
+            Chấm công hằng ngày
           </h1>
           <p className="text-sm text-[#5B6B84] mt-1">
             Giờ Việt Nam (UTC+7). Giờ tự khai cần Quản trị/Mentor kiểm tra và xác nhận mới được tính công hợp lệ.

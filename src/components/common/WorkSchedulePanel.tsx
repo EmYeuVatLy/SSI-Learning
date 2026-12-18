@@ -36,7 +36,7 @@ export function WorkSchedulePanel({ state, actor, onRunMutation }: Props) {
     today = state.serverVnNow.date,
     requests = state.workSchedules || [];
   const mine = requests.filter(
-    (r) => r.learnerId === actor.id && r.membershipId === actor.membershipId,
+    (r) => r.learnerId === actor.id,
   );
   const active = activeWorkSchedule(mine, actor.id, actor.cohortId, today),
     pending = mine.find((r) => r.status === "pending");
@@ -60,13 +60,11 @@ export function WorkSchedulePanel({ state, actor, onRunMutation }: Props) {
       setError("Chọn ít nhất một thứ đi làm.");
       return;
     }
-    if (!actor.membershipId) return;
     setBusy(true);
     try {
       const ok = await onRunMutation(
         () =>
           apiClient.requestWorkSchedule({
-            membershipId: actor.membershipId!,
             weekdays: days,
             effectiveFrom: from,
             note,
@@ -173,9 +171,7 @@ export function WorkSchedulePanel({ state, actor, onRunMutation }: Props) {
             <form onSubmit={(e) => void submit(e)} className="space-y-4">
               <fieldset
                 disabled={
-                  busy ||
-                  !actor.membershipId ||
-                  actor.lifecycleStatus !== "Đang tham gia"
+                  busy || actor.accountStatus !== "active"
                 }
               >
                 <legend className="text-sm font-semibold mb-2">
@@ -213,8 +209,7 @@ export function WorkSchedulePanel({ state, actor, onRunMutation }: Props) {
                   <input
                     required
                     type="date"
-                    min={today > actor.joinDate ? today : actor.joinDate}
-                    max={actor.endDate || state.cohorts.find(c=>c.id===actor.cohortId)?.endDate}
+                    min={today}
                     value={from}
                     onChange={(e) => setFrom(e.target.value)}
                     className="mt-1 block w-full border rounded-xl p-2"
@@ -232,12 +227,6 @@ export function WorkSchedulePanel({ state, actor, onRunMutation }: Props) {
                   />
                 </label>
               </div>
-              {!actor.membershipId ||
-              actor.lifecycleStatus !== "Đang tham gia" ? (
-                <p className="text-sm text-amber-700">
-                  Bạn cần thuộc một đợt thực tập đang tham gia để đăng ký lịch.
-                </p>
-              ) : null}
               {error && (
                 <p role="alert" className="text-sm text-red-700">
                   {error}
@@ -245,9 +234,7 @@ export function WorkSchedulePanel({ state, actor, onRunMutation }: Props) {
               )}
               <button
                 disabled={
-                  busy ||
-                  !actor.membershipId ||
-                  actor.lifecycleStatus !== "Đang tham gia"
+                  busy || actor.accountStatus !== "active"
                 }
                 type="submit"
                 className="rounded-xl bg-[#D7193F] text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
@@ -320,7 +307,7 @@ export function WorkSchedulePanel({ state, actor, onRunMutation }: Props) {
                       <td className="p-3">{userName(r.learnerId)}</td>
                       <td className="p-3">
                         {state.cohorts.find((c) => c.id === r.intakeId)?.name ||
-                          "—"}
+                          "Lịch theo tài khoản"}
                       </td>
                     </>
                   )}

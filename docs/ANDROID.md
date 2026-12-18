@@ -1,5 +1,9 @@
 # Android thử nghiệm SSI Training
 
+### 0.3.11 · Chấm công theo tài khoản và đăng ký buổi training
+
+VersionCode 13 cho học viên chấm công, đăng ký lịch tuần và đề xuất ngoại lệ khi chưa tham gia khóa học hoặc đợt thực tập. Lịch sử chấm công được giữ theo tài khoản. Trong Lịch học, admin/mentor tạo đăng ký training/talkshow theo đợt, học viên chọn tham gia và người phụ trách điểm danh từng buổi. Cần migration 0071 và 0072. Xem [hướng dẫn đăng ký buổi](TRAINING_REGISTRATION.md).
+
 ### 0.3.10 · Điểm từng lượt và chấm công theo ngày
 
 VersionCode 12 hiển thị điểm từng lượt kiểm tra, mở chi tiết khi admin hoặc mentor phụ trách cấp quyền và bổ sung tùy chọn khi tạo đề. Nút chấm công dùng màu tương phản rõ, mở ca theo ngày Việt Nam kể cả khi hôm trước thiếu giờ ra. Bản ghi cũ được giữ trong lịch sử. Cần migration 0069 và 0070 trước khi phát hành.

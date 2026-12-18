@@ -95,89 +95,31 @@ test("assigned mentor confirms attendance; scope revocation and self approval re
     await f.cleanup();
   }
 });
-test("work dates respect membership and intake boundaries, current lifecycle and active account at the database", async () => {
+test("daily attendance ignores membership dates and lifecycle while requiring an active learner account", async () => {
   const f = await createFixture();
   try {
-    const m = f.memberships.find((x) => x.user_id === f.learner.id)!;
-    const valid = () =>
-      rootDb.rpc("app_valid_work_period", {
-        p_user: f.learner.id,
-        p_intake: f.intakeId,
-        p_date: getVnNow().date,
-      });
+    const membership = f.memberships.find(item => item.user_id === f.learner.id)!;
+    await row(rootDb.from("intake_memberships").update({
+      end_date: shiftDate(-1), internship_start_date: shiftDate(-7), status: "Tạm dừng",
+    }).eq("id", membership.id).select("id"));
+    const valid = () => rootDb.rpc("app_valid_work_period", {
+      p_user: f.learner.id, p_intake: f.intakeId, p_date: getVnNow().date,
+    });
     assert.equal((await valid()).data, true);
-    await row(
-      rootDb
-        .from("intake_memberships")
-        .update({ end_date: shiftDate(-1) })
-        .eq("id", m.id)
-        .select("id"),
-    );
+    const clock = await api(f.learner, "/attendance/clock-in", "POST");
+    assert.equal(clock.status, 200);
+    assert.equal((await clock.json()).record.intake_id, null);
+    await row(rootDb.from("profiles").update({ account_status: "locked" }).eq("id", f.learner.id).select("id"));
     assert.equal((await valid()).data, false);
-    assert.equal(
-      (await api(f.learner, "/attendance/clock-in", "POST")).status,
-      400,
-    );
-    const direct = await rootDb
-      .from("attendance_records")
-      .insert({
-        user_id: f.learner.id,
-        intake_id: f.intakeId,
-        work_date: getVnNow().date,
-        self_clock_in: "00:00",
-      });
-    assert(direct.error?.message.includes("ngoài thời gian"));
-    assert.equal(
-      (
-        await api(f.admin, "/attendance/manual", "POST", {
-          userId: f.learner.id,
-          workDate: getVnNow().date,
-          clockIn: "00:00",
-          evidence: "QA evidence",
-          reason: "QA outside dates",
-        })
-      ).status,
-      400,
-    );
-    await row(
-      rootDb
-        .from("intake_memberships")
-        .update({ end_date: null, internship_start_date: shiftDate(1) })
-        .eq("id", m.id)
-        .select("id"),
-    );
-    assert.equal((await valid()).data, false);
-    await row(
-      rootDb
-        .from("intake_memberships")
-        .update({ internship_start_date: getVnNow().date })
-        .eq("id", m.id)
-        .select("id"),
-    );
-    await row(
-      rootDb
-        .from("intakes")
-        .update({ start_date: shiftDate(1) })
-        .eq("id", f.intakeId)
-        .select("id"),
-    );
-    assert.equal((await valid()).data, false);
-    await row(
-      rootDb
-        .from("intakes")
-        .update({ start_date: getVnNow().date })
-        .eq("id", f.intakeId)
-        .select("id"),
-    );
-    assert.equal((await valid()).data, true);
-    await row(
-      rootDb
-        .from("intake_memberships")
-        .update({ status: "Tạm dừng" })
-        .eq("id", m.id)
-        .select("id"),
-    );
-    assert.equal((await valid()).data, false);
+    assert.equal((await api(f.learner, "/attendance/clock-out", "POST")).status, 403);
+    const forged = await rootDb.from("attendance_records").insert({
+      user_id: f.learner.id, work_date: shiftDate(-1), self_clock_in: "00:00",
+    });
+    assert.ok(forged.error?.message.includes("đang hoạt động"));
+    const future = await rootDb.from("attendance_records").insert({
+      user_id: f.peer.id, work_date: shiftDate(1), self_clock_in: "00:00",
+    });
+    assert.ok(future.error?.message.includes("tương lai"));
   } finally {
     await f.cleanup();
   }

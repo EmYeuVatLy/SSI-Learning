@@ -23,3 +23,8 @@ Migration 0069 tách điểm tổng của mỗi lượt khỏi chi tiết câu t
 Admin hoặc mentor phụ trách chọn quyền này khi tạo đề và có thể cập nhật tại **Kỳ kiểm tra → Quyền xem lại**. Quyền áp dụng riêng cho từng lượt. Bài tự luận chờ chấm, điểm ẩn và lượt đang làm đều chưa mở xem lại. Khi mở chi tiết, ứng dụng kiểm tra lại quyền hiện hành. API và RPC chỉ trả câu trả lời của lượt đã được phép, gồm trường hợp đề chỉ có tự luận.
 
 Migration 0070 áp dụng quy tắc chấm công theo từng ngày. Giữ bản ghi thiếu giờ ra của ngày trước và cho mở ca ngày tiếp theo khi đủ điều kiện. Giao diện phân biệt màu nút đang hoạt động và nút bị khóa, dùng giờ máy chủ để cập nhật ngày khi qua nửa đêm hoặc mở lại ứng dụng.
+
+
+## Chấm công độc lập và đăng ký buổi
+
+Từ migration 0071, chấm công và lịch tuần áp dụng theo tài khoản học viên đang hoạt động. Việc ghi danh, thời gian đợt và lưu trữ đợt không chặn chấm công. Buổi training/talkshow theo đợt có đăng ký và điểm danh riêng tại Lịch học. Xem [hướng dẫn đăng ký buổi](TRAINING_REGISTRATION.md).

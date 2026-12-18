@@ -1,5 +1,5 @@
 export const DEFAULT_WORK_DAYS = [1, 2, 3, 4, 5];
-export interface WorkDayException {id:string;membershipId:string;learnerId:string;intakeId:string;workDate:string;reason:string;status:'pending'|'approved'|'rejected'|'withdrawn';reviewedBy:string|null;reviewedAt:string|null;reviewNote:string;revision:number;createdAt:string;}
+export interface WorkDayException {id:string;membershipId:string|null;learnerId:string;intakeId:string|null;workDate:string;reason:string;status:'pending'|'approved'|'rejected'|'withdrawn';reviewedBy:string|null;reviewedAt:string|null;reviewNote:string;revision:number;createdAt:string;}
 export const WORK_DAY_OPTIONS = [
   { value: 1, label: "Thứ 2" },
   { value: 2, label: "Thứ 3" },
@@ -11,9 +11,9 @@ export const WORK_DAY_OPTIONS = [
 ];
 export interface WorkScheduleRequest {
   id: string;
-  membershipId: string;
+  membershipId: string | null;
   learnerId: string;
-  intakeId: string;
+  intakeId: string | null;
   weekdays: number[];
   effectiveFrom: string;
   note: string;
@@ -28,14 +28,13 @@ export interface WorkScheduleRequest {
 export function activeWorkSchedule(
   requests: WorkScheduleRequest[],
   userId: string,
-  intakeId: string,
+  _intakeId: string | null,
   date: string,
 ) {
   return requests
     .filter(
       (r) =>
         r.learnerId === userId &&
-        r.intakeId === intakeId &&
         r.status === "approved" &&
         r.approvedFrom &&
         r.approvedFrom <= date,
@@ -50,16 +49,16 @@ export function activeWorkSchedule(
 export function isScheduledWorkday(
   requests: WorkScheduleRequest[],
   userId: string,
-  intakeId: string,
+  _intakeId: string | null,
   date: string,
   holidays:Array<{startsOn:string;endsOn:string}>=[],
   exceptions:WorkDayException[]=[],
 ) {
-  if(exceptions.some(e=>e.learnerId===userId&&e.intakeId===intakeId&&e.workDate===date&&e.status==='approved'))return true;
+  if(exceptions.some(e=>e.learnerId===userId&&e.workDate===date&&e.status==='approved'))return true;
   if(holidays.some(h=>date>=h.startsOn&&date<=h.endsOn))return false;
   const day = new Date(date + "T00:00:00Z").getUTCDay() || 7;
   return (
-    activeWorkSchedule(requests, userId, intakeId, date)?.weekdays ||
+    activeWorkSchedule(requests, userId, _intakeId, date)?.weekdays ||
     DEFAULT_WORK_DAYS
   ).includes(day);
 }

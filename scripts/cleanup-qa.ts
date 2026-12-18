@@ -94,6 +94,12 @@ for (const file of files.filter((f) => /^[a-f0-9-]+\.json$/.test(f))) {
     if (removed.error) throw removed.error;
   }
   for (const i of intakes) {
+    const sessions = await row(rootDb.from("training_sessions").select("id").eq("intake_id", i.id).is("course_id", null));
+    if (sessions.length) {
+      await rootDb.from("notifications").delete().in("event_key", sessions.map(session => "training-registration:" + session.id));
+      const removed = await rootDb.from("training_sessions").delete().in("id", sessions.map(session => session.id));
+      if (removed.error) throw removed.error;
+    }
     const records = await row(
       rootDb.from("attendance_records").select("id").eq("intake_id", i.id),
     );
@@ -155,6 +161,16 @@ for (const file of files.filter((f) => /^[a-f0-9-]+\.json$/.test(f))) {
   ] as const) {
     const deleted = await rootDb.from(table).delete().eq("id", id);
     if (deleted.error) throw deleted.error;
+  }
+  if (ids.length) {
+    const records = await row(rootDb.from("attendance_records").select("id").in("user_id", ids));
+    const keys = records.flatMap(record => ["clock-in:" + record.id, "clock-out:" + record.id]);
+    if (keys.length) {
+      const removedNotices = await rootDb.from("notifications").delete().in("event_key", keys);
+      if (removedNotices.error) throw removedNotices.error;
+    }
+    const removedAttendance = await rootDb.from("attendance_records").delete().in("user_id", ids);
+    if (removedAttendance.error) throw removedAttendance.error;
   }
   for (const id of ids) {
     await rootDb

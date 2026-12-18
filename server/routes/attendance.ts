@@ -10,9 +10,9 @@ attendanceRoutes.use('*', requireConfiguredBackend, verifyOriginAndCsrf, require
 
 const scheduleErrorStatus=(message:string)=>message.includes('FORBIDDEN:')?403:message.includes('CONFLICT:')?409:400;
 attendanceRoutes.post('/work-exceptions',requireRoles('learner'),async c=>{
- const parsed=z.object({membershipId:z.uuid(),date:z.iso.date(),reason:z.string().trim().min(5).max(1000)}).safeParse(await c.req.json().catch(()=>null));
+ const parsed=z.object({membershipId:z.uuid().nullable().optional(),date:z.iso.date(),reason:z.string().trim().min(5).max(1000)}).safeParse(await c.req.json().catch(()=>null));
  if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Cần ngày hợp lệ và lý do từ 5 đến 1000 ký tự.'},400);
- const x=parsed.data,result=await createUserClient(c.get('env'),c.get('user').accessToken).rpc('rpc_request_work_exception',{p_membership_id:x.membershipId,p_date:x.date,p_reason:x.reason});
+ const x=parsed.data,result=await createUserClient(c.get('env'),c.get('user').accessToken).rpc('rpc_request_work_exception',{p_membership_id:x.membershipId??null,p_date:x.date,p_reason:x.reason});
  if(result.error)return c.json({error:'EXCEPTION_FAILED',message:result.error.message},scheduleErrorStatus(result.error.message));return c.json({exception:result.data},201);
 });
 attendanceRoutes.post('/work-exceptions/:id/decision',async c=>{
@@ -22,9 +22,9 @@ attendanceRoutes.post('/work-exceptions/:id/decision',async c=>{
  if(result.error)return c.json({error:'EXCEPTION_FAILED',message:result.error.message},scheduleErrorStatus(result.error.message));return c.json({exception:result.data});
 });
 attendanceRoutes.post('/work-schedules',requireRoles('learner'),async c=>{
- const parsed=z.object({membershipId:z.string().uuid(),weekdays:z.array(z.number().int().min(1).max(7)).min(1).max(7).refine(a=>new Set(a).size===a.length),effectiveFrom:z.iso.date(),note:z.string().trim().max(1000).default('')}).safeParse(await c.req.json().catch(()=>null));
+ const parsed=z.object({membershipId:z.string().uuid().nullable().optional(),weekdays:z.array(z.number().int().min(1).max(7)).min(1).max(7).refine(a=>new Set(a).size===a.length),effectiveFrom:z.iso.date(),note:z.string().trim().max(1000).default('')}).safeParse(await c.req.json().catch(()=>null));
  if(!parsed.success)return c.json({error:'VALIDATION_ERROR',message:'Chọn các thứ đi làm, ngày bắt đầu và ghi chú tối đa 1000 ký tự.'},400);
- const x=parsed.data,result=await createUserClient(c.get('env'),c.get('user').accessToken).rpc('rpc_request_work_schedule',{p_membership_id:x.membershipId,p_weekdays:x.weekdays,p_effective_from:x.effectiveFrom,p_note:x.note});
+ const x=parsed.data,result=await createUserClient(c.get('env'),c.get('user').accessToken).rpc('rpc_request_work_schedule',{p_membership_id:x.membershipId??null,p_weekdays:x.weekdays,p_effective_from:x.effectiveFrom,p_note:x.note});
  if(result.error)return c.json({error:'SCHEDULE_REQUEST_FAILED',message:result.error.message},scheduleErrorStatus(result.error.message));
  return c.json({schedule:result.data},201);
 });

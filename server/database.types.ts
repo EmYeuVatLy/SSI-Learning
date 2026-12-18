@@ -144,14 +144,14 @@ isOneToOne: false
                   ]
                 },"attendance_records": {
                   Row: {
-                    "archived": boolean,"archived_at": string | null,"archived_by": string | null,"check_in_conclusion_mode": string,"check_in_status": string,"check_in_verified_at": string | null,"check_in_verified_by": string | null,"check_out_status": string,"check_out_verified_at": string | null,"check_out_verified_by": string | null,"conclusion": string,"created_at": string,"decision_reason": string,"evidence": string,"id": string,"intake_id": string,"late_minutes": number,"late_threshold": string,"revision": number,"self_clock_in": string | null,"self_clock_out": string | null,"shift_end": string,"shift_name": string,"shift_start": string,"updated_at": string,"user_id": string,"verified_clock_in": string | null,"verified_clock_out": string | null,"work_date": string
+                    "archived": boolean,"archived_at": string | null,"archived_by": string | null,"check_in_conclusion_mode": string,"check_in_status": string,"check_in_verified_at": string | null,"check_in_verified_by": string | null,"check_out_status": string,"check_out_verified_at": string | null,"check_out_verified_by": string | null,"conclusion": string,"created_at": string,"decision_reason": string,"evidence": string,"id": string,"intake_id": string | null,"late_minutes": number,"late_threshold": string,"revision": number,"self_clock_in": string | null,"self_clock_out": string | null,"shift_end": string,"shift_name": string,"shift_start": string,"updated_at": string,"user_id": string,"verified_clock_in": string | null,"verified_clock_out": string | null,"work_date": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived"?: boolean,"archived_at"?: string | null,"archived_by"?: string | null,"check_in_conclusion_mode"?: string,"check_in_status"?: string,"check_in_verified_at"?: string | null,"check_in_verified_by"?: string | null,"check_out_status"?: string,"check_out_verified_at"?: string | null,"check_out_verified_by"?: string | null,"conclusion"?: string,"created_at"?: string,"decision_reason"?: string,"evidence"?: string,"id"?: string,"intake_id": string,"late_minutes"?: number,"late_threshold"?: string,"revision"?: number,"self_clock_in"?: string | null,"self_clock_out"?: string | null,"shift_end"?: string,"shift_name"?: string,"shift_start"?: string,"updated_at"?: string,"user_id": string,"verified_clock_in"?: string | null,"verified_clock_out"?: string | null,"work_date": string
+                    "archived"?: boolean,"archived_at"?: string | null,"archived_by"?: string | null,"check_in_conclusion_mode"?: string,"check_in_status"?: string,"check_in_verified_at"?: string | null,"check_in_verified_by"?: string | null,"check_out_status"?: string,"check_out_verified_at"?: string | null,"check_out_verified_by"?: string | null,"conclusion"?: string,"created_at"?: string,"decision_reason"?: string,"evidence"?: string,"id"?: string,"intake_id"?: string | null,"late_minutes"?: number,"late_threshold"?: string,"revision"?: number,"self_clock_in"?: string | null,"self_clock_out"?: string | null,"shift_end"?: string,"shift_name"?: string,"shift_start"?: string,"updated_at"?: string,"user_id": string,"verified_clock_in"?: string | null,"verified_clock_out"?: string | null,"work_date": string
                   }
                   Update: {
-                    "archived"?: boolean,"archived_at"?: string | null,"archived_by"?: string | null,"check_in_conclusion_mode"?: string,"check_in_status"?: string,"check_in_verified_at"?: string | null,"check_in_verified_by"?: string | null,"check_out_status"?: string,"check_out_verified_at"?: string | null,"check_out_verified_by"?: string | null,"conclusion"?: string,"created_at"?: string,"decision_reason"?: string,"evidence"?: string,"id"?: string,"intake_id"?: string,"late_minutes"?: number,"late_threshold"?: string,"revision"?: number,"self_clock_in"?: string | null,"self_clock_out"?: string | null,"shift_end"?: string,"shift_name"?: string,"shift_start"?: string,"updated_at"?: string,"user_id"?: string,"verified_clock_in"?: string | null,"verified_clock_out"?: string | null,"work_date"?: string
+                    "archived"?: boolean,"archived_at"?: string | null,"archived_by"?: string | null,"check_in_conclusion_mode"?: string,"check_in_status"?: string,"check_in_verified_at"?: string | null,"check_in_verified_by"?: string | null,"check_out_status"?: string,"check_out_verified_at"?: string | null,"check_out_verified_by"?: string | null,"conclusion"?: string,"created_at"?: string,"decision_reason"?: string,"evidence"?: string,"id"?: string,"intake_id"?: string | null,"late_minutes"?: number,"late_threshold"?: string,"revision"?: number,"self_clock_in"?: string | null,"self_clock_out"?: string | null,"shift_end"?: string,"shift_name"?: string,"shift_start"?: string,"updated_at"?: string,"user_id"?: string,"verified_clock_in"?: string | null,"verified_clock_out"?: string | null,"work_date"?: string
                   }
                   Relationships: [
                     {
@@ -1508,14 +1508,14 @@ isOneToOne: false
                   ]
                 },"session_attendance": {
                   Row: {
-                    "id": string,"learner_id": string,"note": string,"original_status": string | null,"session_id": string,"status": string,"verified_at": string | null,"verified_by": string | null
+                    "id": string,"learner_id": string,"note": string,"original_status": string | null,"revision": number,"session_id": string,"status": string,"verified_at": string | null,"verified_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"learner_id": string,"note"?: string,"original_status"?: string | null,"session_id": string,"status"?: string,"verified_at"?: string | null,"verified_by"?: string | null
+                    "id"?: string,"learner_id": string,"note"?: string,"original_status"?: string | null,"revision"?: number,"session_id": string,"status"?: string,"verified_at"?: string | null,"verified_by"?: string | null
                   }
                   Update: {
-                    "id"?: string,"learner_id"?: string,"note"?: string,"original_status"?: string | null,"session_id"?: string,"status"?: string,"verified_at"?: string | null,"verified_by"?: string | null
+                    "id"?: string,"learner_id"?: string,"note"?: string,"original_status"?: string | null,"revision"?: number,"session_id"?: string,"status"?: string,"verified_at"?: string | null,"verified_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1604,16 +1604,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"training_sessions": {
+                },"training_registrations": {
                   Row: {
-                    "course_id": string,"created_at": string,"id": string,"instructor_id": string | null,"intake_id": string,"location_or_link": string,"revision": number,"scheduled_end": string,"scheduled_start": string,"session_order": number,"title": string
+                    "attending": boolean,"created_at": string,"learner_id": string,"note": string,"revision": number,"session_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "course_id": string,"created_at"?: string,"id"?: string,"instructor_id"?: string | null,"intake_id": string,"location_or_link"?: string,"revision"?: number,"scheduled_end": string,"scheduled_start": string,"session_order"?: number,"title": string
+                    "attending": boolean,"created_at"?: string,"learner_id": string,"note"?: string,"revision"?: number,"session_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "course_id"?: string,"created_at"?: string,"id"?: string,"instructor_id"?: string | null,"intake_id"?: string,"location_or_link"?: string,"revision"?: number,"scheduled_end"?: string,"scheduled_start"?: string,"session_order"?: number,"title"?: string
+                    "attending"?: boolean,"created_at"?: string,"learner_id"?: string,"note"?: string,"revision"?: number,"session_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "training_registrations_learner_id_fkey"
+      columns: ["learner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "training_registrations_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "training_sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"training_sessions": {
+                  Row: {
+                    "course_id": string | null,"created_at": string,"event_kind": string,"id": string,"instructor_id": string | null,"intake_id": string,"location_or_link": string,"registration_closes_at": string | null,"registration_enabled": boolean,"registration_open": boolean,"revision": number,"scheduled_end": string,"scheduled_start": string,"session_order": number,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "course_id"?: string | null,"created_at"?: string,"event_kind"?: string,"id"?: string,"instructor_id"?: string | null,"intake_id": string,"location_or_link"?: string,"registration_closes_at"?: string | null,"registration_enabled"?: boolean,"registration_open"?: boolean,"revision"?: number,"scheduled_end": string,"scheduled_start": string,"session_order"?: number,"title": string
+                  }
+                  Update: {
+                    "course_id"?: string | null,"created_at"?: string,"event_kind"?: string,"id"?: string,"instructor_id"?: string | null,"intake_id"?: string,"location_or_link"?: string,"registration_closes_at"?: string | null,"registration_enabled"?: boolean,"registration_open"?: boolean,"revision"?: number,"scheduled_end"?: string,"scheduled_start"?: string,"session_order"?: number,"title"?: string
                   }
                   Relationships: [
                     {
@@ -1728,14 +1754,14 @@ isOneToOne: false
                   ]
                 },"work_day_exceptions": {
                   Row: {
-                    "created_at": string,"id": string,"intake_id": string,"learner_id": string,"membership_id": string,"reason": string,"review_note": string,"reviewed_at": string | null,"reviewed_by": string | null,"revision": number,"status": string,"work_date": string
+                    "created_at": string,"id": string,"intake_id": string | null,"learner_id": string,"membership_id": string | null,"reason": string,"review_note": string,"reviewed_at": string | null,"reviewed_by": string | null,"revision": number,"status": string,"work_date": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"intake_id": string,"learner_id": string,"membership_id": string,"reason": string,"review_note"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"revision"?: number,"status"?: string,"work_date": string
+                    "created_at"?: string,"id"?: string,"intake_id"?: string | null,"learner_id": string,"membership_id"?: string | null,"reason": string,"review_note"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"revision"?: number,"status"?: string,"work_date": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"intake_id"?: string,"learner_id"?: string,"membership_id"?: string,"reason"?: string,"review_note"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"revision"?: number,"status"?: string,"work_date"?: string
+                    "created_at"?: string,"id"?: string,"intake_id"?: string | null,"learner_id"?: string,"membership_id"?: string | null,"reason"?: string,"review_note"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"revision"?: number,"status"?: string,"work_date"?: string
                   }
                   Relationships: [
                     {
@@ -1766,14 +1792,14 @@ isOneToOne: false
                   ]
                 },"work_schedule_requests": {
                   Row: {
-                    "approved_from": string | null,"created_at": string,"effective_from": string,"id": string,"intake_id": string,"learner_id": string,"membership_id": string,"note": string,"review_note": string,"reviewed_at": string | null,"reviewed_by": string | null,"revision": number,"status": string,"weekdays": (number)[]
+                    "approved_from": string | null,"created_at": string,"effective_from": string,"id": string,"intake_id": string | null,"learner_id": string,"membership_id": string | null,"note": string,"review_note": string,"reviewed_at": string | null,"reviewed_by": string | null,"revision": number,"status": string,"weekdays": (number)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_from"?: string | null,"created_at"?: string,"effective_from": string,"id"?: string,"intake_id": string,"learner_id": string,"membership_id": string,"note"?: string,"review_note"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"revision"?: number,"status"?: string,"weekdays": (number)[]
+                    "approved_from"?: string | null,"created_at"?: string,"effective_from": string,"id"?: string,"intake_id"?: string | null,"learner_id": string,"membership_id"?: string | null,"note"?: string,"review_note"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"revision"?: number,"status"?: string,"weekdays": (number)[]
                   }
                   Update: {
-                    "approved_from"?: string | null,"created_at"?: string,"effective_from"?: string,"id"?: string,"intake_id"?: string,"learner_id"?: string,"membership_id"?: string,"note"?: string,"review_note"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"revision"?: number,"status"?: string,"weekdays"?: (number)[]
+                    "approved_from"?: string | null,"created_at"?: string,"effective_from"?: string,"id"?: string,"intake_id"?: string | null,"learner_id"?: string,"membership_id"?: string | null,"note"?: string,"review_note"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"revision"?: number,"status"?: string,"weekdays"?: (number)[]
                   }
                   Relationships: [
                     {
@@ -1825,6 +1851,9 @@ isOneToOne: false
             "app_can_access_course":
 { Args: { "target_course_id": string | null }; Returns: boolean
                            },
+"app_can_access_training_session":
+{ Args: { "p_session": string | null }; Returns: boolean
+                           },
 "app_can_participate_course":
 { Args: { "p_course": string | null }; Returns: boolean
                            },
@@ -1837,8 +1866,14 @@ isOneToOne: false
 "app_can_report_intake":
 { Args: { "p_intake_id": string | null }; Returns: boolean
                            },
+"app_can_review_account_attendance":
+{ Args: { "p_user": string | null }; Returns: boolean
+                           },
 "app_can_review_course":
 { Args: { "target_course_id": string | null }; Returns: boolean
+                           },
+"app_can_review_training_session":
+{ Args: { "p_session": string | null }; Returns: boolean
                            },
 "app_can_upload_file":
 { Args: { "p_course": string | null,"p_entity": string | null,"p_type": string | null }; Returns: boolean
@@ -1903,7 +1938,7 @@ isOneToOne: false
 "decision_reason": string,
 "evidence": string,
 "id": string,
-"intake_id": string,
+"intake_id": string | null,
 "late_minutes": number,
 "late_threshold": string,
 "revision": number,
@@ -1941,7 +1976,7 @@ isOneToOne: false
 "decision_reason": string,
 "evidence": string,
 "id": string,
-"intake_id": string,
+"intake_id": string | null,
 "late_minutes": number,
 "late_threshold": string,
 "revision": number,
@@ -2003,7 +2038,7 @@ isOneToOne: false
 "decision_reason": string,
 "evidence": string,
 "id": string,
-"intake_id": string,
+"intake_id": string | null,
 "late_minutes": number,
 "late_threshold": string,
 "revision": number,
@@ -2072,7 +2107,7 @@ isOneToOne: false
 "decision_reason": string,
 "evidence": string,
 "id": string,
-"intake_id": string,
+"intake_id": string | null,
 "late_minutes": number,
 "late_threshold": string,
 "revision": number,
@@ -2115,7 +2150,7 @@ isOneToOne: false
 "decision_reason": string,
 "evidence": string,
 "id": string,
-"intake_id": string,
+"intake_id": string | null,
 "late_minutes": number,
 "late_threshold": string,
 "revision": number,
@@ -2153,7 +2188,7 @@ isOneToOne: false
 "decision_reason": string,
 "evidence": string,
 "id": string,
-"intake_id": string,
+"intake_id": string | null,
 "late_minutes": number,
 "late_threshold": string,
 "revision": number,
@@ -2197,7 +2232,7 @@ isOneToOne: false
 "decision_reason": string,
 "evidence": string,
 "id": string,
-"intake_id": string,
+"intake_id": string | null,
 "late_minutes": number,
 "late_threshold": string,
 "revision": number,
@@ -2300,13 +2335,37 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rpc_create_training_registration":
+{ Args: { "p_input": Json,"p_intake": string | null }; Returns: {
+              "course_id": string | null,
+"created_at": string,
+"event_kind": string,
+"id": string,
+"instructor_id": string | null,
+"intake_id": string,
+"location_or_link": string,
+"registration_closes_at": string | null,
+"registration_enabled": boolean,
+"registration_open": boolean,
+"revision": number,
+"scheduled_end": string,
+"scheduled_start": string,
+"session_order": number,
+"title": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "training_sessions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "rpc_decide_work_exception":
 { Args: { "p_expected_revision": number | null,"p_id": string | null,"p_note"?: string | null,"p_status": string | null }; Returns: {
               "created_at": string,
 "id": string,
-"intake_id": string,
+"intake_id": string | null,
 "learner_id": string,
-"membership_id": string,
+"membership_id": string | null,
 "reason": string,
 "review_note": string,
 "reviewed_at": string | null,
@@ -2384,7 +2443,7 @@ isOneToOne: false
 "decision_reason": string,
 "evidence": string,
 "id": string,
-"intake_id": string,
+"intake_id": string | null,
 "late_minutes": number,
 "late_threshold": string,
 "revision": number,
@@ -2523,6 +2582,24 @@ isOneToOne: false
 "rpc_record_quiz_fullscreen_exit":
 { Args: { "p_attempt": string | null,"p_event": string | null }; Returns: Json
                            },
+"rpc_record_training_attendance":
+{ Args: { "p_expected"?: number | null,"p_learner": string | null,"p_note": string | null,"p_session": string | null,"p_status": string | null }; Returns: {
+              "id": string,
+"learner_id": string,
+"note": string,
+"original_status": string | null,
+"revision": number,
+"session_id": string,
+"status": string,
+"verified_at": string | null,
+"verified_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "session_attendance"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "rpc_report_summary":
 { Args: { "p_as_of"?: string | null,"p_from"?: string | null,"p_intake_id"?: string | null,"p_to"?: string | null }; Returns: Json
                            },
@@ -2552,9 +2629,9 @@ isOneToOne: false
 { Args: { "p_date": string | null,"p_membership_id": string | null,"p_reason": string | null }; Returns: {
               "created_at": string,
 "id": string,
-"intake_id": string,
+"intake_id": string | null,
 "learner_id": string,
-"membership_id": string,
+"membership_id": string | null,
 "reason": string,
 "review_note": string,
 "reviewed_at": string | null,
@@ -2575,9 +2652,9 @@ isOneToOne: false
 "created_at": string,
 "effective_from": string,
 "id": string,
-"intake_id": string,
+"intake_id": string | null,
 "learner_id": string,
-"membership_id": string,
+"membership_id": string | null,
 "note": string,
 "review_note": string,
 "reviewed_at": string | null,
@@ -2617,9 +2694,9 @@ isOneToOne: false
 "created_at": string,
 "effective_from": string,
 "id": string,
-"intake_id": string,
+"intake_id": string | null,
 "learner_id": string,
-"membership_id": string,
+"membership_id": string | null,
 "note": string,
 "review_note": string,
 "reviewed_at": string | null,
@@ -2663,12 +2740,16 @@ isOneToOne: false
                            },
 "rpc_save_training_session":
 { Args: { "p_course": string | null,"p_expected": number | null,"p_id": string | null,"p_input": Json }; Returns: {
-              "course_id": string,
+              "course_id": string | null,
 "created_at": string,
+"event_kind": string,
 "id": string,
 "instructor_id": string | null,
 "intake_id": string,
 "location_or_link": string,
+"registration_closes_at": string | null,
+"registration_enabled": boolean,
+"registration_open": boolean,
 "revision": number,
 "scheduled_end": string,
 "scheduled_start": string,
@@ -2693,6 +2774,30 @@ isOneToOne: false
 "rpc_set_quiz_review_policy":
 { Args: { "p_attempts": (number)[],"p_quiz": string | null }; Returns: boolean
                            },
+"rpc_set_training_registration_open":
+{ Args: { "p_expected": number | null,"p_open": boolean | null,"p_session": string | null }; Returns: {
+              "course_id": string | null,
+"created_at": string,
+"event_kind": string,
+"id": string,
+"instructor_id": string | null,
+"intake_id": string,
+"location_or_link": string,
+"registration_closes_at": string | null,
+"registration_enabled": boolean,
+"registration_open": boolean,
+"revision": number,
+"scheduled_end": string,
+"scheduled_start": string,
+"session_order": number,
+"title": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "training_sessions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "rpc_submit_quiz_attempt":
 { Args: { "p_attempt_id": string | null,"p_auto_expired"?: boolean | null }; Returns: {
               "attempt_number": number,
@@ -2812,7 +2917,7 @@ isOneToOne: false
 "decision_reason": string,
 "evidence": string,
 "id": string,
-"intake_id": string,
+"intake_id": string | null,
 "late_minutes": number,
 "late_threshold": string,
 "revision": number,
@@ -2838,15 +2943,31 @@ isOneToOne: false
               "attempt_id": string,"exit_count": number
             }[]
                            },
+"rpc_vote_training_registration":
+{ Args: { "p_attending": boolean | null,"p_expected"?: number | null,"p_note": string | null,"p_session": string | null }; Returns: {
+              "attending": boolean,
+"created_at": string,
+"learner_id": string,
+"note": string,
+"revision": number,
+"session_id": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "training_registrations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "rpc_withdraw_work_schedule":
 { Args: { "p_expected_revision": number | null,"p_id": string | null }; Returns: {
               "approved_from": string | null,
 "created_at": string,
 "effective_from": string,
 "id": string,
-"intake_id": string,
+"intake_id": string | null,
 "learner_id": string,
-"membership_id": string,
+"membership_id": string | null,
 "note": string,
 "review_note": string,
 "reviewed_at": string | null,

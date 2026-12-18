@@ -128,9 +128,9 @@ export const apiClient = {
   getOperations:()=>apiFetch<{readiness:{ok:boolean};metrics:{databaseBytes:number;storageBytes:number;storageObjects:number;cron:{active:boolean;schedule:string;lastStatus:string;lastFinishedAt:string}|null};api:{failures:number;lastFailureAt:string|null;scope:string}}>('/api/admin/operations'),
   getServerTime:()=>apiFetch<{serverUtcIso:string}>('/api/time'),
   getWorkspaceUpdates:(since:string)=>apiFetch<{changed:boolean;syncToken:string;serverVnNow:{date:string;time:string;isoUtc:string}}>(`/api/workspace/updates?since=${encodeURIComponent(since)}`),
-  requestWorkException:(payload:{membershipId:string;date:string;reason:string})=>apiFetch('/api/attendance/work-exceptions',{method:'POST',body:JSON.stringify(payload)}),
+  requestWorkException:(payload:{membershipId?:string|null;date:string;reason:string})=>apiFetch('/api/attendance/work-exceptions',{method:'POST',body:JSON.stringify(payload)}),
   decideWorkException:(id:string,payload:{expectedRevision:number;status:'approved'|'rejected'|'withdrawn';note:string})=>apiFetch(`/api/attendance/work-exceptions/${id}/decision`,{method:'POST',body:JSON.stringify(payload)}),
-  requestWorkSchedule: (payload:{membershipId:string;weekdays:number[];effectiveFrom:string;note:string})=>apiFetch('/api/attendance/work-schedules',{method:'POST',body:JSON.stringify(payload)}),
+  requestWorkSchedule: (payload:{membershipId?:string|null;weekdays:number[];effectiveFrom:string;note:string})=>apiFetch('/api/attendance/work-schedules',{method:'POST',body:JSON.stringify(payload)}),
   reviewWorkSchedule: (id:string,payload:{expectedRevision:number;decision:'approved'|'rejected';reviewNote:string})=>apiFetch(`/api/attendance/work-schedules/${id}/review`,{method:'POST',body:JSON.stringify(payload)}),
   withdrawWorkSchedule: (id:string,expectedRevision:number)=>apiFetch(`/api/attendance/work-schedules/${id}/withdraw`,{method:'POST',body:JSON.stringify({expectedRevision})}),
   getHealth: () => apiFetch<BackendHealthStatus>('/api/health'),
@@ -620,6 +620,16 @@ export const apiClient = {
 
   saveTrainingSession: (id:string|null,payload:{courseId:string;expectedRevision?:number;title:string;scheduledStart:string;scheduledEnd:string;locationOrLink:string;reason:string}) =>
     apiFetch<{session:unknown}>(id ? `/api/practice/sessions/${id}` : '/api/practice/sessions',{method:id?'PATCH':'POST',body:JSON.stringify(payload)}),
+  createTrainingRegistration: (payload: {
+    intakeId: string; title: string; eventKind: 'training' | 'talkshow';
+    scheduledStart: string; scheduledEnd: string; registrationClosesAt: string; locationOrLink: string;
+  }) => apiFetch('/api/practice/training-registrations', { method: 'POST', body: JSON.stringify(payload) }),
+  voteTrainingRegistration: (id: string, payload: { attending: boolean; note: string; expectedRevision: number }) =>
+    apiFetch(`/api/practice/training-registrations/${id}/vote`, { method: 'POST', body: JSON.stringify(payload) }),
+  setTrainingRegistrationOpen: (id: string, expectedRevision: number, open: boolean) =>
+    apiFetch(`/api/practice/training-registrations/${id}/open`, {
+      method: 'PATCH', body: JSON.stringify({ expectedRevision, open }),
+    }),
 
   updateChecklistItem: (
     itemId: string,
@@ -686,6 +696,7 @@ export const apiClient = {
       learnerId: string;
       status: 'Chưa điểm danh' | 'Có mặt' | 'Đi muộn' | 'Vắng' | 'Có phép' | 'Học bù';
       note?: string;
+      expectedRevision?: number;
     }
   ) =>
     apiFetch<{ attendance: unknown }>(`/api/practice/sessions/${sessionId}/attendance`, {

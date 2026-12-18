@@ -16,6 +16,7 @@ import { getVnNow } from '../../../shared/time';
 import { officialHolidays } from '../../utils/holidays';
 import { deriveCalendarEvents, formatVnDate } from '../../utils/lmsHelpers';
 import { EmptyState, Modal, Panel } from '../common/UiPrimitives';
+import { TrainingRegistrations } from '../common/TrainingRegistrations';
 
 interface LearnerCalendarProps {
   state: LmsStoreState;
@@ -124,6 +125,16 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({ state, actor, 
             : state,
           actor.id,
         ),
+        ...state.trainingSessions.filter(session => session.registrationEnabled).map(session => {
+          const date = getVnNow(new Date(session.scheduledStart));
+          return {
+            id: 'registration:' + session.id, courseId: '',
+            courseName: state.cohorts.find(intake => intake.id === session.intakeId)?.name || '',
+            title: session.title, date: date.date, timeLabel: date.time,
+            type: session.eventKind === 'talkshow' ? 'Talkshow' : 'Training',
+            targetTab: 'training' as const,
+          };
+        }),
         ...state.calendarEntries
           .filter((e) => e.scheduled !== false)
           .map((e) => {
@@ -268,6 +279,8 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({ state, actor, 
           </div>
         </div>
       </div>
+
+      <TrainingRegistrations state={state} actor={actor} onRunMutation={onRunMutation} />
 
       <div className="grid grid-cols-12 gap-6 items-start">
         <Panel className="col-span-7 p-5">
@@ -446,6 +459,12 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({ state, actor, 
                   key={ev.id}
                   type="button"
                   onClick={() => {
+                    if (ev.id.startsWith('registration:')) {
+                      const panel = document.getElementById('training-registrations');
+                      panel?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                      panel?.focus({ preventScroll: true });
+                      return;
+                    }
                     if (ev.type === 'Ngày nghỉ') {
                       const holiday = holidays.find((h) => ev.id === `holiday:${h.id}:${ev.date}`);
                       if (holiday) setSelectedHoliday(holiday);

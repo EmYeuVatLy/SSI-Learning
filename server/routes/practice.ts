@@ -12,6 +12,49 @@ export const practiceRoutes = new Hono<AppHonoEnv>();
 
 practiceRoutes.use('*', requireConfiguredBackend, verifyOriginAndCsrf, requireAuth);
 
+const trainingFailureStatus = (message: string) =>
+  message.includes('FORBIDDEN:') ? 403 : message.includes('CONFLICT:') ? 409 : 400;
+practiceRoutes.post('/training-registrations', requireRoles('admin', 'mentor'), async (c) => {
+  const input = z.object({
+    intakeId: z.uuid(), title: z.string().trim().min(2).max(160),
+    eventKind: z.enum(['training', 'talkshow']), scheduledStart: z.iso.datetime({ offset: true }),
+    scheduledEnd: z.iso.datetime({ offset: true }), registrationClosesAt: z.iso.datetime({ offset: true }),
+    locationOrLink: z.string().trim().max(2000).default(''),
+  }).safeParse(await c.req.json().catch(() => null));
+  if (!input.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Cần đợt, tên buổi và lịch đăng ký hợp lệ.' }, 400);
+  const result = await createUserClient(c.get('env'), c.get('user').accessToken).rpc('rpc_create_training_registration', {
+    p_intake: input.data.intakeId, p_input: input.data,
+  });
+  if (result.error) return c.json({ error: 'TRAINING_CREATE_FAILED', message: result.error.message }, trainingFailureStatus(result.error.message));
+  return c.json({ session: result.data }, 201);
+});
+
+practiceRoutes.post('/training-registrations/:id/vote', requireRoles('learner'), async (c) => {
+  const input = z.object({
+    sessionId: z.uuid(), attending: z.boolean(), note: z.string().trim().max(1000).default(''),
+    expectedRevision: z.number().int().min(0).optional(),
+  }).safeParse({ ...(await c.req.json<Record<string, unknown>>().catch(() => ({}))), sessionId: c.req.param('id') });
+  if (!input.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Chọn đăng ký hợp lệ.' }, 400);
+  const result = await createUserClient(c.get('env'), c.get('user').accessToken).rpc('rpc_vote_training_registration', {
+    p_session: input.data.sessionId, p_attending: input.data.attending,
+    p_note: input.data.note, p_expected: input.data.expectedRevision ?? null,
+  });
+  if (result.error) return c.json({ error: 'TRAINING_VOTE_FAILED', message: result.error.message }, trainingFailureStatus(result.error.message));
+  return c.json({ registration: result.data });
+});
+
+practiceRoutes.patch('/training-registrations/:id/open', requireRoles('admin', 'mentor'), async (c) => {
+  const input = z.object({
+    sessionId: z.uuid(), open: z.boolean(), expectedRevision: z.number().int().positive(),
+  }).safeParse({ ...(await c.req.json<Record<string, unknown>>().catch(() => ({}))), sessionId: c.req.param('id') });
+  if (!input.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Thiếu trạng thái hoặc phiên bản buổi.' }, 400);
+  const result = await createUserClient(c.get('env'), c.get('user').accessToken).rpc('rpc_set_training_registration_open', {
+    p_session: input.data.sessionId, p_open: input.data.open, p_expected: input.data.expectedRevision,
+  });
+  if (result.error) return c.json({ error: 'TRAINING_STATE_FAILED', message: result.error.message }, trainingFailureStatus(result.error.message));
+  return c.json({ session: result.data });
+});
+
 const trainingSessionSchema=z.object({courseId:z.string().uuid(),expectedRevision:z.number().int().positive().optional(),title:z.string().trim().min(2).max(160),scheduledStart:z.iso.datetime({offset:true}),scheduledEnd:z.iso.datetime({offset:true}),locationOrLink:z.string().trim().max(2000).default(''),reason:z.string().trim().min(3).max(1000)});
 practiceRoutes.post('/sessions',requireRoles('admin','mentor'),async c=>{
  const parsed=trainingSessionSchema.safeParse(await c.req.json().catch(()=>null));
@@ -182,6 +225,7 @@ practiceRoutes.post('/sessions/:sessionId/attendance', requireRoles('admin', 'me
     learnerId: z.string().uuid(),
     status: z.enum(['Chưa điểm danh', 'Có mặt', 'Đi muộn', 'Vắng', 'Có phép', 'Học bù']),
     note: z.string().default(''),
+    expectedRevision: z.number().int().min(0).optional(),
   }).safeParse(body);
 
   if (!parsed.success) return c.json({ error: 'VALIDATION_ERROR', message: 'Dữ liệu điểm danh buổi học không hợp lệ.' }, 400);
@@ -190,23 +234,12 @@ practiceRoutes.post('/sessions/:sessionId/attendance', requireRoles('admin', 'me
   }
 
   const db = createUserClient(env, actor.accessToken);
-  const { data, error } = await db
-    .from('session_attendance')
-    .upsert(
-      {
-        session_id: sessionId,
-        learner_id: parsed.data.learnerId,
-        status: parsed.data.status,
-        verified_by: actor.id,
-        verified_at: new Date().toISOString(),
-        note: parsed.data.note,
-      },
-      { onConflict: 'session_id,learner_id' }
-    )
-    .select()
-    .single();
+  const { data, error } = await db.rpc('rpc_record_training_attendance', {
+    p_session: sessionId, p_learner: parsed.data.learnerId, p_status: parsed.data.status,
+    p_note: parsed.data.note, p_expected: parsed.data.expectedRevision ?? null,
+  });
 
-  if (error) return c.json({ error: 'SESSION_ATTENDANCE_FAILED', message: error.message }, 400);
+  if (error) return c.json({ error: 'SESSION_ATTENDANCE_FAILED', message: error.message }, trainingFailureStatus(error.message));
   return c.json({ attendance: data });
 });
 

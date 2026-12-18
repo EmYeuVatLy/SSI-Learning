@@ -33,14 +33,12 @@ export function WorkExceptionPanel({ state, actor, onRunMutation }: Props) {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   async function request(e: FormEvent) {
     e.preventDefault();
-    if (!actor.membershipId) return;
     setBusy(true);
     try {
       if (
         await onRunMutation(
           () =>
             apiClient.requestWorkException({
-              membershipId: actor.membershipId!,
               date,
               reason,
             }),
@@ -93,11 +91,7 @@ export function WorkExceptionPanel({ state, actor, onRunMutation }: Props) {
               <input
                 required
                 type="date"
-                min={today > actor.joinDate ? today : actor.joinDate}
-                max={
-                  actor.endDate ||
-                  state.cohorts.find((c) => c.id === actor.cohortId)?.endDate
-                }
+                min={today}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 className="block w-full border rounded-xl p-2 mt-1"
@@ -118,9 +112,7 @@ export function WorkExceptionPanel({ state, actor, onRunMutation }: Props) {
           </div>
           <button
             disabled={
-              busy ||
-              !actor.membershipId ||
-              actor.lifecycleStatus !== "Đang tham gia"
+              busy || actor.accountStatus !== "active"
             }
             type="submit"
             className="rounded-xl bg-[#D7193F] text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
