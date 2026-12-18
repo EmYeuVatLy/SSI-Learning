@@ -1495,6 +1495,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                                 </strong>{' '}
                                 <span className="text-[#5B6B84]">
                                   · Lượt #{att.attemptNumber} · {att.submittedAt || att.startedAt}
+                                  {(att.fullscreenExits ?? 0) >= 4 && <StatusTag label="Cần xem xét · 4 lần thoát" tone="warning" />}
                                 </span>
                                 <span className="ml-2">
                                   <StatusTag label={att.status} tone={mapWorkflowTone(att.status)} />

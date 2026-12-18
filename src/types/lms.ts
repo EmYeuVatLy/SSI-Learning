@@ -203,6 +203,7 @@ export interface QuizAttempt {
   id: string;
   learnerId: string;
   attemptNumber: number;
+  fullscreenExits?: number;
   startedAt: string;
   expiresAt: string;
   submittedAt?: string;

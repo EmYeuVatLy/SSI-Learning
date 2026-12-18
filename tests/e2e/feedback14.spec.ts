@@ -40,7 +40,18 @@ test('notification bounds, menu, responsive grades, month picker and logout',asy
   await page.getByLabel('Chọn năm').selectOption('2027');
   await page.getByLabel('Chọn tháng').selectOption('0');
   const day=page.getByRole('button',{name:'01/01/2027 · Tết dương lịch',exact:true});
-  await expect(day).toBeVisible();await expect(day).not.toContainText('sự kiện');
+  await expect(day).toBeVisible();
+  await day.click();
+  const agenda = page.locator('.ssi-panel').filter({
+    has: page.getByRole('heading', { name: 'Sự kiện ngày 01/01/2027', exact: true }),
+  });
+  await expect(agenda.getByRole('button', { name: /^Ngày nghỉ.+Tết dương lịch/ })).toBeVisible();
+  const expand = agenda.getByRole('button', { name: /^Xem thêm .* sự kiện$/ });
+  if (await expand.isVisible()) await expand.click();
+  const events = await agenda.locator('.divide-y > button').count();
+  const holidays = await agenda.getByRole('button', { name: /^Ngày nghỉ/ }).count();
+  if (events === holidays) await expect(day).not.toContainText('sự kiện');
+  else await expect(day).toContainText(`${events - holidays} sự kiện`);
   await expect(page.getByText(/^(Đi làm|Nghỉ theo lịch)$/)).toHaveCount(0);
   await page.locator('header').getByRole('button').filter({hasText:f.learner.username}).click();
   await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();
@@ -58,7 +69,8 @@ test('mixed quiz displays previous attempt independently and submits only essay 
   await learner.getByRole('button',{name:'Mở bài kiểm tra',exact:true}).click();
   const exam=learner.getByRole('dialog',{name:'Đề hỗn hợp QA'});
   await expect(exam).toBeVisible();
-  await expect(exam).not.toHaveAttribute('data-full-page','true');
+  await expect(learner).toHaveURL(/\/kiem-tra\//);
+  await expect(learner.locator('.ssi-topbar')).toBeHidden();
   const panel=exam.locator(':scope > div').first();
   expect((await panel.boundingBox())!.width).toBeLessThan(learner.viewportSize()!.width);
   await learner.setViewportSize({width:360,height:760});
@@ -67,6 +79,7 @@ test('mixed quiz displays previous attempt independently and submits only essay 
   await exam.getByRole('radio',{name:'Hai'}).check();
   await exam.getByLabel('Câu trả lời tự luận 2').fill('Nội dung lượt một');
   await exam.getByRole('button',{name:'Nộp bài kiểm tra'}).click();
+  await exam.getByRole('button',{name:'Xác nhận nộp bài',exact:true}).click();
   await expect(exam.getByText('Đã nộp (chờ chấm bài)',{exact:true})).toBeVisible();
   await expect(exam.getByText('Đáp án đúng')).toHaveCount(0);
   await login(staff,f.admin);
@@ -80,12 +93,12 @@ test('mixed quiz displays previous attempt independently and submits only essay 
   await expect(save).toBeDisabled();await grade.getByLabel('Điểm tự luận Giải thích').fill('4');
   const response=staff.waitForResponse(r=>r.url().endsWith('/grade-essay'));
   await save.click();const result=await response;expect(result.status()).toBe(200);expect(result.request().postDataJSON().questionGrades).toHaveLength(1);
-  await learner.reload();await learner.getByRole('tab',{name:'Kỳ kiểm tra',exact:true}).click();
-  await learner.getByRole('button',{name:/Làm lượt tiếp theo/}).click();
+  await learner.reload();await expect(exam).toBeVisible();
   await expect(exam.getByText('Đáp án đúng')).toBeVisible();await expect(exam.getByText('Kết quả: 100/100')).toBeVisible();
   await exam.getByRole('button',{name:'Làm lượt mới'}).click();
   await exam.getByRole('radio',{name:'Ba'}).check();await exam.getByLabel('Câu trả lời tự luận 2').fill('Nội dung lượt hai');
   await exam.getByRole('button',{name:'Nộp bài kiểm tra'}).click();
+  await exam.getByRole('button',{name:'Xác nhận nộp bài',exact:true}).click();
   await exam.getByRole('button',{name:'Lượt 1',exact:true}).click();
   await expect(exam.getByLabel('Câu trả lời tự luận 2')).toHaveValue('Nội dung lượt một');
   await exam.getByRole('button',{name:'Lượt 2',exact:true}).click();

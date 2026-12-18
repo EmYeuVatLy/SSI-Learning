@@ -122,3 +122,13 @@ export function navigateToUrl(path: string, replace = false): void {
   }
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
+
+export function buildQuizRoomPath(courseId: string, quizId: string, attemptId?: string | null, receipt = false): string {
+  const room = `${buildLearnerPath('courses', courseId)}/kiem-tra/${quizId}`;
+  return attemptId ? `${room}/luot/${attemptId}${receipt ? '/bien-nhan' : ''}` : room;
+}
+
+export function parseQuizRoomPath(pathname: string) {
+  const match = /^\/hoc-vien\/khoa-hoc\/([^/]+)\/kiem-tra\/([^/]+)(?:\/luot\/([^/]+)(?:\/bien-nhan)?)?\/?$/.exec(pathname);
+  return match ? { courseId: match[1], quizId: match[2], attemptId: match[3] ?? null } : null;
+}

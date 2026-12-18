@@ -127,6 +127,7 @@ test("staff preview is interactive and learner starts, answers and submits an ac
     await modal
       .getByRole("button", { name: "Nộp bài kiểm tra", exact: true })
       .click();
+    await modal.getByRole("button", { name: "Xác nhận nộp bài", exact: true }).click();
     await expect(modal.getByText(/Kết quả: 100\/100/)).toBeVisible();
   } finally {
     await ac.close();

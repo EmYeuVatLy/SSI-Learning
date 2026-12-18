@@ -1,3 +1,5 @@
+import {useQuizFullscreen} from '../../services/useQuizFullscreen';
+import {buildLearnerPath,buildQuizRoomPath,parseQuizRoomPath} from '../../utils/router';
 import {CourseForum} from './CourseForum';
 import { CourseRoadmap } from './CourseRoadmap';
 import {stableShuffle} from '../../../shared/shuffle';
@@ -121,6 +123,27 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const [activeTab, setActiveTab] = useState<CourseTabKey>(initialTab==='history'?'overview':initialTab);
   const [activeAssignment, setActiveAssignment] = useState<CourseAssignment | null>(null);
   const [activeQuiz, setActiveQuiz] = useState<CourseQuiz | null>(null);
+  const [room, setRoom] = useState(() => parseQuizRoomPath(window.location.pathname));
+  const [reviewingQuiz, setReviewingQuiz] = useState(false);
+  const [markedQuestions, setMarkedQuestions] = useState<string[]>([]);
+  useEffect(() => setMarkedQuestions([]), [room?.quizId]);
+  const jumpToQuestion = (questionId: string) => {
+    setReviewingQuiz(false);
+    requestAnimationFrame(() => {
+      const question = document.getElementById('exam-question-' + questionId);
+      question?.focus({ preventScroll: true });
+      question?.scrollIntoView({ block: 'start' });
+    });
+  };
+  useEffect(() => {
+    const updateRoom = () => {
+      const nextRoom = parseQuizRoomPath(window.location.pathname);
+      setRoom(nextRoom);
+      if (!nextRoom) setActiveQuiz(null);
+    };
+    window.addEventListener('popstate', updateRoom);
+    return () => window.removeEventListener('popstate', updateRoom);
+  }, []);
   const [activeAttemptId, setActiveAttemptId] = useState<string | null>(null);
 
   // Assignment modal state
@@ -146,6 +169,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const [saveStatuses,setSaveStatuses]=useState<SaveStatus>({});
   const [quizMessage,setQuizMessage]=useState('');
   const [quizSubmitting,setQuizSubmitting]=useState(false);
+  const startLock = useRef(false);
+  const [quizStarting, setQuizStarting] = useState(false);
   const saveQueue=useRef<QuizSaveQueue|null>(null),submitLock=useRef(false);
   const [quizSchedules,setQuizSchedules]=useState<Record<string,string>>({});
   const [quizOpenSchedules,setQuizOpenSchedules]=useState<Record<string,string>>({});
@@ -279,8 +304,15 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const pendingEssay=(q:CourseQuiz,a:QuizAttempt)=>a.status!=='Đang làm'&&a.status!=='Đã chấm'&&q.questions.some(x=>x.questionType==='essay');
   const resultLabel=(q:CourseQuiz,a:QuizAttempt)=>pendingEssay(q,a)?'Đã nộp (chờ chấm bài)':
     (a.status==='Đã chấm'?'Đã chấm':'Đã nộp')+(q.isHiddenScore||a.score==null?'':' · '+a.score+'/'+q.maxScore);
-  const openQuizModal = async (qz: CourseQuiz) => {
-    setQuizMessage('');await apiClient.getServerTime().catch(()=>{});
+  const openQuizModal = (qz: CourseQuiz, requestedAttempt?: string | null, openRoom = true) => {
+    if (actor.role === 'learner' && openRoom) {
+      const path = buildQuizRoomPath(course.id, qz.id);
+      window.history.pushState(null, '', path);
+      setRoom(parseQuizRoomPath(path));
+    }
+    setReviewingQuiz(false);
+    setQuizMessage('');
+    void apiClient.getServerTime().catch(() => {});
     setActiveQuiz(qz);
     setQuizAutoSubmitted(false);
     const inProgress = qz.attempts.find(
@@ -289,6 +321,15 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     const latestSubmitted = qz.attempts
       .filter((a) => a.learnerId === actor.id && a.status !== 'Đang làm')
       .sort((a, b) => b.attemptNumber - a.attemptNumber)[0];
+
+    const requested = qz.attempts.find(a => a.id === requestedAttempt && a.learnerId === actor.id);
+    if (requestedAttempt) {
+      setActiveAttemptId(requested?.id ?? null);
+      setQuizAnswers(requested?.answers ?? {});
+      setQuizEssays(requested?.essayAnswers ?? {});
+      setQuizSeconds(requested?.status === 'Đang làm' ? remainingSeconds(requested.expiresAt) : 0);
+      return;
+    }
 
     if (inProgress) {
       setActiveAttemptId(inProgress.id);
@@ -337,9 +378,19 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialItemId, course.id]);
 
-  const refreshedQuiz = activeQuiz
-    ? course.quizzes.find((q) => q.id === activeQuiz.id) || activeQuiz
-    : null;
+  useEffect(() => {
+    if (actor.role !== 'learner' || room?.courseId !== course.id) return;
+    const quiz = course.quizzes.find(q => q.id === room.quizId);
+    if (quiz) {
+      setActiveTab('exam');
+      void openQuizModal(quiz, room.attemptId, false);
+    }
+    // Rehydrate only on navigation. A workspace refresh must not replace an unsaved answer.
+  }, [room?.quizId, room?.attemptId, course.id, actor.id]);
+
+  const refreshedQuiz = room
+    ? course.quizzes.find(q => q.id === room.quizId)
+    : activeQuiz && (course.quizzes.find(q => q.id === activeQuiz.id) || activeQuiz);
   const refreshedAsg = activeAssignment
     ? course.assignments.find((a) => a.id === activeAssignment.id) || activeAssignment
     : null;
@@ -348,6 +399,14 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     (a) => a.id === activeAttemptId && a.learnerId === actor.id
   );
   const isAttemptRunning = activeAttempt?.status === 'Đang làm';
+  const fullscreen = useQuizFullscreen(activeAttempt, () => onRunMutation(async () => {}));
+  const saveRoomAttempt = (id: string) => {
+    if (!room || !refreshedQuiz) return;
+    window.history.replaceState(null, '', buildQuizRoomPath(course.id, refreshedQuiz.id, id, refreshedQuiz.attempts.some(a=>a.id===id && a.status!=='Đang làm')));
+  };
+  useEffect(() => {
+    if (room && activeAttempt && room.quizId === refreshedQuiz?.id) saveRoomAttempt(activeAttempt.id);
+  }, [room?.quizId, activeAttempt?.id, activeAttempt?.status, refreshedQuiz?.id]);
   useEffect(()=>{setActivity('quiz-running',isAttemptRunning);return()=>setActivity('quiz-running',false);},[isAttemptRunning]);
 
   useEffect(()=>{
@@ -361,17 +420,32 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   },[activeAttempt?.id,activeAttempt?.status]);
 
   const submitQuiz=async(auto=false)=>{
-    if(!activeAttempt||submitLock.current)return;
+    if(!activeAttempt||submitLock.current||(!auto&&fullscreen.locked))return;
     submitLock.current=true;setQuizSubmitting(true);setQuizMessage('');
     try{
       if(!auto)await saveQueue.current?.flush();
       else if(saveQueue.current?.hasUnconfirmed())setQuizMessage('Đã hết giờ. Chỉ đáp án máy chủ nhận kịp hạn được tính; phần chưa lưu không được tự gửi lại.');
       const ok=await onRunMutation(()=>apiClient.submitQuizAttempt(activeAttempt.id),auto?'Đã đối chiếu bài hết giờ với máy chủ.':'Đã nộp bài kiểm tra.');
+      if(ok)setReviewingQuiz(false);
       if(!ok)setQuizMessage('Chưa xác nhận được trạng thái nộp. Hãy kiểm tra kết nối rồi đối chiếu máy chủ; không bắt đầu lượt khác.');
     }catch(error){setQuizMessage(error instanceof Error?error.message:'Chưa lưu hết đáp án.');}
     finally{submitLock.current=false;setQuizSubmitting(false);}
   };
-  const closeQuiz=()=>{if(saveQueue.current?.hasUnconfirmed()&&isAttemptRunning){setQuizMessage('Còn đáp án chưa lưu. Hãy thử lưu lại hoặc tải lại để đối chiếu; tải lại sẽ bỏ phần chưa được máy chủ nhận.');return;}if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});setActiveQuiz(null);};
+  const closeQuiz=()=>{
+    if (isAttemptRunning && fullscreen.full) return;
+    if (fullscreen.needsSync) { setQuizMessage('Hãy đồng bộ lần thoát đang chờ trước khi rời phòng.'); return; }
+    if(saveQueue.current?.hasUnconfirmed()&&isAttemptRunning){
+      setQuizMessage('Còn đáp án chưa lưu. Hãy thử lưu lại hoặc tải lại để đối chiếu; tải lại sẽ bỏ phần chưa được máy chủ nhận.');
+      return;
+    }
+    fullscreen.leave();
+    setActiveQuiz(null);
+    if (room) {
+      setRoom(null);
+      window.history.replaceState(null, '', buildLearnerPath('courses', course.id));
+      setActiveTab('exam');
+    }
+  };
 
   // Server-anchored countdown timer for active quiz attempt
   useEffect(() => {
@@ -393,8 +467,13 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   }, [refreshedQuiz, activeAttempt, quizAutoSubmitted, onRunMutation]);
 
   const handleStartQuizAttempt = async (qz: CourseQuiz) => {
+    if (startLock.current) return;
+    startLock.current = true;
+    setQuizStarting(true);
     // Fullscreen must be requested directly from the click's user gesture.
-    if(!document.fullscreenElement&&document.documentElement.requestFullscreen)void document.documentElement.requestFullscreen().catch(()=>{});
+    fullscreen.enter();
+    setReviewingQuiz(false);
+    setMarkedQuestions([]);
     const ok=await onRunMutation(async () => {
       const res = await apiClient.startQuizAttempt(qz.id);
       const started = res.attempt as { id: string; expires_at?: string; expiresAt?: string };
@@ -423,12 +502,14 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       );
       setQuizAutoSubmitted(false);
     });
-    if(!ok&&document.fullscreenElement)void document.exitFullscreen().catch(()=>{});
+    if(!ok)fullscreen.leave();
+    startLock.current = false;
+    setQuizStarting(false);
   };
 
-  useEffect(()=>{
-    if(activeAttempt&&activeAttempt.status!=='Đang làm'&&document.fullscreenElement)void document.exitFullscreen().catch(()=>{});
-  },[activeAttempt?.status]);
+  useEffect(() => {
+    if ((activeAttempt && activeAttempt.status !== 'Đang làm') || (!room && !activeQuiz)) fullscreen.leave();
+  }, [activeAttempt?.status, room?.quizId, activeQuiz?.id]);
 
   const handleSaveQuizAnswer = async (
     attemptId: string,
@@ -436,7 +517,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     selectedIndices: number[],
     essayText: string
   ) => {
-    if(attemptId===activeAttemptId&&remainingSeconds(activeAttempt!.expiresAt)>0)saveQueue.current?.set(questionId,{selectedIndices,essayText});
+    if(!fullscreen.locked&&attemptId===activeAttemptId&&activeAttempt&&remainingSeconds(activeAttempt.expiresAt)>0)saveQueue.current?.set(questionId,{selectedIndices,essayText});
   };
 
   const openJournalEditor = (journal: WeeklyJournalRow) => {
@@ -559,6 +640,298 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       setUploadingChkFile(false);
     }
   };
+
+  const renderQuiz = () => {
+    if (!refreshedQuiz) return null;
+    const myAttempts = refreshedQuiz.attempts.filter((a) => a.learnerId === actor.id);
+    const isStaffPreview=actor.role==='admin'||actor.role==='mentor';
+    const deadlinePassed=Boolean(refreshedQuiz.dueAt&&remainingSeconds(refreshedQuiz.dueAt)<=0);
+    const beforeOpening=Boolean(refreshedQuiz.opensAt&&remainingSeconds(refreshedQuiz.opensAt)>0);
+    const canStartNew =
+      actor.role === 'learner' &&
+      !myAttempts.some(attempt => attempt.status === 'Đang làm') &&
+      myAttempts.length < refreshedQuiz.maxAttempts && !deadlinePassed && !beforeOpening;
+
+    const questions = refreshedQuiz.shuffleQuestions && activeAttempt
+      ? stableShuffle(refreshedQuiz.questions, activeAttempt.id) : refreshedQuiz.questions;
+    const answered = (questionId:string) =>
+      !!quizAnswers[questionId]?.length || !!quizEssays[questionId]?.trim();
+    const remaining = questions.filter(q => !answered(q.id)).length;
+    const answerSaveStates = Object.values(saveStatuses);
+    const saveFailed = answerSaveStates.some(answer => answer.status === 'error');
+    const savePending = answerSaveStates.some(answer => answer.status === 'saving');
+    const saveConfirmed = answerSaveStates.some(answer => answer.status === 'saved') || !!activeAttempt?.answerRows.length;
+    return (
+      <div className="space-y-5">
+        {activeAttempt && !isAttemptRunning && !isStaffPreview &&
+          <section className="ssi-exam-receipt" aria-label="Biên nhận bài kiểm tra">
+            <h2>Biên nhận bài kiểm tra</h2>
+            <p>Mã lượt <strong>{activeAttempt.id}</strong></p>
+            <p>{activeAttempt.submittedAt ? 'Đã nhận lúc ' + activeAttempt.submittedAt : activeAttempt.status}</p>
+            {(activeAttempt.fullscreenExits ?? 0) >= 4 &&
+              <p>Bài đã chốt từ đáp án máy chủ nhận được và được đánh dấu để người phụ trách xem xét.</p>}
+          </section>}
+        {isAttemptRunning && fullscreen.locked &&
+          <section className="ssi-exam-warning" aria-label="Cảnh báo toàn màn hình">
+            <h2>{fullscreen.finalized ? 'Lượt thi đã chốt' : fullscreen.needsSync ? 'Đang xác nhận lần thoát' : `Cảnh báo ${fullscreen.count}/3`}</h2>
+            <p>Đồng hồ máy chủ tiếp tục chạy.</p>
+            {fullscreen.needsSync ?
+              <button type="button" disabled={fullscreen.syncing} onClick={fullscreen.retry}>Đồng bộ lại</button> :
+              fullscreen.finalized ?
+                <button type="button" onClick={() => void onRunMutation(async () => {})}>Tải lại biên nhận</button> :
+                <button type="button" onClick={fullscreen.enter}>Bật lại toàn màn hình</button>}
+          </section>}
+        {fullscreen.error && isAttemptRunning && <p role="status">{fullscreen.error}</p>}
+        {room && isAttemptRunning && !fullscreen.full && !fullscreen.locked &&
+          <button type="button" className="ssi-exam-mark" onClick={fullscreen.enter}>Bật toàn màn hình</button>}
+
+        <p className="text-sm text-[#5B6B84]">Thời gian tham gia: {refreshedQuiz.opensAt?formatVnDateTime(refreshedQuiz.opensAt):'Mở ngay'} đến {refreshedQuiz.dueAt?formatVnDateTime(refreshedQuiz.dueAt):'Không giới hạn'}</p>
+        {!isAttemptRunning&&myAttempts.length>0&&<nav className="flex flex-wrap gap-2" aria-label="Các lượt làm bài">
+          {[...myAttempts].sort((a,b)=>a.attemptNumber-b.attemptNumber).map(a=>
+            <button key={a.id} type="button" aria-current={a.id===activeAttemptId?'page':undefined}
+              className={'rounded-lg px-4 py-2 border text-sm '+(a.id===activeAttemptId?'bg-[#24334B] text-white':'bg-white')}
+              onClick={()=>{setActiveAttemptId(a.id);saveRoomAttempt(a.id);setQuizMessage('')}}>Lượt {a.attemptNumber}</button>)}
+        </nav>}
+        <div className="ssi-clock flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#F5F6FA] border border-[#E4E8F0]">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#24334B]">
+            <Timer className="w-4 h-4 text-[#D7193F]" />
+            {isAttemptRunning ? (
+              <>
+                <span>Thời gian còn lại (theo máy chủ):</span>
+                <span className="font-mono-num font-bold text-[#D7193F]">
+                  {formatTimer(quizSeconds)}
+                </span>
+              </>
+            ) : activeAttempt ? (
+              <span>
+                Lượt #{activeAttempt.attemptNumber} · {activeAttempt.status}{' '}
+                {activeAttempt.submittedAt
+                  ? `lúc ${activeAttempt.submittedAt}`
+                  : ''}
+              </span>
+            ) : (
+              <span>{isStaffPreview?'Xem thử đề — chọn đáp án để kiểm tra giao diện, không tính lượt hay lưu kết quả.':'Chưa bắt đầu lượt làm bài'}</span>
+            )}
+          </div>
+
+          {activeAttempt && !isAttemptRunning && (
+            <span className="text-xs font-semibold font-mono-num text-[#24334B]">
+              {pendingEssay(refreshedQuiz,activeAttempt)?'Đã nộp (chờ chấm bài)':refreshedQuiz.isHiddenScore
+                ? 'Điểm đang ẩn theo cấu hình khóa'
+                : `Kết quả: ${activeAttempt.score ?? 'Chờ chấm'}/${refreshedQuiz.maxScore}`}
+            </span>
+          )}
+        </div>
+
+        {!activeAttempt && actor.role === 'learner' ? (
+          <div className="p-6 text-center space-y-3 border border-dashed border-[#D6DCE8] rounded-xl">
+            <p className="text-sm text-[#24334B]">
+              Khi bấm <strong>Bắt đầu làm bài</strong>, đồng hồ máy chủ sẽ bắt đầu đếm ngược{' '}
+              <strong>{refreshedQuiz.durationMinutes} phút</strong> và tự động lưu từng câu trả lời vào cơ sở dữ liệu.
+            </p>
+          {room && <p className="text-sm text-[#58697D]">
+            Nếu trình duyệt bật toàn màn hình, lần thoát thứ tư sẽ chốt bài theo các đáp án máy chủ đã nhận và gửi cờ cho người phụ trách xem xét.
+          </p>}
+            <button
+              type="button"
+              disabled={!canStartNew || quizStarting}
+              onClick={() => void handleStartQuizAttempt(refreshedQuiz)}
+              className="px-5 py-2.5 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:opacity-50"
+            >
+              Bắt đầu làm bài (Lượt {myAttempts.length + 1}/{refreshedQuiz.maxAttempts})
+            </button>
+            {deadlinePassed&&<p className="text-sm text-[#D7193F]">Kỳ kiểm tra đã đóng lúc {formatVnDateTime(refreshedQuiz.dueAt!)}. Bạn chưa sử dụng lượt làm; liên hệ người phụ trách để gia hạn.</p>}
+            {beforeOpening&&<p className="text-sm text-[#5B6B84]">Kỳ kiểm tra mở lúc {formatVnDateTime(refreshedQuiz.opensAt!)}. Bạn chưa sử dụng lượt làm.</p>}
+          </div>
+        ) : (
+          <div className={room && isAttemptRunning ? 'ssi-exam-grid' : 'space-y-4'}>
+            {room && isAttemptRunning && <nav className="ssi-exam-palette" aria-label="Điều hướng câu hỏi">
+              <strong>{questions.length - remaining}/{questions.length} câu đã trả lời</strong>
+              <div>{questions.map((q, index)=><button type="button" key={q.id} disabled={fullscreen.locked}
+                aria-label={`Đến câu ${index + 1}${answered(q.id) ? ', đã trả lời' : ''}${markedQuestions.includes(q.id) ? ', đã đánh dấu' : ''}`}
+                data-answered={answered(q.id)} data-marked={markedQuestions.includes(q.id)}
+                onClick={() => jumpToQuestion(q.id)}>{index + 1}</button>)}</div>
+            </nav>}
+            <div className="space-y-4 min-w-0">
+            {reviewingQuiz && isAttemptRunning &&
+              <section className="ssi-exam-receipt">
+                <h2>Rà soát bài làm</h2>
+                <p>{remaining ? `Còn ${remaining} câu chưa trả lời.` : 'Đã trả lời tất cả câu hỏi.'}</p>
+                {markedQuestions.length > 0 && <p>Đã đánh dấu {markedQuestions.length} câu để xem lại.</p>}
+                <button type="button" disabled={fullscreen.locked} onClick={() => setReviewingQuiz(false)}>Quay lại làm bài</button>
+              </section>}
+            {(!reviewingQuiz || !isAttemptRunning) && questions.map((q, qIdx) => {
+              const selected = isAttemptRunning || isStaffPreview
+                ? quizAnswers[q.id] || []
+                : activeAttempt?.answers[q.id] || [];
+              const essayVal = isAttemptRunning || isStaffPreview
+                ? quizEssays[q.id] || ''
+                : activeAttempt?.essayAnswers[q.id] || '';
+              const ansRow = activeAttempt?.answerRows.find((r) => r.questionId === q.id);
+
+              const solution=activeAttempt?.solutions?.[q.id];
+              const showReview =
+                !isAttemptRunning &&
+                Boolean(activeAttempt) &&
+                !refreshedQuiz.isHiddenScore &&
+                refreshedQuiz.allowReviewAnswers &&
+                Array.isArray(solution);
+
+              return (
+                <div key={q.id} id={`exam-question-${q.id}`} tabIndex={-1} data-quiz-answer className="p-4 rounded-xl border border-[#E4E8F0] space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="text-sm font-semibold text-[#24334B]">
+                      Câu {qIdx + 1}. {q.prompt}
+                    </div>
+                    <span className="text-[11px] font-mono-num text-[#5B6B84] shrink-0">
+                      {activeAttempt&&!isAttemptRunning?((showReview||q.questionType==='essay')&&ansRow?.awardedPoints!=null?ansRow.awardedPoints:showReview&&!ansRow?0:'_')+' / ':''}{q.points} đ
+                    </span>
+                  </div>
+                  {room && isAttemptRunning && (
+                    <button type="button" className="ssi-exam-mark" aria-pressed={markedQuestions.includes(q.id)}
+                      disabled={fullscreen.locked} onClick={() => setMarkedQuestions(ids =>
+                        ids.includes(q.id) ? ids.filter(id => id !== q.id) : [...ids, q.id])}>
+                      Đánh dấu câu {qIdx + 1}
+                    </button>
+                  )}
+
+                  {q.questionType === 'essay' ? (
+                    <div className="space-y-2">
+                      <textarea
+                        rows={3}
+                        disabled={(!isAttemptRunning && !isStaffPreview)||quizSubmitting||isAttemptRunning&&(quizSeconds<=0||fullscreen.locked)}
+                        value={essayVal}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setQuizEssays((prev) => ({ ...prev, [q.id]: val }));
+                          if(isAttemptRunning&&activeAttempt)void handleSaveQuizAnswer(activeAttempt.id,q.id,[],val);
+                        }}
+                        aria-label={`Câu trả lời tự luận ${qIdx+1}`}
+                        placeholder="Nhập câu trả lời tự luận..."
+                        className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-xs"
+                      />
+                      {ansRow?.feedback && !refreshedQuiz.isHiddenScore && (
+                        <div className="text-xs text-[#D7193F]">
+                          Phản hồi: {ansRow.feedback} ({ansRow.awardedPoints ?? '—'}/{q.points})
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {q.options.map((opt, optIdx) => {
+                        const isSelected = selected.includes(optIdx);
+                        const isRight = showReview && solution!.includes(optIdx);
+                        const isWrongSelected =
+                          showReview && isSelected && !solution!.includes(optIdx);
+
+                        return (
+                          <label
+                            key={optIdx}
+                            className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-xs transition-colors ${
+                              isRight
+                                ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                                : isWrongSelected
+                                  ? 'border-rose-300 bg-rose-50 text-rose-950'
+                                  : isSelected
+                                    ? 'border-[#D7193F] bg-[#FDF2F4]/60 text-[#24334B]'
+                                    : 'border-[#E4E8F0] hover:bg-[#F5F6FA]'
+                            }`}
+                          >
+                            {isRight&&<strong>Đáp án đúng</strong>}{isWrongSelected&&<strong>Chọn sai</strong>}
+                            <input
+                              type={q.questionType === 'multi_choice' ? 'checkbox' : 'radio'}
+                              name={`quiz-${q.id}`}
+                              disabled={(!isAttemptRunning && !isStaffPreview)||quizSubmitting||isAttemptRunning&&(quizSeconds<=0||fullscreen.locked)}
+                              checked={isSelected}
+                              onChange={() => {
+                                if (!isStaffPreview && (!isAttemptRunning || !activeAttempt)) return;
+                                const next =
+                                  q.questionType === 'multi_choice'
+                                    ? isSelected
+                                      ? selected.filter((i) => i !== optIdx)
+                                      : [...selected, optIdx]
+                                    : [optIdx];
+                                setQuizAnswers((prev) => ({ ...prev, [q.id]: next }));
+                                if(isAttemptRunning&&activeAttempt)void handleSaveQuizAnswer(activeAttempt.id, q.id, next, '');
+                              }}
+                              className="mt-0.5 accent-[#D7193F]"
+                            />
+                            <span className="leading-relaxed">{opt}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            </div>
+          </div>
+        )}
+
+        {isAttemptRunning&&<div role="status" aria-live="polite" className="text-sm text-[#56657A]">
+          {saveFailed ? 'Lưu thất bại — còn đáp án chưa được máy chủ xác nhận.' :
+            savePending ? 'Đang lưu đáp án…' :
+            saveConfirmed ? 'Đã lưu đáp án trên máy chủ.' : 'Chưa có đáp án để lưu.'}
+          {saveFailed && <button type="button" className="ml-2 underline text-[#B91335]" disabled={fullscreen.locked} onClick={()=>void saveQueue.current?.flush().catch(e=>setQuizMessage(e.message))}>Thử lưu lại</button>}
+        </div>}
+        {quizMessage&&<p role="alert" className="text-sm text-[#B91335]">{quizMessage}</p>}
+        {isAttemptRunning&&quizSeconds<=0&&<button type="button" disabled={quizSubmitting} className="text-sm underline" onClick={()=>void submitQuiz(true)}>Kiểm tra trạng thái bài trên máy chủ</button>}
+        <div className="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-[#E4E8F0]">
+          <span className="text-xs text-[#5B6B84]">
+            {isAttemptRunning
+              ? 'Đáp án tự động lưu vào máy chủ khi bạn chọn.'
+              : `Lượt đã thực hiện: ${myAttempts.length}/${refreshedQuiz.maxAttempts}`}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={closeQuiz}
+              disabled={isAttemptRunning && fullscreen.full}
+              className="px-4 py-2 rounded-xl border border-[#E4E8F0] text-sm font-medium"
+            >
+              Đóng
+            </button>
+            {canStartNew && activeAttempt && (
+              <button
+                type="button"
+                disabled={quizStarting}
+                onClick={() => void handleStartQuizAttempt(refreshedQuiz)}
+                className="px-4 py-2 rounded-xl border border-[#D7193F] text-sm font-medium text-[#D7193F] hover:bg-[#FDF2F4]"
+              >
+                Làm lượt mới
+              </button>
+            )}
+            {isAttemptRunning && activeAttempt && (
+              <button
+                type="button"
+                disabled={quizSubmitting||quizSeconds<=0||fullscreen.locked}
+                onClick={() => room && !reviewingQuiz ? setReviewingQuiz(true) : void submitQuiz()}
+                className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335]"
+              >
+                {room && reviewingQuiz ? 'Xác nhận nộp bài' : 'Nộp bài kiểm tra'}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  if (actor.role === 'learner' && room?.courseId === course.id) {
+    const attemptUnavailable = room.attemptId &&
+      !refreshedQuiz?.attempts.some(attempt => attempt.id === room.attemptId && attempt.learnerId === actor.id);
+    return <section className="ssi-exam-room" role="dialog" aria-label={refreshedQuiz?.title || 'Phòng kiểm tra'}>
+      <header className="ssi-exam-header">
+        <span>SSI Training / Kỳ kiểm tra</span>
+        <h1>{refreshedQuiz?.title || 'Phòng kiểm tra'}</h1>
+        {refreshedQuiz && <p>{refreshedQuiz.questions.length} câu hỏi · {refreshedQuiz.durationMinutes} phút</p>}
+      </header>
+      {refreshedQuiz && !attemptUnavailable ? renderQuiz() :
+        <div className="ssi-exam-receipt"><p>{refreshedQuiz ? 'Không tìm thấy lượt thi trong tài khoản này.' : 'Bài kiểm tra không còn hiển thị trong khóa học này.'}</p>
+          <button type="button" onClick={closeQuiz}>Quay lại khóa học</button></div>}
+    </section>;
+  }
 
   return (
     <div className="space-y-6">
@@ -1554,7 +1927,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
 
       {/* QUIZ MODAL (Server timer, auto-save answers, MCQ + Multi + Essay) */}
       <Modal
-        open={Boolean(refreshedQuiz)}
+        open={Boolean(refreshedQuiz) && !room}
         onClose={closeQuiz}
         title={refreshedQuiz?.title || 'Kiểm tra'}
         subtitle={
@@ -1564,220 +1937,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
         }
         maxWidth="max-w-2xl"
       >
-        {refreshedQuiz && (() => {
-          const myAttempts = refreshedQuiz.attempts.filter((a) => a.learnerId === actor.id);
-          const isStaffPreview=actor.role==='admin'||actor.role==='mentor';
-          const deadlinePassed=Boolean(refreshedQuiz.dueAt&&Date.parse(refreshedQuiz.dueAt)<=Date.now());
-          const beforeOpening=Boolean(refreshedQuiz.opensAt&&Date.parse(refreshedQuiz.opensAt)>Date.now());
-          const canStartNew =
-            actor.role === 'learner' &&
-            !isAttemptRunning &&
-            myAttempts.length < refreshedQuiz.maxAttempts && !deadlinePassed && !beforeOpening;
-
-          return (
-            <div className="space-y-5">
-              <p className="text-sm text-[#5B6B84]">Thời gian tham gia: {refreshedQuiz.opensAt?formatVnDateTime(refreshedQuiz.opensAt):'Mở ngay'} đến {refreshedQuiz.dueAt?formatVnDateTime(refreshedQuiz.dueAt):'Không giới hạn'}</p>
-              {!isAttemptRunning&&myAttempts.length>0&&<nav className="flex flex-wrap gap-2" aria-label="Các lượt làm bài">
-                {[...myAttempts].sort((a,b)=>a.attemptNumber-b.attemptNumber).map(a=>
-                  <button key={a.id} type="button" aria-current={a.id===activeAttemptId?'page':undefined}
-                    className={'rounded-lg px-4 py-2 border text-sm '+(a.id===activeAttemptId?'bg-[#24334B] text-white':'bg-white')}
-                    onClick={()=>{setActiveAttemptId(a.id);setQuizMessage('')}}>Lượt {a.attemptNumber}</button>)}
-              </nav>}
-              <div className="ssi-clock flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#F5F6FA] border border-[#E4E8F0]">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#24334B]">
-                  <Timer className="w-4 h-4 text-[#D7193F]" />
-                  {isAttemptRunning ? (
-                    <>
-                      <span>Thời gian còn lại (theo máy chủ):</span>
-                      <span className="font-mono-num font-bold text-[#D7193F]">
-                        {formatTimer(quizSeconds)}
-                      </span>
-                    </>
-                  ) : activeAttempt ? (
-                    <span>
-                      Lượt #{activeAttempt.attemptNumber} · {activeAttempt.status}{' '}
-                      {activeAttempt.submittedAt
-                        ? `lúc ${activeAttempt.submittedAt}`
-                        : ''}
-                    </span>
-                  ) : (
-                    <span>{isStaffPreview?'Xem thử đề — chọn đáp án để kiểm tra giao diện, không tính lượt hay lưu kết quả.':'Chưa bắt đầu lượt làm bài'}</span>
-                  )}
-                </div>
-
-                {activeAttempt && !isAttemptRunning && (
-                  <span className="text-xs font-semibold font-mono-num text-[#24334B]">
-                    {pendingEssay(refreshedQuiz,activeAttempt)?'Đã nộp (chờ chấm bài)':refreshedQuiz.isHiddenScore
-                      ? 'Điểm đang ẩn theo cấu hình khóa'
-                      : `Kết quả: ${activeAttempt.score ?? 'Chờ chấm'}/${refreshedQuiz.maxScore}`}
-                  </span>
-                )}
-              </div>
-
-              {!activeAttempt && actor.role === 'learner' ? (
-                <div className="p-6 text-center space-y-3 border border-dashed border-[#D6DCE8] rounded-xl">
-                  <p className="text-sm text-[#24334B]">
-                    Khi bấm <strong>Bắt đầu làm bài</strong>, đồng hồ máy chủ sẽ bắt đầu đếm ngược{' '}
-                    <strong>{refreshedQuiz.durationMinutes} phút</strong> và tự động lưu từng câu trả lời vào cơ sở dữ liệu.
-                  </p>
-                  <button
-                    type="button"
-                    disabled={!canStartNew}
-                    onClick={() => void handleStartQuizAttempt(refreshedQuiz)}
-                    className="px-5 py-2.5 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:opacity-50"
-                  >
-                    Bắt đầu làm bài (Lượt {myAttempts.length + 1}/{refreshedQuiz.maxAttempts})
-                  </button>
-                  {deadlinePassed&&<p className="text-sm text-[#D7193F]">Kỳ kiểm tra đã đóng lúc {formatVnDateTime(refreshedQuiz.dueAt!)}. Bạn chưa sử dụng lượt làm; liên hệ người phụ trách để gia hạn.</p>}
-                  {beforeOpening&&<p className="text-sm text-[#5B6B84]">Kỳ kiểm tra mở lúc {formatVnDateTime(refreshedQuiz.opensAt!)}. Bạn chưa sử dụng lượt làm.</p>}
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {(refreshedQuiz.shuffleQuestions && activeAttempt ? stableShuffle(refreshedQuiz.questions,activeAttempt.id) : refreshedQuiz.questions).map((q, qIdx) => {
-                    const selected = isAttemptRunning || isStaffPreview
-                      ? quizAnswers[q.id] || []
-                      : activeAttempt?.answers[q.id] || [];
-                    const essayVal = isAttemptRunning || isStaffPreview
-                      ? quizEssays[q.id] || ''
-                      : activeAttempt?.essayAnswers[q.id] || '';
-                    const ansRow = activeAttempt?.answerRows.find((r) => r.questionId === q.id);
-
-                    const solution=activeAttempt?.solutions?.[q.id];
-                    const showReview =
-                      !isAttemptRunning &&
-                      Boolean(activeAttempt) &&
-                      !refreshedQuiz.isHiddenScore &&
-                      refreshedQuiz.allowReviewAnswers &&
-                      Array.isArray(solution);
-
-                    return (
-                      <div key={q.id} data-quiz-answer className="p-4 rounded-xl border border-[#E4E8F0] space-y-2.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="text-sm font-semibold text-[#24334B]">
-                            Câu {qIdx + 1}. {q.prompt}
-                          </div>
-                          <span className="text-[11px] font-mono-num text-[#5B6B84] shrink-0">
-                            {activeAttempt&&!isAttemptRunning?((showReview||q.questionType==='essay')&&ansRow?.awardedPoints!=null?ansRow.awardedPoints:showReview&&!ansRow?0:'_')+' / ':''}{q.points} đ
-                          </span>
-                        </div>
-
-                        {q.questionType === 'essay' ? (
-                          <div className="space-y-2">
-                            <textarea
-                              rows={3}
-                              disabled={(!isAttemptRunning && !isStaffPreview)||quizSubmitting||isAttemptRunning&&quizSeconds<=0}
-                              value={essayVal}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                setQuizEssays((prev) => ({ ...prev, [q.id]: val }));
-                                if(isAttemptRunning&&activeAttempt)void handleSaveQuizAnswer(activeAttempt.id,q.id,[],val);
-                              }}
-                              aria-label={`Câu trả lời tự luận ${qIdx+1}`}
-                              placeholder="Nhập câu trả lời tự luận..."
-                              className="w-full px-3 py-2 rounded-xl border border-[#E4E8F0] text-xs"
-                            />
-                            {ansRow?.feedback && !refreshedQuiz.isHiddenScore && (
-                              <div className="text-xs text-[#D7193F]">
-                                Phản hồi: {ansRow.feedback} ({ansRow.awardedPoints ?? '—'}/{q.points})
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="space-y-2">
-                            {q.options.map((opt, optIdx) => {
-                              const isSelected = selected.includes(optIdx);
-                              const isRight = showReview && solution!.includes(optIdx);
-                              const isWrongSelected =
-                                showReview && isSelected && !solution!.includes(optIdx);
-
-                              return (
-                                <label
-                                  key={optIdx}
-                                  className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-xs transition-colors ${
-                                    isRight
-                                      ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
-                                      : isWrongSelected
-                                        ? 'border-rose-300 bg-rose-50 text-rose-950'
-                                        : isSelected
-                                          ? 'border-[#D7193F] bg-[#FDF2F4]/60 text-[#24334B]'
-                                          : 'border-[#E4E8F0] hover:bg-[#F5F6FA]'
-                                  }`}
-                                >
-                                  {isRight&&<strong>Đáp án đúng</strong>}{isWrongSelected&&<strong>Chọn sai</strong>}
-                                  <input
-                                    type={q.questionType === 'multi_choice' ? 'checkbox' : 'radio'}
-                                    name={`quiz-${q.id}`}
-                                    disabled={(!isAttemptRunning && !isStaffPreview)||quizSubmitting||isAttemptRunning&&quizSeconds<=0}
-                                    checked={isSelected}
-                                    onChange={() => {
-                                      if (!isStaffPreview && (!isAttemptRunning || !activeAttempt)) return;
-                                      const next =
-                                        q.questionType === 'multi_choice'
-                                          ? isSelected
-                                            ? selected.filter((i) => i !== optIdx)
-                                            : [...selected, optIdx]
-                                          : [optIdx];
-                                      setQuizAnswers((prev) => ({ ...prev, [q.id]: next }));
-                                      if(isAttemptRunning&&activeAttempt)void handleSaveQuizAnswer(activeAttempt.id, q.id, next, '');
-                                    }}
-                                    className="mt-0.5 accent-[#D7193F]"
-                                  />
-                                  <span className="leading-relaxed">{opt}</span>
-                                </label>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {isAttemptRunning&&<div role="status" aria-live="polite" className="text-sm text-[#56657A]">
-                {Object.values(saveStatuses).some(s=>s.status==='error')?'Lưu thất bại — còn đáp án chưa được máy chủ xác nhận.':Object.values(saveStatuses).some(s=>s.status==='saving')?'Đang lưu đáp án…':'Đã lưu đáp án trên máy chủ.'}
-                {Object.values(saveStatuses).some(s=>s.status==='error')&&<button type="button" className="ml-2 underline text-[#B91335]" onClick={()=>void saveQueue.current?.flush().catch(e=>setQuizMessage(e.message))}>Thử lưu lại</button>}
-              </div>}
-              {quizMessage&&<p role="alert" className="text-sm text-[#B91335]">{quizMessage}</p>}
-              {isAttemptRunning&&quizSeconds<=0&&<button type="button" disabled={quizSubmitting} className="text-sm underline" onClick={()=>void submitQuiz(true)}>Kiểm tra trạng thái bài trên máy chủ</button>}
-              <div className="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-[#E4E8F0]">
-                <span className="text-xs text-[#5B6B84]">
-                  {isAttemptRunning
-                    ? 'Đáp án tự động lưu vào máy chủ khi bạn chọn.'
-                    : `Lượt đã thực hiện: ${myAttempts.length}/${refreshedQuiz.maxAttempts}`}
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={closeQuiz}
-                    className="px-4 py-2 rounded-xl border border-[#E4E8F0] text-sm font-medium"
-                  >
-                    Đóng
-                  </button>
-                  {canStartNew && activeAttempt && (
-                    <button
-                      type="button"
-                      onClick={() => void handleStartQuizAttempt(refreshedQuiz)}
-                      className="px-4 py-2 rounded-xl border border-[#D7193F] text-sm font-medium text-[#D7193F] hover:bg-[#FDF2F4]"
-                    >
-                      Làm lượt mới
-                    </button>
-                  )}
-                  {isAttemptRunning && activeAttempt && (
-                    <button
-                      type="button"
-                      disabled={quizSubmitting||quizSeconds<=0}
-                      onClick={() => void submitQuiz()}
-                      className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335]"
-                    >
-                      Nộp bài kiểm tra
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          );
-        })()}
+        {renderQuiz()}
       </Modal>
 
       {/* CREATE JOURNAL WEEK MODAL */}

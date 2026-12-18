@@ -55,6 +55,11 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
+const LEARNER_GROUPS: Record<number,string> = {0:'Theo dõi',2:'Học tập & thực tập',6:'Trợ giúp'};
+const ADMIN_GROUPS: Partial<Record<AdminNavKey,string>> = {
+  performance:'Điều hành', courses:'Vận hành đào tạo', program:'Quản trị hệ thống',
+};
+
 const LEARNER_MENU: Array<{
   key: LearnerNavKey;
   label: string;
@@ -242,10 +247,10 @@ export const AppShell: React.FC<AppShellProps> = ({
     .toUpperCase();
 
   return (
-    <div className="ssi-shell min-h-screen flex bg-[#F5F6FA] text-[#24334B]">
+    <div className="ssi-shell ssi-v4 min-h-screen flex bg-[#F5F6FA] text-[#24334B]">
       {mobileMenuOpen&&<button type="button" className="ssi-menu-backdrop" onClick={()=>setMobileMenuOpen(false)} aria-label="Đóng menu điều hướng"/>}
       {/* Fixed desktop sidebar */}
-      <aside id="ssi-primary-sidebar" role={mobileMenuOpen?'dialog':undefined} aria-modal={mobileMenuOpen?true:undefined} aria-label={mobileMenuOpen?'Menu điều hướng':undefined} className={`ssi-sidebar ${mobileMenuOpen?'is-open':''} ${isCollapsed?'w-[76px]':'w-[264px]'} transition-[width] duration-200 shrink-0 bg-white border-r border-[#E4E8F0] flex flex-col sticky top-0 h-screen`}>
+      <aside id="ssi-primary-sidebar" role={mobileMenuOpen?'dialog':undefined} aria-modal={mobileMenuOpen?true:undefined} aria-label={mobileMenuOpen?'Menu điều hướng':undefined} className={`ssi-sidebar ${mobileMenuOpen?'is-open':''} ${isCollapsed?'w-[76px]':'w-[248px]'} transition-[width] duration-200 shrink-0 bg-white border-r border-[#E4E8F0] flex flex-col sticky top-0 h-screen`}>
         {mobileMenuOpen&&<button type="button" className="ssi-mobile-close p-3" aria-label="Đóng menu" onClick={()=>setMobileMenuOpen(false)}><X className="w-5 h-5"/></button>}
         <div className={`${isCollapsed?'px-4':'px-5'} h-16 flex items-center gap-3 border-b border-[#E4E8F0]`}>
           <SsiLogoMark className="w-10 h-10 shrink-0" />
@@ -261,15 +266,19 @@ export const AppShell: React.FC<AppShellProps> = ({
 
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Điều hướng chính">
           {space === 'learner'
-            ? LEARNER_MENU.map((item) => {
+            ? LEARNER_MENU.map((item, index) => {
+                const group = LEARNER_GROUPS[index];
                 const Icon = item.icon;
                 const active = learnerNav === item.key;
                 return (
-                  <a
+                  <React.Fragment key={item.key}>
+                    {group && !isCollapsed && <p className="ssi-nav-group">{group}</p>}
+                    <a
                     key={item.key}
                     href={buildLearnerPath(item.key)}
                     role="button"
                     aria-label={item.label}
+                    aria-current={active ? 'page' : undefined}
                     title={isCollapsed?item.label:undefined}
                     onClick={(event) => {
                       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -284,10 +293,11 @@ export const AppShell: React.FC<AppShellProps> = ({
                   >
                     <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#D7193F]' : ''}`} />
                     <span className={`truncate ${isCollapsed?'hidden':''}`}>{item.label}</span>
-                  </a>
+                  </a></React.Fragment>
                 );
               })
             : visibleAdminMenu.map((item) => {
+                const group = ADMIN_GROUPS[item.key];
                 const Icon = item.icon;
                 const active = adminNav === item.key;
                 let badgeCount = 0;
@@ -304,11 +314,14 @@ export const AppShell: React.FC<AppShellProps> = ({
                 }
 
                 return (
-                  <a
+                  <React.Fragment key={item.key}>
+                    {group && !isCollapsed && <p className="ssi-nav-group">{group}</p>}
+                    <a
                     key={item.key}
                     href={buildAdminPath(item.key)}
                     role="button"
                     aria-label={item.label}
+                    aria-current={active ? 'page' : undefined}
                     title={isCollapsed?item.label:undefined}
                     onClick={(event) => {
                       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -332,7 +345,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                         {badgeCount}
                       </span>
                     )}
-                  </a>
+                  </a></React.Fragment>
                 );
               })}
         </nav>
@@ -558,7 +571,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
         </header>
 
-        <main ref={contentRef} className="ssi-main flex-1 px-7 py-6 max-w-[1320px] w-full mx-auto">{children}</main>
+        <main ref={contentRef} className="ssi-main flex-1 px-7 py-6 max-w-[1660px] w-full mx-auto">{children}</main>
       </div>
     </div>
   );

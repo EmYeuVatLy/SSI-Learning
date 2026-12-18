@@ -536,6 +536,10 @@ export const apiClient = {
     return apiFetch<{questions:QuizQuestionInput[];count:number}>(`/api/courses/${courseId}/quizzes/import-preview`,{method:'POST',body});
   },
 
+  recordQuizFullscreenExit: (attemptId: string, eventId: string) =>
+    apiFetch<{exitCount:number;needsReview:boolean;status:string;submittedAt:string|null}>(
+      `/api/quiz-attempts/${attemptId}/fullscreen-exit`, { method:'POST', body:JSON.stringify({eventId}) }),
+
   startQuizAttempt: (quizId: string) =>
     apiFetch<{ attempt: unknown; answers: unknown[] }>(`/api/quizzes/${quizId}/start`, {
       method: 'POST',

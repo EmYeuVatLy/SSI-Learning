@@ -463,6 +463,20 @@ courseRoutes.post('/quiz-attempts/:attemptId/answer', async (c) => {
   return c.json({ answer: saved });
 });
 
+courseRoutes.post('/quiz-attempts/:attemptId/fullscreen-exit', requireRoles('learner'), async c => {
+  const input = z.object({ attemptId: z.string().uuid(), eventId: z.string().uuid() }).safeParse({
+    attemptId: c.req.param('attemptId'),
+    eventId: (await c.req.json<{eventId?:unknown}>().catch(() => null))?.eventId,
+  });
+  if (!input.success) return c.json({ error: 'INVALID_EVENT', message: 'Sự kiện toàn màn hình không hợp lệ.' }, 400);
+  const db = createUserClient(c.get('env'), c.get('user').accessToken);
+  const result = await db.rpc('rpc_record_quiz_fullscreen_exit', {
+    p_attempt: input.data.attemptId, p_event: input.data.eventId,
+  });
+  if (result.error) return c.json({ error: 'FULLSCREEN_EXIT_FAILED', message: result.error.message }, 400);
+  return c.json(result.data);
+});
+
 courseRoutes.post('/quiz-attempts/:attemptId/submit', async (c) => {
   const env = c.get('env');
   const actor = c.get('user');

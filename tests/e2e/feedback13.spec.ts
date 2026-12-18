@@ -264,10 +264,6 @@ test("quiz displays its opening window and starts fullscreen after opening", asy
   });
   expect(opened.status).toBe(200);
   await page.reload();
-  await page.getByRole("tab", { name: "Kỳ kiểm tra", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Mở bài kiểm tra", exact: true })
-    .click();
   modal = page.getByRole("dialog");
   await modal.getByRole("button", { name: /Bắt đầu làm bài/ }).click();
   await expect(

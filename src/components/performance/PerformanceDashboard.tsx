@@ -369,7 +369,6 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
     <section className="performance-dashboard" aria-labelledby="performance-title">
       <header className="perf-heading">
         <div>
-          <p className="perf-eyebrow">SSI TRAINING · HIỆU SUẤT</p>
           <h1 id="performance-title">
             {actor.role === 'learner'
               ? 'Dashboard của tôi'
@@ -377,14 +376,14 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
                 ? 'Hiệu suất nhóm phụ trách'
                 : 'Dashboard hiệu suất'}
           </h1>
-          <p>Hiệu suất học tập, KPI và hoạt động hướng dẫn trong một góc nhìn.</p>
+          <p>{actor.role === 'learner' ? actor.name + ' · ' + actor.code : 'KPI, tiến độ học tập và kết quả hướng dẫn'}</p>
         </div>
         <div className="perf-tools">
           <button className={button} onClick={() => setRevision((n) => n + 1)} disabled={loading}>
             <RefreshCw size={16} />
             Tải lại
           </button>
-          <button className={button} onClick={() => void download()} disabled={!data || loading || exporting}>
+          <button className={button + " perf-export"} onClick={() => void download()} disabled={!data || loading || exporting}>
             <Download size={16} />
             CSV trang này
           </button>
@@ -599,23 +598,29 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
                 )
               ) : (
                 <>
-                  <div className="perf-columns">
-                    <Panel className="perf-panel">
-                      <h2>Trạng thái KPI</h2>
-                      {PERFORMANCE_STATUSES.map((s) => (
-                        <Bar
-                          key={s}
-                          label={s}
-                          value={data.statuses.find((x) => x.status === s)?.count ?? 0}
-                          max={data.statuses.reduce((n, x) => n + x.count, 0)}
-                          caption={`${data.statuses.find((x) => x.status === s)?.count ?? 0} người`}
-                          onClick={() => update({ status: filters.status === s ? undefined : s })}
-                        />
-                      ))}
-                    </Panel>
+                  <div className="perf-columns perf-v4-overview">
                     <Panel className="perf-panel">
                       <h2>KPI đã công bố theo kỳ</h2>
                       <Trend rows={data.trend} />
+                    </Panel>
+                    <Panel className="perf-panel">
+                      <h2>Phân bổ trạng thái KPI</h2>
+                      <p className="perf-v4-status-total">{data.summary.learners} học viên</p>
+                      {data.summary.learners > 0 && <div className="perf-v4-status-strip" aria-hidden="true">
+                        {PERFORMANCE_STATUSES.map((status,index) => {
+                          const count = data.statuses.find(row => row.status === status)?.count ?? 0;
+                          return count > 0 && <span key={status} data-segment={index} style={{flexGrow:count}} />;
+                        })}
+                      </div>}
+                      {PERFORMANCE_STATUSES.map((status,index) => {
+                        const count = data.statuses.find(row => row.status === status)?.count ?? 0;
+                        return <button type="button" key={status} className="perf-v4-status-row"
+                          aria-pressed={filters.status === status}
+                          onClick={() => update({status:filters.status === status ? undefined : status})}>
+                          <span className="perf-v4-dot" data-segment={index} aria-hidden="true" />
+                          <span>{status}</span><strong>{count}</strong>
+                        </button>;
+                      })}
                     </Panel>
                   </div>
                   <Panel className="perf-panel">

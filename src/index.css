@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./dashboard-v4.css";
 
 @theme {
   --font-sans: "Be Vietnam Pro", sans-serif;

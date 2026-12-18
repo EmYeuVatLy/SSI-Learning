@@ -15,7 +15,7 @@ const dialogStack:HTMLElement[]=[];let pageOverflowBeforeDialogs='';
 export const Panel: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ children, className = '',...props }) => (
   <div
     {...props}
-    className={`bg-white border border-[#E4E8F0] rounded-2xl shadow-[0_1px_2px_rgba(36,51,75,0.04)] ${className}`}
+    className={`ssi-panel bg-white border border-[#E4E8F0] rounded-2xl shadow-[0_1px_2px_rgba(36,51,75,0.04)] ${className}`}
   >
     {children}
   </div>

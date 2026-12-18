@@ -88,6 +88,8 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     if(!reviews.has(row.attempt_id))reviews.set(row.attempt_id,{});
     reviews.get(row.attempt_id)![row.question_id]=row.solution;
   }
+  const fullscreenExits = new Map(((raw.quizFullscreenStates || []) as {attempt_id:string;exit_count:number}[])
+    .map(record => [record.attempt_id, record.exit_count]));
   const rawAttempts = (raw.attempts as Array<DbRow<'quiz_attempts'>>) || [];
   const rawAnswers = (raw.answers as Array<DbRow<'quiz_answers'>>) || [];
   const rawGradeItems = (raw.gradeItems as Array<DbRow<'grade_items'>>) || [];
@@ -341,6 +343,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
               id: atId,
               learnerId: String(at.learner_id),
               attemptNumber: Number(at.attempt_number || 1),
+              fullscreenExits: fullscreenExits.get(at.id) ?? 0,
               startedAt: formatVnDateTime(String(at.started_at)),
               expiresAt: String(at.expires_at),
               submittedAt: at.submitted_at ? formatVnDateTime(String(at.submitted_at)) : undefined,

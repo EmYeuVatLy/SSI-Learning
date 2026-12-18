@@ -1414,6 +1414,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"quiz_fullscreen_events": {
+                  Row: {
+                    "attempt_id": string,"event_id": string,"ordinal": number,"received_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempt_id": string,"event_id": string,"ordinal": number,"received_at"?: string
+                  }
+                  Update: {
+                    "attempt_id"?: string,"event_id"?: string,"ordinal"?: number,"received_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quiz_fullscreen_events_attempt_id_fkey"
+      columns: ["attempt_id"]
+isOneToOne: false
+      referencedRelation: "quiz_attempts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"quiz_questions": {
                   Row: {
                     "id": string,"options": NonNullable<Json>,"points": number,"prompt": string,"question_type": string,"quiz_id": string,"sort_order": number
@@ -2495,6 +2515,9 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"rpc_record_quiz_fullscreen_exit":
+{ Args: { "p_attempt": string | null,"p_event": string | null }; Returns: Json
+                           },
 "rpc_report_summary":
 { Args: { "p_as_of"?: string | null,"p_from"?: string | null,"p_intake_id"?: string | null,"p_to"?: string | null }; Returns: Json
                            },
@@ -2802,6 +2825,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rpc_visible_quiz_fullscreen_states":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "attempt_id": string,"exit_count": number
+            }[]
+                           },
 "rpc_withdraw_work_schedule":
 { Args: { "p_expected_revision": number | null,"p_id": string | null }; Returns: {
               "approved_from": string | null,

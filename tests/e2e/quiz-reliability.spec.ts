@@ -9,6 +9,7 @@ test('quiz recovers an uncertain save, submits the latest answer and ignores dev
   let lose=true;await page.route('**/api/quiz-attempts/*/answer',async route=>{if(lose){lose=false;const response=await route.fetch();expect(response.status()).toBe(200);await route.abort('connectionreset');}else await route.continue();});
   await dialog.getByRole('radio',{name:'A',exact:true}).check();await expect(dialog.getByRole('status')).toContainText('Lưu thất bại');
   await dialog.getByRole('radio',{name:'B',exact:true}).check();
-  await dialog.getByRole('button',{name:'Nộp bài kiểm tra',exact:true}).click();await expect(dialog.getByText(/Kết quả: 100\/100/)).toBeVisible();
+  await dialog.getByRole('button',{name:'Nộp bài kiểm tra',exact:true}).click();
+  await dialog.getByRole('button',{name:'Xác nhận nộp bài',exact:true}).click();await expect(dialog.getByText(/Kết quả: 100\/100/)).toBeVisible();
  }finally{await f.cleanup();}
 });

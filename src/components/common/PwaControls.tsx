@@ -136,7 +136,7 @@ export function InstallBanner() {
   return (
     <section
       aria-label="Cài đặt ứng dụng"
-      className="flex items-center justify-between gap-2 p-2 text-sm text-[#24334B] bg-white"
+      className="ssi-install-banner flex items-center justify-between gap-2 p-2 text-sm text-[#24334B] bg-white"
     >
       {install ? (
         <button type="button" className="underline p-2" onClick={install}>

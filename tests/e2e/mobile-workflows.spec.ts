@@ -108,10 +108,7 @@ for (const engine of ["chromium", "webkit"] as const) {
       await modal.getByRole("radio", { name: "2", exact: true }).check();
       expect((await saved).status()).toBe(200);
       await page.reload();
-      await page.getByRole("tab", { name: "Kỳ kiểm tra", exact: true }).click();
-      await page
-        .getByRole("button", { name: "Tiếp tục làm bài", exact: true })
-        .click();
+      await expect(page).toHaveURL(/\/kiem-tra\//);
       modal = page.getByRole("dialog");
       await expect(
         modal.getByRole("radio", { name: "2", exact: true }),
@@ -121,6 +118,7 @@ for (const engine of ["chromium", "webkit"] as const) {
       await modal
         .getByRole("button", { name: "Nộp bài kiểm tra", exact: true })
         .click();
+    await modal.getByRole("button", { name: "Xác nhận nộp bài", exact: true }).click();
       await expect(modal.getByText(/Kết quả: 100\/100/)).toBeVisible();
     } finally {
       await browser.close();
