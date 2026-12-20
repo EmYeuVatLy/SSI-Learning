@@ -1,5 +1,9 @@
 # Android thử nghiệm SSI Training
 
+### 0.3.16 · Quản lý học viên trong từng khóa
+
+VersionCode 18 bổ sung nút **Quản lý học viên** ở thẻ khóa dành cho admin. Có tìm kiếm theo tên/mã/tài khoản, xác nhận kèm lý do và khóa thao tác trong lúc đang lưu. Loại học viên chỉ đình chỉ ghi danh của khóa đã chọn; giữ tài khoản, điểm, lịch sử và các khóa khác. Web desktop có nút **Học viên** trong bảng khóa. Dùng API gỡ ghi danh hiện có, không cần migration mới.
+
 ### 0.3.14 · Dashboard SVG và các giao diện V4
 
 VersionCode 16. Biểu đồ KPI SVG responsive có bảng số liệu, hỗ trợ focus; chú thích thẻ dashboard được hiển thị. Đồng bộ kiểu bảng/biểu mẫu, bốn thẻ tổng quan quản trị, danh sách module học viên và FAQ tìm kiếm. Xem [đối chiếu V4](V4_VISUAL_REVIEW.md).

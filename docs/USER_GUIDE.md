@@ -28,6 +28,8 @@ Học viên quên mật khẩu: admin chọn **Đặt lại mật khẩu** ở d
 
 **Ẩn tài khoản** khóa đăng nhập và bỏ khỏi danh sách làm việc thường ngày nhưng giữ lịch sử. Bật **Xem tài khoản đã ẩn** để đối chiếu hoặc khôi phục; tài khoản khôi phục vẫn bị khóa cho tới khi admin chủ động mở lại. **Gỡ khỏi khóa học** chỉ đình chỉ ghi danh ở khóa đã chọn, không xóa tài khoản hay hồ sơ lịch sử.
 
+Để loại học viên ngay từ khóa, admin vào **Khóa học & đợt → Học viên** ở dòng khóa trên máy tính, hoặc **Quản lý học viên** trong thẻ khóa trên điện thoại. Tìm theo tên, mã hoặc tài khoản, chọn **Loại khỏi khóa**, nhập lý do rồi bấm **Xác nhận loại khỏi khóa**. Danh sách và sĩ số cập nhật sau khi lưu; điểm, bài làm, hồ sơ thực tập và quyền học các khóa khác được giữ nguyên. Mentor và học viên không có quyền thực hiện thao tác này.
+
 Quản lý vòng đời lưu riêng ngày nhận việc, bắt đầu đào tạo, bắt đầu lộ trình và ngày kết thúc. Tạm dừng/rút khỏi đợt đình chỉ quyền học tương ứng. Chuyển đợt tạo hồ sơ mới và giữ hồ sơ cũ; sau đó ghi danh vào khóa của đợt mới. Mốc đã dùng trong nhật ký/chấm công không được đổi để tính lại lịch sử.
 
 ## 3. Học viên học và nộp nội dung

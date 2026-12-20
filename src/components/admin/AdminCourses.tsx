@@ -1,4 +1,5 @@
 import {ShelfActions,TrainingShelf} from './TrainingShelf';
+import {CourseLearnersDialog} from './CourseLearnersDialog';
 import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
@@ -11,6 +12,7 @@ import {
   Layers,
   Plus,
   Search,
+  Users,
 } from 'lucide-react';
 import type {
   AssignmentSubmission,
@@ -42,6 +44,8 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
   onRunMutation,
 }) => {
   const [query, setQuery] = useState('');
+  const [learnersCourseId, setLearnersCourseId] = useState<string | null>(null);
+  const learnersCourse = state.courses.find(course => course.id === learnersCourseId) || null;
   const [sessionEditor,setSessionEditor]=useState<{session:TrainingSessionRow|null;courseId:string}|null>(null);
   const [sessionTitle,setSessionTitle]=useState('');
   const [sessionStart,setSessionStart]=useState('');
@@ -646,6 +650,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                     <td><div className="ssi-course-table-actions">
                       <button type="button" onClick={() => onOpenCourse(course.id)} className="ssi-course-open">Mở khóa</button>
                       {actor.role === 'admin' && <button type="button" onClick={() => openEditCourseModal(course)} className="ssi-course-edit">Sửa</button>}
+                      {actor.role === 'admin' && <button type="button" onClick={() => setLearnersCourseId(course.id)} className="ssi-course-edit">Học viên</button>}
                       <button type="button" onClick={() => setExpandedCourseId((current) => current === course.id ? null : course.id)} className="ssi-course-edit" aria-expanded={expandedCourseId === course.id} aria-controls={`course-detail-${course.id}`}>{expandedCourseId === course.id ? 'Ẩn chi tiết' : 'Chi tiết'}</button>
                       {actor.role === 'admin' && <ShelfActions item={{kind:'course',id:course.id,name:course.name,code:course.code,state:'active'}} run={onRunMutation}/>}
                     </div></td>
@@ -716,6 +721,10 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {actor.role === 'admin' && <button type="button" onClick={() => setLearnersCourseId(course.id)}
+                      className="inline-flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-xl border border-[#E4E8F0] text-xs font-medium text-[#24334B] hover:border-[#D7193F]">
+                      <Users className="w-4 h-4" /> Quản lý học viên
+                    </button>}
                     {actor.role === 'admin' && (
                       <button
                         type="button"
@@ -793,6 +802,9 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
           }} className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold disabled:opacity-50">Tạo bản sao</button></div>
         </div>
       </Modal>
+
+      {actor.role === 'admin' && <CourseLearnersDialog key={learnersCourseId || 'closed'}
+        course={learnersCourse} users={state.users} onClose={() => setLearnersCourseId(null)} onRunMutation={onRunMutation} />}
 
       <Modal
         open={cohortModalOpen}
