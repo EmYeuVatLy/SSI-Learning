@@ -1,6 +1,13 @@
 import test from 'node:test';
 import {stableShuffle} from '../shared/shuffle.ts';
 import assert from 'node:assert/strict';
+import {orderCourses} from '../shared/course-order.ts';
+
+test('Numbered learner courses retain learning order despite database UUID order',()=>{
+ const input=[6,3,5,1,4,2,10].map(n=>({id:'id-'+n,name:`${String(n).padStart(2,'0')}. Khóa học`,code:`SSI-${n}`}));
+ assert.deepEqual(orderCourses(input).map(c=>c.id),[1,2,3,4,5,6,10].map(n=>'id-'+n));
+ assert.deepEqual(input.map(c=>c.id),[6,3,5,1,4,2,10].map(n=>'id-'+n));
+});
 test('Shuffled question order stays stable when resuming the same server attempt',()=>{
  const input=[1,2,3,4,5,6,7,8];const order=stableShuffle(input,'attempt-alpha');assert.deepEqual(order,stableShuffle(input,'attempt-alpha'));assert.notDeepEqual(order,stableShuffle(input,'attempt-beta'));assert.deepEqual([...order].sort(),input);assert.deepEqual(input,[1,2,3,4,5,6,7,8]);
 });

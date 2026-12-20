@@ -6,6 +6,7 @@ import {requireAuth,requireConfiguredBackend,verifyOriginAndCsrf,type AppHonoEnv
 import {createUserClient} from '../supabase.ts';
 import type {Database} from '../database.types.ts';
 import {getBackendStatus} from '../env.ts';
+import {orderCourses} from '../../shared/course-order.ts';
 type Row<K extends keyof Database['public']['Tables']> = Database['public']['Tables'][K]['Row'];
 // Give older APKs readable text alongside the optional structured editor document.
 function compatiblePost(post:Row<'discussion_posts'>){
@@ -36,7 +37,8 @@ workspaceRoutes.get('/',async c=>{
  if(error)throw new Error(error.message);
  const bundle=data as Record<string,unknown>;
  if(Array.isArray(bundle.discussionPosts))bundle.discussionPosts=bundle.discussionPosts.map(compatiblePost);
- const courses=(bundle.courses || []) as Row<'courses'>[];
+ const courses=orderCourses((bundle.courses || []) as Row<'courses'>[]);
+ bundle.courses=courses;
  const assignments=(bundle.assignments || []) as Row<'assignments'>[];
  const submissions=(bundle.submissions || []) as Row<'assignment_submissions'>[];
  const quizzes=(bundle.quizzes || []) as Row<'quizzes'>[];
