@@ -269,7 +269,10 @@ CREATE POLICY support_events_read ON public.support_ticket_events FOR SELECT TO 
    SELECT 1 FROM public.support_tickets t WHERE t.id=ticket_id
      AND (t.user_id=(SELECT auth.uid()) OR (SELECT public.app_is_admin()))));
 -- Prevent bypassing the transition RPC through direct PostgREST insert or update.
-DROP POLICY support_tickets_insert ON public.support_tickets;
+-- Migration 0057 consolidates the original insert policy into ssi_insert.
+-- Remove both names so no older permissive INSERT policy can bypass this one.
+DROP POLICY IF EXISTS support_tickets_insert ON public.support_tickets;
+DROP POLICY IF EXISTS ssi_insert ON public.support_tickets;
 CREATE POLICY support_tickets_insert ON public.support_tickets FOR INSERT TO authenticated
  WITH CHECK ((SELECT public.app_has_live_session()) AND (SELECT public.app_is_active_user()) AND public.app_current_role()='learner' AND user_id=(SELECT auth.uid()) AND status='Đã tiếp nhận' AND revision=1);
 REVOKE UPDATE,DELETE ON public.support_tickets FROM authenticated,anon;
