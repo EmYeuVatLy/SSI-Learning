@@ -321,6 +321,7 @@ export const apiClient = {
     }),
 
   archiveUser: (userId:string,reason:string) => apiFetch<{ok:boolean}>(`/api/admin/users/${userId}/archive`,{method:'POST',body:JSON.stringify({reason})}),
+  deleteUser: (userId:string,code:string,reason:string) => apiFetch<{ok:boolean}>(`/api/admin/users/${userId}/delete`,{method:'POST',body:JSON.stringify({code,reason})}),
   restoreUser: (userId:string,reason:string) => apiFetch<{ok:boolean}>(`/api/admin/users/${userId}/restore`,{method:'POST',body:JSON.stringify({reason})}),
   removeLearnerFromCourse: (courseId:string,learnerId:string,reason:string) => apiFetch<{ok:boolean}>(`/api/courses/${courseId}/remove-learner`,{method:'POST',body:JSON.stringify({learnerId,reason})}),
 

@@ -188,14 +188,14 @@ isOneToOne: false
                   ]
                 },"audit_logs": {
                   Row: {
-                    "action": string,"actor_id": string | null,"after_data": Json | null,"before_data": Json | null,"entity_id": string,"entity_type": string,"id": string,"reason": string,"server_time": string
+                    "action": string,"actor_id": string | null,"after_data": Json | null,"before_data": Json | null,"deleted_actor_id": string | null,"entity_id": string,"entity_type": string,"id": string,"reason": string,"server_time": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "action": string,"actor_id"?: string | null,"after_data"?: Json | null,"before_data"?: Json | null,"entity_id": string,"entity_type": string,"id"?: string,"reason"?: string,"server_time"?: string
+                    "action": string,"actor_id"?: string | null,"after_data"?: Json | null,"before_data"?: Json | null,"deleted_actor_id"?: string | null,"entity_id": string,"entity_type": string,"id"?: string,"reason"?: string,"server_time"?: string
                   }
                   Update: {
-                    "action"?: string,"actor_id"?: string | null,"after_data"?: Json | null,"before_data"?: Json | null,"entity_id"?: string,"entity_type"?: string,"id"?: string,"reason"?: string,"server_time"?: string
+                    "action"?: string,"actor_id"?: string | null,"after_data"?: Json | null,"before_data"?: Json | null,"deleted_actor_id"?: string | null,"entity_id"?: string,"entity_type"?: string,"id"?: string,"reason"?: string,"server_time"?: string
                   }
                   Relationships: [
                     {
@@ -2380,6 +2380,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rpc_delete_archived_user":
+{ Args: { "p_code": string | null,"p_reason": string | null,"p_target": string | null }; Returns: string
+                           },
 "rpc_finalize_expired_quizzes":
 { Args: Record<PropertyKey, never>; Returns: number
                            },

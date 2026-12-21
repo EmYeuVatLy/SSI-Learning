@@ -172,6 +172,33 @@ adminRoutes.post('/users/:id/archive', async c => {
   return c.json({ok:true});
 });
 
+adminRoutes.post('/users/:id/delete', async c => {
+  const actor = c.get('user');
+  const parsed = z.object({
+    code: z.string().trim().min(1).max(64),
+    reason: z.string().trim().min(3).max(500),
+  }).safeParse(await c.req.json().catch(() => null));
+  const id = z.uuid().safeParse(c.req.param('id'));
+  if (!parsed.success || !id.success) {
+    return c.json({error:'VALIDATION_ERROR', message:'Cần mã nhân sự và lý do từ 3 đến 500 ký tự.'}, 400);
+  }
+  const db = createUserClient(c.get('env'), actor.accessToken);
+  const {data, error} = await db.rpc('rpc_delete_archived_user', {
+    p_target: id.data, p_code: parsed.data.code, p_reason: parsed.data.reason,
+  });
+  if (error) return c.json({error:'DELETE_FAILED',message:'Chưa xác nhận được kết quả xóa. Hãy tải lại danh sách.'}, 503);
+  switch (data) {
+    case 'DELETED': return c.json({ok:true});
+    case 'SELF': return c.json({error:data,message:'Không thể tự xóa tài khoản đang dùng.'}, 400);
+    case 'MISSING': return c.json({error:data,message:'Tài khoản không còn tồn tại.'}, 404);
+    case 'ACTIVE': return c.json({error:data,message:'Chỉ xóa được tài khoản đã ẩn và khóa.'}, 409);
+    case 'CODE': return c.json({error:data,message:'Mã nhân sự không khớp.'}, 400);
+    case 'SHARED': return c.json({error:data,message:'Tài khoản còn tệp, bài thảo luận hoặc lịch hẹn của mentor. Cần xử lý chúng trước khi xóa.'}, 409);
+    case 'LINKED': return c.json({error:data,message:'Tài khoản còn liên kết với dữ liệu khác. Hệ thống đã giữ nguyên tài khoản và dữ liệu.'}, 409);
+    default: return c.json({error:'DELETE_FAILED',message:'Không thể xóa tài khoản.'}, 400);
+  }
+});
+
 adminRoutes.post('/users/:id/restore', async c => {
   const env=c.get('env'),actor=c.get('user'),targetId=c.req.param('id')!;
   const parsed=z.object({reason:z.string().trim().min(3)}).safeParse(await c.req.json().catch(()=>null));

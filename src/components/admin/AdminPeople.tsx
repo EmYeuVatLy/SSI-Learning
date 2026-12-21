@@ -6,6 +6,8 @@ import {
   History,
   KeyRound,
   Lock,
+  Archive,
+  ArchiveRestore,
   Trash2,
   UserMinus,
   Search,
@@ -34,6 +36,31 @@ interface AdminPeopleProps {
 export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMutation }) => {
   const [query, setQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<UserProfile | null>(null);
+  const [deleteCode, setDeleteCode] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleting, setDeleting] = useState(false);
+
+  const deleteButton = (user: UserProfile) => user.archivedAt && user.id !== actor.id && (
+    <button type="button" aria-label={`Xóa vĩnh viễn ${user.name} (${user.code})`}
+      onClick={() => { setDeleteTarget(user); setDeleteCode(''); setDeleteReason(''); }}
+      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-2.5 py-2 font-semibold text-xs text-red-700 hover:bg-red-50">
+      <Trash2 className="w-4 h-4" /> Xóa vĩnh viễn
+    </button>
+  );
+
+  const confirmDeletion = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      await onRunMutation(async () => {
+        await apiClient.deleteUser(deleteTarget.id, deleteCode.trim(), deleteReason.trim());
+        setDeleteTarget(null);
+      }, 'Đã xóa vĩnh viễn tài khoản. Bạn có thể dùng lại mã nhân sự và tên đăng nhập.');
+    } finally {
+      setDeleting(false);
+    }
+  };
   const [roleUser,setRoleUser]=useState<UserProfile|null>(null);
   const [nextRole,setNextRole]=useState<UserProfile['role']>('mentor');
   const [roleReason,setRoleReason]=useState('');
@@ -425,7 +452,8 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                                 )}
                               </button>}
                               {enrolledCount > 0 && !u.archivedAt && <button type="button" onClick={()=>{setRemovalUser(u);setRemovalKind('course');setRemovalCourseId(state.courses.find(c=>c.enrolledUserIds.includes(u.id))?.id||'');setRemovalReason('');}} title="Gỡ khỏi một khóa học" aria-label={`Gỡ ${u.name} khỏi khóa học`} className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#D7193F]"><UserMinus className="w-4 h-4" /></button>}
-                              <button type="button" onClick={()=>{setRemovalUser(u);setRemovalKind(u.archivedAt?'restore':'archive');setRemovalReason('');}} title={u.archivedAt?'Khôi phục tài khoản đã ẩn':'Ẩn tài khoản và khóa đăng nhập'} aria-label={`${u.archivedAt?'Khôi phục':'Ẩn'} tài khoản ${u.name}`} className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#D7193F]"><Trash2 className="w-4 h-4" /></button>
+                              <button type="button" onClick={()=>{setRemovalUser(u);setRemovalKind(u.archivedAt?'restore':'archive');setRemovalReason('');}} title={u.archivedAt?'Khôi phục tài khoản đã ẩn':'Ẩn tài khoản và khóa đăng nhập'} aria-label={`${u.archivedAt?'Khôi phục':'Ẩn'} tài khoản ${u.name}`} className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#D7193F]">{u.archivedAt ? <ArchiveRestore className="w-4 h-4" /> : <Archive className="w-4 h-4" />}</button>
+                              {deleteButton(u)}
                             </>
                           )}
                         </div>
@@ -447,7 +475,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
           </div>
           <div className="divide-y divide-[#EEF1F6] text-xs">
             {staffAccounts.map((st) => (
-              <div key={st.id} className="px-6 py-3 flex items-center justify-between gap-4">
+              <div key={st.id} className="px-6 py-3 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <span className="font-mono-num font-semibold text-[#24334B]">{st.code}</span> ·{' '}
                   <strong className="text-[#24334B]">{st.name}</strong> ·{' '}
@@ -456,7 +484,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                     <span className="ml-2 text-[#D7193F]">({st.cohortName})</span>
                   )}
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {st.id!==actor.id&&!st.archivedAt&&<button type="button" onClick={()=>{setRoleUser(st);setNextRole(st.role);setRoleReason('');}} className="px-2.5 py-1 rounded border text-xs">Đổi vai trò</button>}
                   <StatusTag
                     label={st.accountStatus === 'locked' ? 'Bị khóa' : 'Hoạt động'}
@@ -475,6 +503,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                     </button>
                   )}
                   {st.id !== actor.id && <button type="button" onClick={()=>{setRemovalUser(st);setRemovalKind(st.archivedAt?'restore':'archive');setRemovalReason('');}} className="px-2.5 py-1 rounded border border-[#E4E8F0] hover:border-[#D7193F]">{st.archivedAt?'Khôi phục':'Ẩn tài khoản'}</button>}
+                  {deleteButton(st)}
                 </div>
               </div>
             ))}
@@ -669,6 +698,37 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
             </button>
           </div>
         </div>
+      </Modal>
+
+      <Modal open={Boolean(deleteTarget)} title="Xóa vĩnh viễn tài khoản" maxWidth="max-w-md"
+        onClose={() => { if (!deleting) setDeleteTarget(null); }}>
+        {deleteTarget && <div className="space-y-4 text-sm text-[#24334B]">
+          <div className="break-words">
+            <strong>{deleteTarget.name}</strong> · {deleteTarget.roleLabel}
+            <p>Tên đăng nhập <strong>{deleteTarget.username}</strong></p>
+          </div>
+          <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-red-800">
+            <strong>Không thể hoàn tác.</strong> Hồ sơ, thông tin đăng nhập, lịch sử học tập và chấm công cá nhân sẽ bị xóa.
+            Nhật ký quản trị vẫn được giữ. Tài khoản tạo lại sẽ có mã định danh mới.
+          </div>
+          <div>
+            <label htmlFor="delete-code" className="block mb-1">Nhập mã nhân sự <strong>{deleteTarget.code}</strong> để xác nhận</label>
+            <input id="delete-code" autoComplete="off" value={deleteCode} disabled={deleting}
+              onChange={e => setDeleteCode(e.target.value)} className="w-full rounded-xl border border-[#E4E8F0] px-3 py-2" />
+          </div>
+          <div>
+            <label htmlFor="delete-reason" className="block mb-1">Lý do xóa (3–500 ký tự)</label>
+            <textarea id="delete-reason" rows={2} maxLength={500} value={deleteReason} disabled={deleting}
+              onChange={e => setDeleteReason(e.target.value)} className="w-full rounded-xl border border-[#E4E8F0] px-3 py-2" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" disabled={deleting} onClick={() => setDeleteTarget(null)} className="rounded-xl border px-4 py-2">Hủy</button>
+            <button type="button" disabled={deleting || deleteCode.trim() !== deleteTarget.code || deleteReason.trim().length < 3}
+              onClick={() => void confirmDeletion()} className="rounded-xl bg-[#D7193F] px-4 py-2 font-semibold text-white disabled:opacity-50">
+              {deleting ? 'Đang xóa…' : 'Xóa vĩnh viễn'}
+            </button>
+          </div>
+        </div>}
       </Modal>
 
       <Modal open={Boolean(removalUser)} onClose={()=>setRemovalUser(null)} title={removalKind==='course'?'Gỡ học viên khỏi khóa học':removalKind==='archive'?'Ẩn tài khoản':'Khôi phục tài khoản'} subtitle={removalUser?.name} maxWidth="max-w-md">
