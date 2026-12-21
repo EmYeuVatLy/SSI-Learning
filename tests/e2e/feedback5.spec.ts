@@ -102,7 +102,7 @@ test("staff preview is interactive and learner starts, answers and submits an ac
     await expect(
       preview.getByRole("radio", { name: "2", exact: true }),
     ).toBeChecked();
-    await preview.getByRole("button", { name: "Đóng", exact: true }).click();
+    await preview.getByRole("button", { name: "Dừng xem thử", exact: true }).click();
     await login(learner, f.learner);
     await course(learner);
     await learner
@@ -114,7 +114,7 @@ test("staff preview is interactive and learner starts, answers and submits an ac
       .locator("..")
       .getByRole("button", { name: "Mở bài kiểm tra", exact: true })
       .click();
-    await learner.getByRole("button", { name: /Bắt đầu làm bài/ }).click();
+    await learner.getByRole('checkbox',{name:/Tôi đã đọc/}).check();await learner.getByRole("button", { name: /Bắt đầu làm bài/ }).click();
     const modal = learner.getByRole("dialog");
     await expect(
       modal.getByText("Thời gian còn lại (theo máy chủ):"),

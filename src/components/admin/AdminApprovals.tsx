@@ -41,6 +41,8 @@ export const AdminApprovals: React.FC<AdminApprovalsProps> = ({ state, actor, on
   const [shelf,setShelf]=useState<InboxState>("active");
   const [catFilter, setCatFilter] = useState<'all' | ApprovalCategory>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | WorkflowStatus>('all');
+  const [selectedKey,setSelectedKey]=useState('');
+  const [query,setQuery]=useState('');
   const [reviewTarget, setReviewTarget] = useState<ApprovalItem | null>(null);
   const [rStatus, setRStatus] = useState<'Đã duyệt' | 'Yêu cầu sửa' | 'Mở lại'>('Đã duyệt');
   const [rReason, setRReason] = useState('');
@@ -55,10 +57,12 @@ export const AdminApprovals: React.FC<AdminApprovalsProps> = ({ state, actor, on
       if (inboxState(state,a.sourceKind,a.id)!==shelf) return false;
       if (catFilter !== 'all' && a.category !== catFilter) return false;
       if (statusFilter !== 'all' && a.status !== statusFilter) return false;
-      return true;
+      return !query.trim() || [a.title,a.learnerName,a.periodLabel,a.category].join(" ").toLocaleLowerCase("vi").includes(query.trim().toLocaleLowerCase("vi"));
     });
-  }, [state.approvals, visibleIds, catFilter, statusFilter, shelf, state.inboxStates, actor]);
+  }, [state.approvals, visibleIds, catFilter, statusFilter, shelf, state.inboxStates, actor,query]);
 
+  const selectedItem=items.find(a=>a.sourceKind+'-'+a.id===selectedKey)||items[0];
+  const pendingCount=state.approvals.filter(a=>visibleIds.has(a.learnerId)&&(actor.role!=='mentor'||canApproveCohort(actor,a.cohortId))&&inboxState(state,a.sourceKind,a.id)==='active'&&['Chờ duyệt','Đã gửi'].includes(a.status)).length;
   const openReviewModal = (item: ApprovalItem) => {
     setReviewTarget(item);
     setRStatus(
@@ -104,50 +108,21 @@ export const AdminApprovals: React.FC<AdminApprovalsProps> = ({ state, actor, on
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
-          Duyệt Nhật ký, KPI &amp; Minh chứng
-        </h1>
-        <p className="text-sm text-[#5B6B84] mt-1">
-          Phê duyệt nhật ký tuần/KPI (lưu snapshot &amp; kiểm tra revision), checklist minh chứng 20 bước, việc mentor giao và học bù.
-        </p>
+    <div className="v4-page-stack">
+      <div className="v4-page-head v4-strict-head">
+        <div><h1>Nhật ký/KPI chờ duyệt</h1><p>{pendingCount} hồ sơ cần xử lý</p></div>
       </div>
-
-      {/* Category & Status Filter Bar */}
-      <Panel className="p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCatFilter(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
-                catFilter === cat
-                  ? 'bg-[#24334B] text-white'
-                  : 'bg-[#F5F6FA] text-[#5B6B84] hover:text-[#24334B]'
-              }`}
-            >
-              {cat === 'all' ? 'Tất cả nhóm' : cat}
-            </button>
-          ))}
-        </div>
-
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as 'all' | WorkflowStatus)}
-          aria-label="Lọc hồ sơ theo trạng thái"
-          className="px-3 py-1.5 rounded-xl border border-[#E4E8F0] text-xs font-medium bg-white"
-        >
-          {STATUSES.map((st) => (
-            <option key={st} value={st}>
-              {st === 'all' ? 'Tất cả trạng thái' : st}
-            </option>
-          ))}
-        </select>
-      </Panel>
-
-      <div className="space-y-2"><InboxFilter value={shelf} onChange={setShelf}/><p className="text-xs text-[#5B6B84]">Lưu trữ và thùng rác chỉ áp dụng cho danh sách của bạn. Dữ liệu vẫn được tính trên dashboard. Hồ sơ cập nhật sẽ hiện lại.</p></div>
+      <div className="ssi-v4-directory-tabs" role="group" aria-label="Trạng thái hồ sơ">
+        {(['Chờ duyệt','Yêu cầu sửa','Đã duyệt','all'] as const).map(st=><button key={st} type="button" aria-pressed={shelf==='active'&&statusFilter===st} onClick={()=>{setShelf('active');setStatusFilter(st)}}>{st==='all'?'Tất cả':st}</button>)}
+        {(['archive','trash'] as const).map(st=><button key={st} type="button" aria-pressed={shelf===st} onClick={()=>{setShelf(st);setStatusFilter('all')}}>{st==='archive'?'Lưu trữ':'Thùng rác'}</button>)}
+      </div>
+      <div className="v4-strict-toolbar">
+        <input className="v4-btn" type="search" value={query} onChange={e=>setQuery(e.target.value)} aria-label="Tìm hồ sơ" placeholder="Tìm hồ sơ"/>
+        <select className="v4-btn" aria-label="Nhóm hồ sơ" value={catFilter} onChange={e=>setCatFilter(e.target.value as 'all'|ApprovalCategory)}>{CATEGORIES.map(cat=><option key={cat} value={cat}>{cat==='all'?'Tất cả nhóm':cat}</option>)}</select>
+        <select className="v4-btn" aria-label="Lọc hồ sơ theo trạng thái" value={statusFilter} onChange={e=>setStatusFilter(e.target.value as 'all'|WorkflowStatus)}>{STATUSES.map(st=><option key={st} value={st}>{st==='all'?'Tất cả trạng thái':st}</option>)}</select>
+        <button type="button" className="v4-btn" onClick={()=>{setShelf('active');setCatFilter('all');setStatusFilter('all');setQuery('')}}>Đặt lại</button>
+        <span className="v4-muted">{items.length} hồ sơ</span>
+      </div>
       {/* Queue Cards */}
       {items.length === 0 ? (
         <EmptyState
@@ -155,13 +130,16 @@ export const AdminApprovals: React.FC<AdminApprovalsProps> = ({ state, actor, on
           description="Thử chọn 'Tất cả nhóm' hoặc 'Tất cả trạng thái' để xem toàn bộ danh sách."
         />
       ) : (
-        <div className="space-y-4">
-          {items.map((item) => {
+        <Panel className="v4-strict-split">
+          <div className="v4-strict-inbox" aria-label="Danh sách hồ sơ">
+            {items.map(item=><button type="button" key={item.sourceKind+'-'+item.id} aria-pressed={selectedItem===item} onClick={()=>setSelectedKey(item.sourceKind+'-'+item.id)}><StatusTag label={item.status} tone={mapWorkflowTone(item.status)}/><strong>{item.learnerName} · {item.periodLabel}</strong><small>{item.category}</small></button>)}
+          </div>
+          {selectedItem&&[selectedItem].map((item) => {
             const canAct =
               item.learnerId !== actor.id &&
               (item.cohortId ? canApproveCohort(actor, item.cohortId) : actor.role === 'admin');
             return (
-              <Panel key={`${item.sourceKind}-${item.id}`} className="p-5 space-y-3">
+              <div key={`${item.sourceKind}-${item.id}`} className="v4-strict-detail space-y-3">
                 <InboxActions kind={item.sourceKind} id={item.id} value={shelf} run={onRunMutation}/>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -228,10 +206,10 @@ export const AdminApprovals: React.FC<AdminApprovalsProps> = ({ state, actor, on
                     ))}
                   </div>
                 </details>
-              </Panel>
+              </div>
             );
           })}
-        </div>
+        </Panel>
       )}
 
       {/* REVIEW MODAL */}

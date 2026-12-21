@@ -13,7 +13,7 @@ export interface PerformanceReport {
  detail:null|{learner:PerformanceLearner;kpi:KpiEvaluationSummary|null;kpiSource:string|null;period:string|null;courseId:string|null;courseName?:string|null;periodCode?:string|null;periodStart?:string|null;periodEnd?:string|null;kpiDemo?:boolean;
  outsidePeriod?:{published:number;latestStart:string|null};
  assignments?:Array<{id:string;course_id:string;title:string;due_at:string;status:string;submitted_at:string|null;is_late:boolean|null;score_hidden:boolean;score:number|null;max_score:number;feedback:string|null}>;
- journals:Array<{id:string;course_id:string;period_label:string;due_at:string;status:string;kpi_published:boolean;published_summary:KpiEvaluationSummary|null}>;
+ journals:Array<{id:string;course_id:string;period_label:string;period_code?:string;period_start?:string;period_end?:string;due_at:string;status:string;kpi_published:boolean;published_summary:KpiEvaluationSummary|null}>;
  todo:Array<{id:string;course_id:string|null;title:string;due_at:string;kind:string}>;feedback:Array<{title:string;feedback:string;score:number;max_score:number}>;quizzes:Array<{quiz_id?:string;attempt_id?:string;course_id?:string;title:string;total_score:number|null;max_score:number;status:string;score_hidden?:boolean;submitted_at?:string}>};
 }
 export function performanceQuery(filters:PerformanceFilters){const q=new URLSearchParams();for(const [key,value]of Object.entries(filters))if(value!==undefined&&value!=='')q.set(key,String(value));return'?'+q;}

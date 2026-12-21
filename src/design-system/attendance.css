@@ -1,0 +1,100 @@
+/* Learner attendance — V4 reference; intentionally scoped to this route. */
+.ssi-v4 .ssi-main .v4-attendance-page { gap:17px; }
+.ssi-v4 .v4-attendance-page > header { margin:0 0 3px; min-height:58px; }
+.ssi-v4 .v4-attendance-page .v4-actions { gap:8px; }
+.ssi-v4 .v4-attendance-page .v4-btn { min-height:40px; border-radius:8px; font-size:14px; }
+.ssi-v4 .v4-attendance-top { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); align-items:stretch; gap:17px; }
+.ssi-v4 .v4-attendance-top > .v4-card { padding:19px 20px; min-height:322px; }
+.ssi-v4 .v4-attendance-page .v4-card-head { margin-bottom:0; min-height:27px; align-items:center; }
+.ssi-v4 .v4-attendance-page .v4-card-head h2 { font:700 17px/1.4 var(--v4-font); letter-spacing:-.2px; }
+.ssi-v4 .v4-attendance-page .v4-clock-row { margin:23px 0 17px; gap:12px; }
+.ssi-v4 .v4-attendance-page .v4-attendance-clock { font:700 42px/1.15 var(--v4-font); font-variant-numeric:tabular-nums; letter-spacing:-.8px; }
+.ssi-v4 .v4-attendance-page .v4-clock-row p { font-size:14px; margin-top:2px; }
+.ssi-v4 .v4-attendance-page .v4-clock-row .v4-btn { min-height:42px; }
+.ssi-v4 .v4-attendance-page .v4-clock-facts { margin:0 0 16px; gap:12px; }
+.ssi-v4 .v4-attendance-page .v4-clock-facts > div { min-height:117px; padding:16px; justify-content:center; gap:7px; background:#f7f8fa; }
+.ssi-v4 .v4-attendance-page .v4-clock-facts p { font-weight:600; font-size:13px; }
+.ssi-v4 .v4-attendance-page .v4-clock-facts strong { font:700 24px/1.2 var(--v4-font); font-variant-numeric:tabular-nums; }
+.ssi-v4 .v4-attendance-info { display:flex; align-items:center; gap:7px; color:var(--v4-muted); font-size:13px; }
+.ssi-v4 .v4-attendance-info svg { flex:none; }
+.ssi-v4 .v4-attendance-policy { color:var(--v4-muted); font-size:13px; margin-top:7px; }
+.ssi-v4 .v4-attendance-policy summary { cursor:pointer; }
+.ssi-v4 .v4-attendance-policy p { padding-top:6px; }
+.ssi-v4 .v4-attendance-warning { margin:8px 0; padding:10px; background:#fff5df; border-radius:7px; color:#865a16; font-size:14px; }
+.ssi-v4 .v4-attendance-warning .v4-btn { margin-top:8px; }
+.ssi-v4 .v4-attendance-week-card .v4-week { margin:29px 0 30px; gap:4px; }
+.ssi-v4 .v4-attendance-week-card .v4-week > div { padding:11px 2px; gap:8px; font-size:12px; }
+.ssi-v4 .v4-attendance-week-card .v4-week b { width:30px; height:30px; flex:none; font-size:13px; }
+.ssi-v4 .v4-attendance-week-card .v4-week small { font-size:12px; white-space:normal; text-align:center; line-height:1.25; min-height:29px; display:grid; place-items:center; }
+.ssi-v4 .v4-attendance-week-summary { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.ssi-v4 .v4-attendance-week-summary h3 { color:var(--v4-navy); font:700 16px/1.4 var(--v4-font); }
+.ssi-v4 .v4-attendance-week-summary p { color:var(--v4-muted); font-size:13px; margin-top:5px; }
+.ssi-v4 .v4-attendance-pending { margin-top:14px; }
+.ssi-v4 .v4-attendance-stat { padding:17px 18px; min-height:145px; gap:11px; }
+.ssi-v4 .v4-attendance-stat > div:first-child { gap:6px; font:600 14px/1.4 var(--v4-font); }
+.ssi-v4 .v4-attendance-stat i { width:29px; height:29px; flex:none; border-radius:6px; }
+.ssi-v4 .v4-attendance-stat strong { font:700 32px/1.2 var(--v4-font); }
+.ssi-v4 .v4-attendance-stat strong small { font:500 15px/1.2 var(--v4-font); letter-spacing:0; }
+.ssi-v4 .v4-attendance-stat p { font-size:13px; }
+.ssi-v4 .v4-attendance-history .v4-strict-panel-title { min-height:73px; padding:17px 19px; flex-wrap:wrap; }
+.ssi-v4 .v4-attendance-history select { background:white; border:1px solid var(--v4-line); border-radius:8px; min-height:40px; min-width:160px; padding:8px 12px; font-size:14px; }
+.ssi-v4 .v4-attendance-history table { min-width:710px; margin:0; }
+.ssi-v4 .v4-attendance-history thead th { padding:13px 14px; height:42px; background:#f6f8fa; font:700 13px/1.4 var(--v4-font); color:var(--v4-muted); }
+.ssi-v4 .v4-attendance-history tbody td { padding:15px 14px; height:54px; border-top:1px solid #e9edf1; vertical-align:middle; font:400 14px/1.4 var(--v4-font); }
+.ssi-v4 .v4-attendance-history tbody td:nth-child(-n+3) { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.ssi-v4 .v4-attendance-history tbody td:last-child { white-space:nowrap; }
+.ssi-v4 .v4-attendance-history tbody tr:hover { background:#fafbfd; }
+.ssi-v4 .v4-attendance-split-status { display:flex; flex-direction:column; gap:4px; }
+.ssi-v4 .v4-attendance-split-status > span { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--v4-muted); }
+.ssi-v4 .v4-attendance-row-note { margin-top:4px; color:var(--v4-muted); font-size:13px; overflow-wrap:anywhere; }
+.ssi-v4 .v4-attendance-table-footer { color:var(--v4-muted); font-size:13px; padding:13px 16px; border-top:1px solid var(--v4-line); }
+.ssi-v4 .v4-attendance-empty { padding:23px 19px; display:grid; gap:7px; justify-items:start; color:var(--v4-muted); font-size:14px; }
+.ssi-v4 .v4-attendance-requests { padding:20px; }
+.ssi-v4 .v4-attendance-requests .v4-card-head { margin-bottom:12px; }
+.ssi-v4 .v4-attendance-request-row { display:flex; gap:11px; align-items:center; min-height:69px; padding:14px 0; border-bottom:1px solid #e9edf1; }
+.ssi-v4 .v4-attendance-request-row:last-child { border-bottom:0; }
+.ssi-v4 .v4-attendance-request-row > i { display:grid; place-items:center; flex:none; width:35px; height:35px; border-radius:7px; color:#3169bd; background:#eaf2ff; }
+.ssi-v4 .v4-attendance-request-text { flex:1; min-width:0; }
+.ssi-v4 .v4-attendance-request-text strong { color:var(--v4-navy); font:700 15px/1.4 var(--v4-font); }
+.ssi-v4 .v4-attendance-request-text p { color:var(--v4-muted); font-size:13px; margin-top:4px; overflow-wrap:anywhere; }
+.ssi-v4 .v4-attendance-request-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; align-items:center; }
+.ssi-v4 .v4-attendance-requests .v4-attendance-empty { padding:12px 0 4px; }
+
+/* Reuse the shared accessible Modal, with route-specific V4 field and footer layout. */
+.ssi-v4 .v4-attendance-page .ssi-dialog:has(.v4-attendance-form) { background:#24334b85; backdrop-filter:none; }
+.ssi-v4 .v4-attendance-page .ssi-dialog:has(.v4-attendance-form) > div { max-width:520px; max-height:94vh; border-radius:12px; }
+.ssi-v4 .v4-attendance-page .ssi-dialog:has(.v4-attendance-form) > div > div:first-child { padding:19px 22px; min-height:76px; align-items:center; }
+.ssi-v4 .v4-attendance-page .ssi-dialog:has(.v4-attendance-form) > div > div:first-child h2 { font:700 20px/1.4 var(--v4-font); color:var(--v4-navy); }
+.ssi-v4 .v4-attendance-page .ssi-dialog:has(.v4-attendance-form) > div > div:first-child button { border:1px solid var(--v4-line); border-radius:10px; width:38px; height:38px; display:grid; place-items:center; flex:none; }
+.ssi-v4 .v4-attendance-page .ssi-dialog:has(.v4-attendance-form) > div > div:last-child { padding:0; }
+.ssi-v4 .v4-attendance-form { display:flex; flex-direction:column; gap:18px; padding:24px 22px 0; }
+.ssi-v4 .v4-attendance-form label,.ssi-v4 .v4-attendance-form legend { display:flex; flex-direction:column; gap:7px; font:600 13px/1.4 var(--v4-font); color:var(--v4-navy); }
+.ssi-v4 .v4-attendance-form legend { margin-bottom:7px; }
+.ssi-v4 .v4-attendance-form :is(input:not([type=checkbox]),textarea) { width:100%; min-width:0; min-height:42px; padding:10px 12px; border:1px solid var(--v4-line); border-radius:8px; background:#fff !important; font:400 14px/1.4 var(--v4-font); color:var(--v4-navy); }
+.ssi-v4 .v4-attendance-form textarea { min-height:100px; resize:vertical; }
+.ssi-v4 .v4-attendance-form :is(input,textarea):focus-visible { outline:2px solid #c8102e33; border-color:#cb5f73; }
+.ssi-v4 .v4-attendance-day-options { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:7px; }
+.ssi-v4 .v4-attendance-day-options label { border:1px solid var(--v4-line); border-radius:8px; min-height:57px; align-items:center; justify-content:center; gap:5px; cursor:pointer; font-size:14px; }
+.ssi-v4 .v4-attendance-day-options label:hover { background:#fdf5f6; }
+.ssi-v4 .v4-attendance-day-options input { accent-color:var(--v4-red); width:14px; height:14px; }
+.ssi-v4 .v4-attendance-form-footer { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin:17px -22px 0; padding:15px 22px; border-top:1px solid var(--v4-line); background:white; }
+.ssi-v4 .v4-attendance-form-footer .v4-btn { min-height:41px; gap:8px; }
+.ssi-v4 .v4-attendance-form-error { font-size:13px; color:#a31832; background:#fdf0f2; padding:10px; border-radius:6px; }
+.ssi-v4 .v4-attendance-time-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+@media(max-width:1180px) { .ssi-v4 .v4-attendance-top { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); } }
+@media(max-width:1060px) { .ssi-v4 .v4-attendance-top { grid-template-columns:minmax(0,1fr); } .ssi-v4 .v4-attendance-top > .v4-card { min-height:0; } }
+@media(max-width:760px) {
+ .ssi-v4 .v4-attendance-top > .v4-card,.ssi-v4 .v4-attendance-requests { padding:15px; }
+ .ssi-v4 .v4-attendance-page .v4-attendance-clock { font-size:35px; }
+ .ssi-v4 .v4-attendance-stat { min-height:134px; padding:13px; }
+ .ssi-v4 .v4-attendance-stat strong { font-size:28px; }
+ .ssi-v4 .v4-attendance-week-card .v4-week { margin:20px 0; }
+ .ssi-v4 .v4-attendance-week-card .v4-week > div { padding:7px 0; gap:5px; }
+ .ssi-v4 .v4-attendance-week-card .v4-week small { font-size:10px; }
+ .ssi-v4 .v4-attendance-request-row { flex-wrap:wrap; align-items:flex-start; }
+ .ssi-v4 .v4-attendance-request-text { flex-basis:calc(100% - 50px); }
+ .ssi-v4 .v4-attendance-request-actions { margin-left:46px; justify-content:flex-start; }
+ .ssi-v4 .v4-attendance-form { padding:18px 16px 0; gap:15px; }
+ .ssi-v4 .v4-attendance-form-footer { margin:12px -16px 0; padding:12px 16px; }
+ .ssi-v4 .v4-attendance-day-options { gap:4px; }
+}

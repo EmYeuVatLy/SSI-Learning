@@ -32,7 +32,9 @@ test('V4 preserves all learner and admin menu destinations across desktop, table
           await expect(page.locator(`#ssi-primary-sidebar a[href="${path}"]`)).toHaveAttribute('aria-current', 'page');
           await expect(page.locator('.ssi-v4 main')).not.toBeEmpty();
           if (path.endsWith('/hieu-suat')) {
+            await page.getByText('Xuất báo cáo',{exact:true}).click();
             await expect(page.getByRole('button', { name: 'CSV trang này' })).toBeEnabled();
+            await page.getByText('Xuất báo cáo',{exact:true}).click();
           }
           for (const width of [1440, 768, 390]) {
             await page.setViewportSize({ width, height: 1000 });

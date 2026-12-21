@@ -9,11 +9,12 @@ interface Props {
   state: LmsStoreState;
   actor: UserProfile;
   onRunMutation: (fn: () => Promise<unknown>, message?: string) => Promise<boolean>;
+  highlightedSessionId?: string | null;
 }
 const statuses: SessionAttendanceRow['status'][] = ['Chưa điểm danh', 'Có mặt', 'Đi muộn', 'Vắng', 'Có phép'];
 const inputClass = 'mt-1 w-full rounded-lg border border-[#D6DCE8] bg-white p-2.5 text-sm';
 
-export function TrainingRegistrations({ state, actor, onRunMutation }: Props) {
+export function TrainingRegistrations({ state, actor, onRunMutation, highlightedSessionId }: Props) {
   const staff = actor.role === 'admin' || actor.role === 'mentor';
   const available = state.cohorts.filter(intake => intake.status !== 'Đã kết thúc' &&
     (actor.role === 'admin' || actor.assignedCohortIds?.includes(intake.id)));
@@ -101,7 +102,8 @@ export function TrainingRegistrations({ state, actor, onRunMutation }: Props) {
               const attendance = state.sessionAttendance.find(record => record.sessionId === session.id && record.learnerId === actor.id);
               const open = session.registrationOpen && Date.parse(session.registrationClosesAt || '') > now;
               const intake = state.cohorts.find(item => item.id === session.intakeId);
-              return <article key={session.id} aria-labelledby={'training-title-' + session.id}
+              return <article key={session.id} id={'training-registration-' + session.id} tabIndex={-1}
+                data-calendar-target={highlightedSessionId===session.id?'true':undefined} aria-labelledby={'training-title-' + session.id}
                 className="min-w-0 rounded-xl border border-[#DFE5EC] bg-white p-4 space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>

@@ -1,0 +1,451 @@
+{
+  "results": [
+    {
+      "role": "learner",
+      "path": "/hoc-vien/hieu-suat",
+      "title": "Hiệu suất cá nhân",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/hieu-suat",
+      "title": "Hiệu suất cá nhân",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/hieu-suat",
+      "title": "Hiệu suất cá nhân",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien",
+      "title": "Tổng quan",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien",
+      "title": "Tổng quan",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien",
+      "title": "Tổng quan",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/khoa-hoc",
+      "title": "Khóa học & thực tập",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/khoa-hoc",
+      "title": "Khóa học & thực tập",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/khoa-hoc",
+      "title": "Khóa học & thực tập",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/cham-cong",
+      "title": "Chấm công",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/cham-cong",
+      "title": "Chấm công",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/cham-cong",
+      "title": "Chấm công",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/lich-hoc",
+      "title": "Lịch học",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/lich-hoc",
+      "title": "Lịch học",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/lich-hoc",
+      "title": "Lịch học",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/ket-qua",
+      "title": "Kết quả học tập",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/ket-qua",
+      "title": "Kết quả học tập",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/ket-qua",
+      "title": "Kết quả học tập",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/ho-tro",
+      "title": "Trung tâm hỗ trợ",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/ho-tro",
+      "title": "Trung tâm hỗ trợ",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "path": "/hoc-vien/ho-tro",
+      "title": "Trung tâm hỗ trợ",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "shared": "Ctrl+K search and search result"
+    },
+    {
+      "role": "learner",
+      "performance": "export menu and activity filters"
+    },
+    {
+      "role": "learner",
+      "results": "grade filter, safe export, KPI section"
+    },
+    {
+      "role": "learner",
+      "support": "FAQ category, ticket form opens and editable"
+    },
+    {
+      "role": "learner",
+      "calendar": "three calendar layouts and day/upcoming panels"
+    },
+    {
+      "role": "learner",
+      "attendance": "server-derived seven day schedule"
+    },
+    {
+      "role": "learner",
+      "exam": "mobile intro",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "learner",
+      "exam": "one-question navigation, mark, clear, review, persisted answers"
+    },
+    {
+      "role": "learner",
+      "exam": "fullscreen unavailable in test browser; manual review and receipt"
+    },
+    {
+      "role": "learner",
+      "exam": "receipt reload persists server snapshot"
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/hieu-suat",
+      "title": "Dashboard hiệu suất",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/hieu-suat",
+      "title": "Dashboard hiệu suất",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/hieu-suat",
+      "title": "Dashboard hiệu suất",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri",
+      "title": "Tổng quan quản trị",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri",
+      "title": "Tổng quan quản trị",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri",
+      "title": "Tổng quan quản trị",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/khoa-hoc",
+      "title": "Khóa học & đợt",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/khoa-hoc",
+      "title": "Khóa học & đợt",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/khoa-hoc",
+      "title": "Khóa học & đợt",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/nhan-su",
+      "title": "Nhân sự & ghi danh",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/nhan-su",
+      "title": "Nhân sự & ghi danh",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/nhan-su",
+      "title": "Nhân sự & ghi danh",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/lich-hoc",
+      "title": "Lịch học & hoạt động",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/lich-hoc",
+      "title": "Lịch học & hoạt động",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/lich-hoc",
+      "title": "Lịch học & hoạt động",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/cham-cong",
+      "title": "Bảng công & xác nhận",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/cham-cong",
+      "title": "Bảng công & xác nhận",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/cham-cong",
+      "title": "Bảng công & xác nhận",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/duyet",
+      "title": "Nhật ký/KPI chờ duyệt",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/duyet",
+      "title": "Nhật ký/KPI chờ duyệt",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/duyet",
+      "title": "Nhật ký/KPI chờ duyệt",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/chuong-trinh",
+      "title": "Chương trình",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/chuong-trinh",
+      "title": "Chương trình",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/chuong-trinh",
+      "title": "Chương trình",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/bao-cao",
+      "title": "Báo cáo",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/bao-cao",
+      "title": "Báo cáo",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/bao-cao",
+      "title": "Báo cáo",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/cau-hinh",
+      "title": "Cấu hình & audit",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/cau-hinh",
+      "title": "Cấu hình & audit",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "path": "/quan-tri/cau-hinh",
+      "title": "Cấu hình & audit",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "shared": "Ctrl+K search and search result"
+    },
+    {
+      "role": "admin",
+      "attendance": "five attendance tabs"
+    },
+    {
+      "role": "admin",
+      "people": "metrics, status filter, reset, compact actions retain lifecycle modal"
+    },
+    {
+      "role": "admin",
+      "program": "version comparison, roadmap"
+    },
+    {
+      "role": "admin",
+      "reports": "metrics, cohort KPI visualization"
+    },
+    {
+      "role": "admin",
+      "approvals": "split list and details"
+    },
+    {
+      "role": "admin",
+      "settings": "four settings tabs"
+    },
+    {
+      "role": "admin",
+      "courses": "row action disclosure opens existing edit dialog"
+    },
+    {
+      "role": "admin",
+      "course": "four directory views, status filter, reset, existing creation dialog"
+    },
+    {
+      "role": "admin",
+      "exam": "mobile staff preview",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "role": "admin",
+      "exam": "staff preview uses focused room and does not create attempt"
+    }
+  ],
+  "faults": [],
+  "unknown": []
+}

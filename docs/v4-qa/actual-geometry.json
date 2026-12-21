@@ -1,0 +1,1549 @@
+[
+  {
+    "role": "learner",
+    "path": "/hoc-vien/hieu-suat",
+    "title": {
+      "x": 278,
+      "y": 90,
+      "w": 233,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px 0px 4px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 2728,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Hiệu suất cá nhân\n\nNguyễn Minh An · SSI-",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 61,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "16px"
+      },
+      {
+        "text": "Tháng này\nTháng trước\n30 ngày gần đây\nKh",
+        "x": 278,
+        "y": 168,
+        "w": 1132,
+        "h": 139,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "normal"
+      },
+      {
+        "text": "Chưa có KPI công bố trong kỳ đã chọn\n\nNh",
+        "x": 278,
+        "y": 324,
+        "w": 1132,
+        "h": 2300,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "16px"
+      },
+      {
+        "text": "Cách tính và giới hạn dữ liệu",
+        "x": 278,
+        "y": 2641,
+        "w": 1132,
+        "h": 35,
+        "font": "12px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "normal"
+      },
+      {
+        "text": "Chốt số liệu: 14:00:00 20/12/2026 UTC+7 ",
+        "x": 278,
+        "y": 2693,
+        "w": 1132,
+        "h": 17,
+        "font": "11px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "normal"
+      },
+      {
+        "text": "Phạm vi và cách chọn kỳ báo cáo",
+        "x": 278,
+        "y": 2726,
+        "w": 1132,
+        "h": 24,
+        "font": "14px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "normal"
+      }
+    ]
+  },
+  {
+    "role": "learner",
+    "path": "/hoc-vien",
+    "title": {
+      "x": 278,
+      "y": 90,
+      "w": 142,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1046,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Tổng quan\n\nChủ nhật, 20/12/2026\n\nXem hiệ",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 61,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px 0px 3px",
+        "gap": "16px"
+      },
+      {
+        "text": "Xin chào, Nguyễn Minh An\n\nThực tập K01-2",
+        "x": 278,
+        "y": 171,
+        "w": 1132,
+        "h": 153,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "20px"
+      },
+      {
+        "text": "Tiến độ học liệu\n17%\n\n3 khóa đang tham g",
+        "x": 278,
+        "y": 341,
+        "w": 1132,
+        "h": 179,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Tiếp tục học\nTất cả khóa học\n01\nĐang học",
+        "x": 278,
+        "y": 537,
+        "w": 1132,
+        "h": 236,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Nhiệm vụ của tôi\n3 mục\nBài kiểm tra V4\nM",
+        "x": 278,
+        "y": 790,
+        "w": 1132,
+        "h": 278,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      }
+    ]
+  },
+  {
+    "role": "learner",
+    "path": "/hoc-vien/khoa-hoc",
+    "title": {
+      "x": 278,
+      "y": 90,
+      "w": 272,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 936,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Khóa học & thực tập\n\nThực tập K01-2027",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 60,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px 0px 7px",
+        "gap": "16px"
+      },
+      {
+        "text": "Khóa học\n3\nĐã ghi danh\nĐang học\n3\nĐang t",
+        "x": 278,
+        "y": 174,
+        "w": 1132,
+        "h": 140,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Tất cả\nĐang học\nHoàn thành",
+        "x": 278,
+        "y": 331,
+        "w": 1132,
+        "h": 67,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "12px"
+      },
+      {
+        "text": "01\nĐang học\n\nM01-TTS\n\nModule 1 – Nền tản",
+        "x": 278,
+        "y": 415,
+        "w": 1132,
+        "h": 333,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      }
+    ]
+  },
+  {
+    "role": "learner",
+    "path": "/hoc-vien/cham-cong",
+    "title": {
+      "x": 278,
+      "y": 90,
+      "w": 297,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1930,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Chấm công\n\nCa hành chính chi nhánh · 08:",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 61,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px 0px 3px",
+        "gap": "16px"
+      },
+      {
+        "text": "Ca làm việc hôm nay\nNgày nghỉ\n20:14:23\n\n",
+        "x": 278,
+        "y": 171,
+        "w": 1132,
+        "h": 416,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Ngày công đã xác nhận\n0ngày\nĐúng giờ\n0ng",
+        "x": 278,
+        "y": 605,
+        "w": 1132,
+        "h": 141,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "14px"
+      },
+      {
+        "text": "Lịch sử chấm công theo ngày\n\nTách biệt r",
+        "x": 278,
+        "y": 763,
+        "w": 1132,
+        "h": 343,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "normal"
+      },
+      {
+        "text": "Đăng ký lịch đi làm\n\nMặc định đi làm từ ",
+        "x": 278,
+        "y": 1123,
+        "w": 1132,
+        "h": 519,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "normal"
+      },
+      {
+        "text": "Đề xuất đi làm ngày nghỉ\n\nNgày nghỉ được",
+        "x": 278,
+        "y": 1658,
+        "w": 1132,
+        "h": 294,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "normal"
+      }
+    ]
+  },
+  {
+    "role": "learner",
+    "path": "/hoc-vien/lich-hoc",
+    "title": {
+      "x": 278,
+      "y": 93,
+      "w": 107,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1074,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Lịch học\nGhi chú cá nhân",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 42,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px 0px 3px",
+        "gap": "16px"
+      },
+      {
+        "text": "Tất cả khóa học\nM01-TTS · Module 1 – Nền",
+        "x": 278,
+        "y": 152,
+        "w": 1132,
+        "h": 71,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "10px"
+      },
+      {
+        "text": "Tháng 12/2026\nTháng 1\nTháng 2\nTháng 3\nTh",
+        "x": 278,
+        "y": 240,
+        "w": 1132,
+        "h": 707,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Đăng ký training & talkshow\n\nChọn buổi t",
+        "x": 278,
+        "y": 964,
+        "w": 1132,
+        "h": 132,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "normal"
+      }
+    ]
+  },
+  {
+    "role": "learner",
+    "path": "/hoc-vien/ket-qua",
+    "title": {
+      "x": 278,
+      "y": 93,
+      "w": 207,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1002,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Kết quả học tập\nXuất bảng điểm",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 42,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px 0px 3px",
+        "gap": "16px"
+      },
+      {
+        "text": "Điểm học tập\n—\n\n0 khóa đã có điểm\n\nTham ",
+        "x": 278,
+        "y": 152,
+        "w": 1132,
+        "h": 155,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Module 1 – Nền tảng SSI · Kết quả học tậ",
+        "x": 278,
+        "y": 324,
+        "w": 1132,
+        "h": 224,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Bảng điểm thành phần\nTất cả khóa học\nMod",
+        "x": 278,
+        "y": 564,
+        "w": 1132,
+        "h": 193,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "normal"
+      },
+      {
+        "text": "KPI thực hành\nDashboard\nTuần 2\n· 2026-W5",
+        "x": 278,
+        "y": 774,
+        "w": 1132,
+        "h": 214,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Cách tính điểm",
+        "x": 278,
+        "y": 1004,
+        "w": 1132,
+        "h": 20,
+        "font": "13px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "normal"
+      }
+    ]
+  },
+  {
+    "role": "learner",
+    "path": "/hoc-vien/ho-tro",
+    "title": {
+      "x": 278,
+      "y": 93,
+      "w": 224,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 936,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Trung tâm hỗ trợ\nTạo yêu cầu",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 42,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px 0px 3px",
+        "gap": "16px"
+      },
+      {
+        "text": "Chấm công & lịch\nHọc tập\nKPI & Mentor\nTà",
+        "x": 278,
+        "y": 152,
+        "w": 1132,
+        "h": 102,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Câu hỏi thường gặp\nTất cả\nVì sao bấm Bắt",
+        "x": 278,
+        "y": 271,
+        "w": 1132,
+        "h": 470,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Liên hệ bộ phận Đào tạo\nHỗ trợ học viên\n",
+        "x": 278,
+        "y": 758,
+        "w": 1132,
+        "h": 132,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "normal"
+      }
+    ]
+  },
+  {
+    "role": "admin",
+    "path": "/quan-tri/hieu-suat",
+    "title": {
+      "x": 278,
+      "y": 90,
+      "w": 269,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px 0px 4px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1403,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Dashboard hiệu suất\n\nKPI, tiến độ học tậ",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 61,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "16px"
+      },
+      {
+        "text": "Tổng quan\nHiệu suất mentor\nThực tập sinh",
+        "x": 278,
+        "y": 168,
+        "w": 1132,
+        "h": 48,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "4px"
+      },
+      {
+        "text": "Tháng này\nTháng trước\n30 ngày gần đây\nKh",
+        "x": 278,
+        "y": 233,
+        "w": 1132,
+        "h": 139,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "normal"
+      },
+      {
+        "text": "KPI công bố bình quân\n86%\n\n1/2 người có ",
+        "x": 278,
+        "y": 388,
+        "w": 1132,
+        "h": 136,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "KPI đã công bố theo kỳ\nKPI đã công bố\nĐơ",
+        "x": 278,
+        "y": 541,
+        "w": 1132,
+        "h": 419,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "16px"
+      },
+      {
+        "text": "Thực tập sinh\n2 người\nThực tập sinh\tKPI ",
+        "x": 278,
+        "y": 976,
+        "w": 1132,
+        "h": 322,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "normal"
+      },
+      {
+        "text": "Cách tính và giới hạn dữ liệu",
+        "x": 278,
+        "y": 1315,
+        "w": 1132,
+        "h": 35,
+        "font": "12px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "normal"
+      },
+      {
+        "text": "Chốt số liệu: 14:00:00 20/12/2026 UTC+7 ",
+        "x": 278,
+        "y": 1368,
+        "w": 1132,
+        "h": 17,
+        "font": "11px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "normal"
+      },
+      {
+        "text": "Phạm vi và cách chọn kỳ báo cáo",
+        "x": 278,
+        "y": 1401,
+        "w": 1132,
+        "h": 24,
+        "font": "14px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "normal"
+      }
+    ]
+  },
+  {
+    "role": "admin",
+    "path": "/quan-tri",
+    "title": {
+      "x": 278,
+      "y": 90,
+      "w": 253,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1202,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Tổng quan quản trị\n\nPhạm vi Quản trị Đào",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 61,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px 0px 3px",
+        "gap": "16px"
+      },
+      {
+        "text": "Tất cả các đợt\nK01-2027\nĐặt lại",
+        "x": 278,
+        "y": 171,
+        "w": 1132,
+        "h": 40,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "9px"
+      },
+      {
+        "text": "Khóa học đang mở\n2\n\nTrong phạm vi\n\nHọc v",
+        "x": 278,
+        "y": 228,
+        "w": 1132,
+        "h": 141,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Việc cần xử lý\n0 mục\nChấm công chờ xác n",
+        "x": 278,
+        "y": 386,
+        "w": 1132,
+        "h": 185,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Danh sách theo dõi học viên (2)\n\nHiển th",
+        "x": 278,
+        "y": 588,
+        "w": 1132,
+        "h": 226,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "normal"
+      },
+      {
+        "text": "Tiến độ & Trạng thái thực tập sinh\n\nRê c",
+        "x": 278,
+        "y": 831,
+        "w": 1132,
+        "h": 392,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "24px"
+      }
+    ]
+  },
+  {
+    "role": "admin",
+    "path": "/quan-tri/khoa-hoc",
+    "title": {
+      "x": 278,
+      "y": 93,
+      "w": 207,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 936,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Khóa học & đợt\nSao chép đợt\nTạo đợt thực",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 42,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "16px"
+      },
+      {
+        "text": "Đợt thực tập\n1\n1 đang diễn ra\nKhóa học\n3",
+        "x": 278,
+        "y": 149,
+        "w": 1132,
+        "h": 120,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "0px"
+      },
+      {
+        "text": "Đợt thực tập (1)\nKhóa học (3)\nKho lưu tr",
+        "x": 278,
+        "y": 286,
+        "w": 1132,
+        "h": 47,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "6px"
+      },
+      {
+        "text": "Tất cả các đợt\nK01-2027 · Thực tập K01-2",
+        "x": 278,
+        "y": 350,
+        "w": 1132,
+        "h": 40,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "10px"
+      },
+      {
+        "text": "Khóa học\nKhóa học\tĐợt\tSĩ số\tHọc liệu\tBài",
+        "x": 278,
+        "y": 407,
+        "w": 1132,
+        "h": 350,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "normal"
+      }
+    ]
+  },
+  {
+    "role": "admin",
+    "path": "/quan-tri/nhan-su",
+    "title": {
+      "x": 278,
+      "y": 90,
+      "w": 323,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 936,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Nhân sự & ghi danh\n\nQuản lý tài khoản, p",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 61,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px 0px 3px",
+        "gap": "16px"
+      },
+      {
+        "text": "Tổng tài khoản\n4\n\nTrong danh sách quản l",
+        "x": 278,
+        "y": 171,
+        "w": 1132,
+        "h": 141,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Tất cả các đợt\nK01-2027 · Thực tập K01-2",
+        "x": 278,
+        "y": 329,
+        "w": 1132,
+        "h": 40,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "9px"
+      },
+      {
+        "text": "Danh sách nhân sự\n2 học viên\nMã & Tài kh",
+        "x": 278,
+        "y": 386,
+        "w": 1132,
+        "h": 254,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "normal"
+      },
+      {
+        "text": "Tài khoản Quản trị / Mentor / Quản lý (2",
+        "x": 278,
+        "y": 658,
+        "w": 1132,
+        "h": 155,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "normal"
+      }
+    ]
+  },
+  {
+    "role": "admin",
+    "path": "/quan-tri/lich-hoc",
+    "title": {
+      "x": 278,
+      "y": 93,
+      "w": 283,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1012,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Lịch học & hoạt động\nThêm ngày nghỉ\nThêm",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 42,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px 0px 3px",
+        "gap": "16px"
+      },
+      {
+        "text": "Tất cả khóa học\nM01-TTS · Module 1 – Nền",
+        "x": 278,
+        "y": 152,
+        "w": 1132,
+        "h": 71,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "10px"
+      },
+      {
+        "text": "Tháng 12/2026\nTháng 1\nTháng 2\nTháng 3\nTh",
+        "x": 278,
+        "y": 240,
+        "w": 1132,
+        "h": 645,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Đăng ký training & talkshow\n\nChọn buổi t",
+        "x": 278,
+        "y": 902,
+        "w": 1132,
+        "h": 132,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "normal"
+      }
+    ]
+  },
+  {
+    "role": "admin",
+    "path": "/quan-tri/cham-cong",
+    "title": {
+      "x": 278,
+      "y": 90,
+      "w": 296,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 936,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Bảng công & xác nhận\n\nXác nhận giờ vào /",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 61,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px 0px 3px",
+        "gap": "16px"
+      },
+      {
+        "text": "Chờ xác nhận\n0\n\nBản ghi cần xử lý\n\nĐã xá",
+        "x": 278,
+        "y": 171,
+        "w": 1132,
+        "h": 141,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Bảng công\nChờ xác nhận\nLịch đi làm\nNgoại",
+        "x": 278,
+        "y": 329,
+        "w": 1132,
+        "h": 47,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "6px"
+      },
+      {
+        "text": "Từ ngày\nĐến ngày\nNhân sự\nTất cả trong ph",
+        "x": 278,
+        "y": 393,
+        "w": 1132,
+        "h": 416,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      }
+    ]
+  },
+  {
+    "role": "admin",
+    "path": "/quan-tri/duyet",
+    "title": {
+      "x": 278,
+      "y": 90,
+      "w": 298,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 936,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Nhật ký/KPI chờ duyệt\n\n0 hồ sơ cần xử lý",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 61,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px 0px 3px",
+        "gap": "16px"
+      },
+      {
+        "text": "Chờ duyệt\nYêu cầu sửa\nĐã duyệt\nTất cả\nLư",
+        "x": 278,
+        "y": 171,
+        "w": 1132,
+        "h": 47,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "6px"
+      },
+      {
+        "text": "Tất cả nhóm\nNhật ký tuần / KPI\nChecklist",
+        "x": 278,
+        "y": 235,
+        "w": 1132,
+        "h": 40,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "9px"
+      },
+      {
+        "text": "Nháp\nNguyễn Minh An · Tuần 2\nNhật ký tuầ",
+        "x": 278,
+        "y": 292,
+        "w": 1132,
+        "h": 271,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "0px"
+      }
+    ]
+  },
+  {
+    "role": "admin",
+    "path": "/quan-tri/chuong-trinh",
+    "title": {
+      "x": 278,
+      "y": 90,
+      "w": 318,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1411,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Chương trình\n\nQuản lý định mức đào tạo v",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 61,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px 0px 3px",
+        "gap": "16px"
+      },
+      {
+        "text": "Danh sách phiên bản (1)\nV1\nĐang áp dụng\n",
+        "x": 278,
+        "y": 171,
+        "w": 1132,
+        "h": 1226,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Lưu ý định mức",
+        "x": 278,
+        "y": 1414,
+        "w": 1132,
+        "h": 20,
+        "font": "13px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "normal"
+      }
+    ]
+  },
+  {
+    "role": "admin",
+    "path": "/quan-tri/bao-cao",
+    "title": {
+      "x": 278,
+      "y": 90,
+      "w": 223,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 939,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Báo cáo\n\nTổng hợp theo đợt và tra cứu hồ",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 61,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px 0px 3px",
+        "gap": "16px"
+      },
+      {
+        "text": "Từ ngày\nĐến ngày\nĐợt thực tập\nTất cả các",
+        "x": 278,
+        "y": 171,
+        "w": 1132,
+        "h": 54,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "9px"
+      },
+      {
+        "text": "Học viên\n2\n\nTổng lượt theo đợt\n\nĐiểm học",
+        "x": 278,
+        "y": 242,
+        "w": 1132,
+        "h": 141,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "KPI công bố theo đợt\nK01-2027\n86%\nCông đ",
+        "x": 278,
+        "y": 400,
+        "w": 1132,
+        "h": 126,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "17px"
+      },
+      {
+        "text": "Phạm vi dữ liệu & bảo mật",
+        "x": 278,
+        "y": 543,
+        "w": 1132,
+        "h": 20,
+        "font": "13px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "normal"
+      },
+      {
+        "text": "Tổng hợp theo Đợt thực tập (dữ liệu từ m",
+        "x": 278,
+        "y": 579,
+        "w": 1132,
+        "h": 149,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "normal"
+      },
+      {
+        "text": "Chi tiết theo học viên · Kỳ dữ liệu lịch",
+        "x": 278,
+        "y": 745,
+        "w": 1132,
+        "h": 216,
+        "font": "15px",
+        "radius": "10px",
+        "margin": "0px",
+        "gap": "normal"
+      }
+    ]
+  },
+  {
+    "role": "admin",
+    "path": "/quan-tri/cau-hinh",
+    "title": {
+      "x": 278,
+      "y": 90,
+      "w": 679,
+      "h": 36,
+      "font": "29px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "sidebar": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "main": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 936,
+      "font": "15px",
+      "radius": "0px",
+      "margin": "0px",
+      "gap": "normal"
+    },
+    "panels": [
+      {
+        "text": "Cấu hình & audit\n\nQuản lý ca chấm công c",
+        "x": 278,
+        "y": 90,
+        "w": 1132,
+        "h": 60,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "16px"
+      },
+      {
+        "text": "Cấu hình\nVận hành\nPhân quyền báo cáo\nNhậ",
+        "x": 278,
+        "y": 167,
+        "w": 1132,
+        "h": 47,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "6px"
+      },
+      {
+        "text": "Ca chấm công & Hạn nhật ký tuần\nTên ca l",
+        "x": 278,
+        "y": 231,
+        "w": 1132,
+        "h": 375,
+        "font": "15px",
+        "radius": "0px",
+        "margin": "0px",
+        "gap": "normal"
+      }
+    ]
+  }
+]

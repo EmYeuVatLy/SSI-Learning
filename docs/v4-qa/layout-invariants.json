@@ -1,0 +1,142 @@
+{
+  "viewport": "1440x1000",
+  "geometry": [
+    {
+      "route": "/hoc-vien/hieu-suat",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 0,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/hoc-vien",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 0,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/hoc-vien/khoa-hoc",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 0,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/hoc-vien/cham-cong",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 0,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/hoc-vien/lich-hoc",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 0.625,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/hoc-vien/ket-qua",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 0.625,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/hoc-vien/ho-tro",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 0.625,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/quan-tri/hieu-suat",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 0,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/quan-tri",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 0,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/quan-tri/khoa-hoc",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": -0.125,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/quan-tri/nhan-su",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 0,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/quan-tri/lich-hoc",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 3,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/quan-tri/cham-cong",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 0,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/quan-tri/duyet",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 0,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/quan-tri/chuong-trinh",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 0,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/quan-tri/bao-cao",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 0,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    },
+    {
+      "route": "/quan-tri/cau-hinh",
+      "title_x_delta_px": 0,
+      "title_y_delta_px": 0,
+      "sidebar_width_px": 248,
+      "h1_font_px": 29
+    }
+  ],
+  "unchanged_files": {
+    "api": 1,
+    "server": 24,
+    "shared": 17,
+    "supabase": 76,
+    "src/services": 10,
+    "src/utils": 3,
+    "src/types": 1,
+    "src/App.tsx": 1,
+    "server.ts": 1,
+    "worker.ts": 1,
+    "vercel.json": 1,
+    "vite.config.ts": 1
+  },
+  "unit_tests_passed": 36,
+  "typecheck": "passed",
+  "build": "passed",
+  "scope": "Geometry invariants only; not screenshot pixel equality."
+}

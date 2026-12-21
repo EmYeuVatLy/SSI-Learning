@@ -1,0 +1,90 @@
+import { useState, type FormEvent } from 'react';
+import { ArrowRight, BookOpen, CalendarDays, ClipboardCheck, FileText, Plus, Users } from 'lucide-react';
+import type { Course, CourseTabKey, LmsStoreState, UserProfile } from '../../types/lms';
+import type { CourseManagementAction } from './AdminCourses';
+import { apiClient } from '../../services/apiClient';
+import { formatVnDateTime } from '../../utils/lmsHelpers';
+import { Modal, Panel, StatusTag } from '../common/UiPrimitives';
+
+type Manage = (action: CourseManagementAction, itemId?: string) => void;
+type Context = { course: Course; state: LmsStoreState; onManage: Manage };
+const Action = ({ children, run, primary = false }: { children: React.ReactNode; run: () => void; primary?: boolean }) =>
+  <button type="button" className={'v4-btn'+(primary?' primary':'')} onClick={run}>{children}</button>;
+const Empty = ({label}: {label:string}) => <p className="v4-muted p-5 text-center">{label}</p>;
+
+export function AdminCourseOverview({course,state,onManage,selectTab}:Context & {selectTab:(tab:CourseTabKey)=>void}) {
+  const sessions = state.trainingSessions.filter(s=>s.courseId===course.id);
+  const pending = course.assignments.reduce((n,a)=>n+a.submissions.filter(s=>s.status==='Đã nộp').length,0)
+    + course.quizzes.reduce((n,q)=>n+q.attempts.filter(a=>a.status==='Đã nộp'||a.status==='Hết giờ tự chốt').length,0);
+  const cards = [
+    {title:'Học liệu & đào tạo',value:course.materials.length, detail:sessions.length+' buổi đào tạo',tab:'training',icon:BookOpen},
+    {title:'Bài tập',value:course.assignments.length,detail:course.assignments.reduce((n,a)=>n+a.submissions.filter(s=>s.status==='Đã nộp').length,0)+' bài chờ chấm',tab:'training',icon:FileText},
+    {title:'Kỳ kiểm tra',value:course.quizzes.length,detail:course.quizzes.reduce((n,q)=>n+q.attempts.filter(a=>a.status!=='Đang làm').length,0)+' lượt nộp',tab:'exam',icon:ClipboardCheck},
+    {title:'Học viên',value:course.enrolledUserIds.length,detail:pending+' hồ sơ chờ chấm',tab:'status',icon:Users}
+  ] as const;
+  return <div className="v4-page-stack">
+    <div className="v4-strict-grid4">{cards.map(({title,value,detail,tab,icon:Icon})=><Panel className="v4-metric v4-strict-metric" key={title}>
+      <div><span>{title}</span><i><Icon size={18}/></i></div><strong>{value}</strong><p>{detail}</p>
+      <button className="v4-link" onClick={()=>selectTab(tab)}>Xem chi tiết <ArrowRight size={14}/></button></Panel>)}</div>
+    <Panel className="v4-card"><div className="v4-card-head"><h2>Quản lý nội dung khóa học</h2></div>
+      <div className="v4-course-quick-actions">
+        <Action run={()=>selectTab('training')}><BookOpen size={17}/> Học liệu, bài tập &amp; đào tạo</Action>
+        <Action run={()=>selectTab('exam')}><ClipboardCheck size={17}/> Kỳ kiểm tra</Action>
+        <Action run={()=>onManage('manual')}><Plus size={17}/> Bổ sung điểm</Action>
+        <Action run={()=>selectTab('journal_kpi')}>Nhật ký &amp; KPI</Action>
+        <Action run={()=>selectTab('checklist')}>Checklist</Action>
+        <Action run={()=>selectTab('mentoring')}>Kèm cặp</Action>
+      </div>
+    </Panel>
+    <Panel className="v4-card"><div className="v4-card-head"><h2>Lịch đào tạo</h2><button className="v4-link" onClick={()=>selectTab('training')}>Quản lý lịch</button></div>
+      {sessions.length ? sessions.map(s=><button key={s.id} className="v4-list-row" onClick={()=>onManage('sessions',s.id)}><i><CalendarDays size={18}/></i><span><strong>{s.title}</strong><small>{formatVnDateTime(s.scheduledStart)} · {s.locationOrLink}</small></span><ArrowRight size={16}/></button>):<Empty label="Chưa có buổi đào tạo"/>}
+    </Panel>
+  </div>;
+}
+
+export function AdminTrainingContent({course,state,onManage,download,initialItemId}:Context & {download:(id?:string|null,name?:string)=>Promise<void>;initialItemId?:string}) {
+  const sessions=state.trainingSessions.filter(s=>s.courseId===course.id).sort((a,b)=>a.sessionOrder-b.sessionOrder);
+  const head=(label:string,actions:React.ReactNode)=><div className="v4-card-head v4-course-section-head"><h2>{label}</h2><div className="v4-actions">{actions}</div></div>;
+  return <>
+    <Panel className="v4-card v4-course-admin-table">
+      {head('Học liệu & bài giảng',<Action primary run={()=>onManage('material')}><Plus size={16}/> Thêm học liệu</Action>)}
+      {course.materials.length?<div className="overflow-x-auto"><table><thead><tr><th>Học liệu</th><th>Loại</th><th>Thời lượng</th><th>Đã học</th><th>Thao tác</th></tr></thead><tbody>{course.materials.map(m=><tr key={m.id}><td><strong>{m.title}</strong>{m.summary&&<small>{m.summary}</small>}</td><td>{m.type}</td><td>{m.durationLabel}</td><td>{m.completedByLearnerIds.filter(id=>course.enrolledUserIds.includes(id)).length}/{course.enrolledUserIds.length}</td><td>{m.fileId&&<button className="v4-link" onClick={()=>void download(m.fileId,m.title)}>Tải tài liệu</button>}{m.externalUrl&&<a className="v4-link" href={m.externalUrl} target="_blank" rel="noopener noreferrer">Mở liên kết</a>}{!m.fileId&&!m.externalUrl&&'—'}</td></tr>)}</tbody></table></div>:<Empty label="Chưa có học liệu"/>}
+    </Panel>
+    <Panel className="v4-card v4-course-admin-table">
+      {head('Bài tập nộp trực tuyến',<><Action run={()=>onManage('submissions')}>Chấm bài</Action><Action primary run={()=>onManage('assignment')}><Plus size={16}/> Tạo bài tập</Action></>)}
+      {course.assignments.length?<div className="overflow-x-auto"><table><thead><tr><th>Bài tập</th><th>Hạn nộp</th><th>Tỷ trọng</th><th>Bài đã nộp</th><th>Chờ chấm</th><th>Điểm</th><th>Thao tác</th></tr></thead><tbody>{course.assignments.map(a=><tr key={a.id}><td><strong>{a.title}</strong></td><td>{formatVnDateTime(a.dueDate)}</td><td>{a.weight}%</td><td>{a.submissions.filter(s=>s.status==='Đã nộp'||s.status==='Đã chấm').length}</td><td>{a.submissions.filter(s=>s.status==='Đã nộp').length}</td><td><StatusTag label={a.isHiddenScore?'Đang ẩn':'Theo kết quả chấm'} tone={a.isHiddenScore?'neutral':'success'}/></td><td><button className="v4-link" onClick={()=>onManage('submissions',a.id)}>Xem bài nộp</button></td></tr>)}</tbody></table></div>:<Empty label="Chưa có bài tập"/>}
+    </Panel>
+    <Panel className="v4-card v4-course-admin-table">
+      {head('Buổi đào tạo & điểm danh',<><Action run={()=>onManage('sessions')}>Điểm danh</Action><Action primary run={()=>onManage('session')}><Plus size={16}/> Thêm buổi đào tạo</Action></>)}
+      {sessions.length?<div className="overflow-x-auto"><table><thead><tr><th>Buổi đào tạo</th><th>Thời gian</th><th>Địa điểm</th><th>Điểm danh</th><th>Thao tác</th></tr></thead><tbody>{sessions.map(s=><tr key={s.id} id={'course-session-'+s.id} tabIndex={-1} data-calendar-target={initialItemId===s.id?'true':undefined}><td><strong>{s.title}</strong></td><td>{formatVnDateTime(s.scheduledStart)}<small>Đến {formatVnDateTime(s.scheduledEnd)}</small></td><td>{s.locationOrLink||'—'}</td><td>{state.sessionAttendance.filter(a=>a.sessionId===s.id&&a.status!=='Chưa điểm danh').length}/{course.enrolledUserIds.length}</td><td><div className="v4-actions"><button className="v4-link" onClick={()=>onManage('session',s.id)}>Sửa lịch</button><button className="v4-link" onClick={()=>onManage('sessions',s.id)}>Điểm danh</button></div></td></tr>)}</tbody></table></div>:<Empty label="Chưa có buổi đào tạo"/>}
+    </Panel>
+  </>;
+}
+
+export function MentoringMeetingForm({course,learners,now,onRunMutation}:{course:Course;learners:UserProfile[];now:string;onRunMutation:(fn:()=>Promise<unknown>,message?:string)=>Promise<boolean>}) {
+  const [open,setOpen]=useState(false), [learner,setLearner]=useState(''), [date,setDate]=useState(now+'T09:00'),
+    [title,setTitle]=useState(''), [summary,setSummary]=useState(''), [next,setNext]=useState(''), [privateNote,setPrivateNote]=useState(''),
+    [busy,setBusy]=useState(false), [error,setError]=useState('');
+  async function submit(e:FormEvent) {
+    e.preventDefault(); if(busy||!learners.some(l=>l.id===learner)||title.trim().length<2||!Number.isFinite(Date.parse(date+':00+07:00')))return;
+    setBusy(true);setError('');
+    try{
+      const ok=await onRunMutation(()=>apiClient.createMentoringMeeting({intakeId:course.cohortId,courseId:course.id,learnerId:learner,meetingAt:new Date(date+':00+07:00').toISOString(),title:title.trim(),sharedSummary:summary.trim(),nextActions:next.trim(),privateNote:privateNote.trim()||undefined}),'Đã tạo biên bản kèm cặp.');
+      if(ok)setOpen(false);else setError('Chưa lưu được biên bản. Vui lòng kiểm tra thông báo.');
+    }finally{setBusy(false)}
+  }
+  return <><Action primary run={()=>{setLearner(learners[0]?.id||'');setDate(now+'T09:00');setTitle('');setSummary('');setNext('');setPrivateNote('');setError('');setOpen(true)}}><Plus size={16}/> Tạo biên bản kèm cặp</Action>
+    <Modal open={open} title="Tạo biên bản kèm cặp" onClose={()=>{if(!busy)setOpen(false)}}>
+      <form onSubmit={submit} className="v4-attendance-form">
+        <label>Học viên<select required aria-label="Học viên kèm cặp" value={learner} onChange={e=>setLearner(e.target.value)}><option value="">Chọn học viên</option>{learners.map(l=><option key={l.id} value={l.id}>{l.name} · {l.code}</option>)}</select></label>
+        <label>Thời gian (UTC+7)<input type="datetime-local" required value={date} onChange={e=>setDate(e.target.value)}/></label>
+        <label>Tiêu đề<input required minLength={2} maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></label>
+        <label>Tóm tắt trao đổi<textarea rows={3} value={summary} onChange={e=>setSummary(e.target.value)}/></label>
+        <label>Hành động tiếp theo<textarea rows={3} value={next} onChange={e=>setNext(e.target.value)}/></label>
+        <label>Ghi chú riêng (chỉ Mentor/Quản trị)<textarea rows={3} value={privateNote} onChange={e=>setPrivateNote(e.target.value)}/></label>
+        {error&&<p role="alert">{error}</p>}
+        <div className="v4-attendance-form-footer"><button className="v4-btn" type="button" disabled={busy} onClick={()=>setOpen(false)}>Hủy</button><button type="submit" className="v4-btn primary" disabled={busy||!learner||title.trim().length<2}>{busy?'Đang lưu…':'Lưu biên bản'}</button></div>
+      </form>
+    </Modal>
+  </>;
+}

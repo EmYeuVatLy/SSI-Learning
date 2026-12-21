@@ -13,7 +13,7 @@ import {
   Clock,
   FileSpreadsheet,
   LayoutDashboard,
-  LifeBuoy,
+  CircleHelp,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -71,7 +71,7 @@ const LEARNER_MENU: Array<{
   { key: 'attendance', label: 'Chấm công', icon: Clock },
   { key: 'calendar', label: 'Lịch học', icon: CalendarDays },
   { key: 'results', label: 'Kết quả học tập', icon: Award },
-  { key: 'support', label: 'Hỗ trợ', icon: LifeBuoy },
+  { key: 'support', label: 'Hỗ trợ', icon: CircleHelp },
 ];
 
 const ADMIN_MENU: Array<{
@@ -131,6 +131,16 @@ export const AppShell: React.FC<AppShellProps> = ({
   const avatarRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
   const contentRef=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    const openSearch=(event:KeyboardEvent)=>{
+      if (!(event.ctrlKey||event.metaKey)||event.key.toLowerCase()!=='k'||document.querySelector('.ssi-exam-room'))return;
+      event.preventDefault();
+      setMobileSearchOpen(true);
+      window.requestAnimationFrame(()=>searchRef.current?.querySelector('input')?.focus());
+    };
+    window.addEventListener('keydown',openSearch);
+    return()=>window.removeEventListener('keydown',openSearch);
+  },[]);
   useEffect(()=>{
     const root=contentRef.current;if(!root)return;
     const labelRegions=()=>root.querySelectorAll<HTMLElement>('.overflow-x-auto').forEach(el=>{if(!el.hasAttribute('tabindex'))el.tabIndex=0;if(!el.hasAttribute('role'))el.setAttribute('role','region');if(!el.hasAttribute('aria-label'))el.setAttribute('aria-label','Bảng dữ liệu cuộn ngang');});
@@ -252,10 +262,10 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Fixed desktop sidebar */}
       <aside id="ssi-primary-sidebar" role={mobileMenuOpen?'dialog':undefined} aria-modal={mobileMenuOpen?true:undefined} aria-label={mobileMenuOpen?'Menu điều hướng':undefined} className={`ssi-sidebar ${mobileMenuOpen?'is-open':''} ${isCollapsed?'w-[76px]':'w-[248px]'} transition-[width] duration-200 shrink-0 bg-white border-r border-[#E4E8F0] flex flex-col sticky top-0 h-screen`}>
         {mobileMenuOpen&&<button type="button" className="ssi-mobile-close p-3" aria-label="Đóng menu" onClick={()=>setMobileMenuOpen(false)}><X className="w-5 h-5"/></button>}
-        <div className={`${isCollapsed?'px-4':'px-5'} h-16 flex items-center gap-3 border-b border-[#E4E8F0]`}>
-          <SsiLogoMark className="w-10 h-10 shrink-0" />
+        <div className={`ssi-v4-brand ${isCollapsed?'px-4':'px-5'} flex items-center gap-3`}>
+          <SsiLogoMark className="w-11 h-11 shrink-0" />
           <div className={`min-w-0 ${isCollapsed?'hidden':''}`}>
-            <div className="text-[15px] font-bold tracking-tight text-[#24334B] whitespace-nowrap">
+            <div className="text-[17px] font-bold tracking-tight text-[#24334B] whitespace-nowrap">
               SSI Training
             </div>
             <div className="text-[11px] text-[#5B6B84] whitespace-nowrap truncate">
@@ -403,11 +413,10 @@ export const AppShell: React.FC<AppShellProps> = ({
                 aria-label={
                   space === 'learner' ? 'Tìm khóa học, mã môn' : 'Tìm khóa học, nhân sự, mã'
                 }
-                placeholder={
-                  space === 'learner' ? 'Tìm khóa học, mã môn...' : 'Tìm khóa học, nhân sự, mã...'
-                }
+                placeholder="Tìm kiếm"
                 className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-[#E4E8F0] bg-[#F5F6FA] focus:bg-white text-sm text-[#24334B] placeholder:text-[#56657A] transition-colors"
               />
+              <kbd className="ssi-v4-search-shortcut" aria-hidden="true">Ctrl K</kbd>
               {searchFocused && searchQuery.trim().length > 0 && (
                 <div className="absolute left-0 right-0 mt-1.5 bg-white border border-[#E4E8F0] rounded-xl shadow-lg py-1.5 z-40">
                   {searchResults.length === 0 ? (
@@ -517,7 +526,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   setAvatarOpen((o) => !o);
                   setBellOpen(false);
                 }}
-                className="flex items-center gap-2.5 pl-1.5 pr-2.5 py-1 rounded-xl border border-[#E4E8F0] bg-white hover:bg-[#F5F6FA] transition-colors"
+                className="ssi-v4-account flex items-center gap-2.5 pl-1.5 pr-2.5 py-1 rounded-xl border border-[#E4E8F0] bg-white hover:bg-[#F5F6FA] transition-colors"
               >
                 <div className="w-8 h-8 rounded-lg bg-[#24334B] text-white text-xs font-semibold flex items-center justify-center">
                   {initials}
@@ -527,7 +536,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     {actor.name}
                   </div>
                   <div className="text-[11px] text-[#5B6B84] leading-tight whitespace-nowrap">
-                    {actor.code}
+                    {actor.roleLabel}
                   </div>
                 </div>
                 <ChevronDown className="w-4 h-4 text-[#5B6B84]" />

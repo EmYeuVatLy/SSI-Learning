@@ -1,3 +1,4 @@
+import type { SupplementalItem, SupplementalChecklist, SupplementalCreate, SupplementalRule, SupplementalTransition, SupportDetail, SupportTransition, SupportTicketRecord } from '../../shared/supplemental-workflows';
 import {uploadMime} from '../../shared/upload-file';
 import {performanceQuery,type PerformanceFilters,type PerformanceReport} from '../../shared/performance';
 import type { KpiMetricsInput } from '../../shared/kpi';
@@ -182,6 +183,7 @@ export const apiClient = {
         | 'assignment_prompt'
         | 'assignment_submission'
         | 'checklist_evidence'
+        | 'supplemental_evidence'
         | 'journal_evidence'
         | 'task_evidence'
         | 'discussion'
@@ -257,6 +259,8 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  correctAttendance: (recordId: string, payload: { expectedRevision: number; clockIn: string; clockOut: string | null; reason: string }) =>
+    apiFetch<{ record: unknown }>(`/api/attendance/${recordId}/correct`, { method: 'POST', body: JSON.stringify(payload) }),
   verifyAttendance: (
     recordId: string,
     payload: {
@@ -781,6 +785,12 @@ export const apiClient = {
       body: JSON.stringify({ body,...extra }),
     }),
 
+  listSupplementalChecklist: (courseId:string)=>apiFetch<SupplementalChecklist>(`/api/practice/courses/${courseId}/supplemental-checklist`),
+  createSupplementalChecklist: (courseId:string,payload:SupplementalCreate)=>apiFetch<{items:SupplementalItem[]}>(`/api/practice/courses/${courseId}/supplemental-checklist`,{method:'POST',body:JSON.stringify(payload)}),
+  stopSupplementalRule: (id:string)=>apiFetch<{rule:SupplementalRule}>(`/api/practice/supplemental-rules/${id}/stop`,{method:'POST'}),
+  transitionSupplementalChecklist: (id:string,payload:SupplementalTransition)=>apiFetch<{item:SupplementalItem}>(`/api/practice/supplemental-checklist/${id}/transition`,{method:'POST',body:JSON.stringify(payload)}),
+  getSupportTicket: (id:string)=>apiFetch<SupportDetail>(`/api/reports/support-tickets/${id}`),
+  transitionSupportTicket: (id:string,payload:SupportTransition)=>apiFetch<{ticket:SupportTicketRecord}>(`/api/reports/support-tickets/${id}/transition`,{method:'POST',body:JSON.stringify(payload)}),
   createSupportTicket: (payload: { category: string; subject: string; message: string }) =>
     apiFetch<{ ticket: unknown }>('/api/reports/support-tickets', {
       method: 'POST',

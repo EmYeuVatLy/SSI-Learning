@@ -1,0 +1,148 @@
+/* SSI Training · approved V4 parity layer.
+   Uses the existing React shell and component model; no demo engine/store. */
+.ssi-v4 {
+  --ssi-v4-muted:#58697d;
+  font-family:"Segoe UI",Arial,sans-serif;
+  font-size:15px;
+  line-height:1.5;
+}
+.ssi-v4 .ssi-v4-brand { min-height:78px; padding-top:18px; padding-bottom:13px; }
+.ssi-v4 .ssi-v4-brand > div > div:last-child {font-size:12px;line-height:1.4}
+.ssi-v4 .ssi-sidebar nav {padding-top:4px}
+.ssi-v4 .ssi-sidebar nav a {font-size:14px;min-height:43px;white-space:normal;line-height:1.4; padding:10px 11px}
+.ssi-v4 .ssi-sidebar nav a span.truncate {white-space:normal;overflow:visible}
+.ssi-v4 .ssi-sidebar nav a[aria-current="page"] svg {color:#c8102e}
+.ssi-v4 .ssi-sidebar nav a .font-mono-num {background:#fbe9ee;color:#c8102e}
+.ssi-v4 .ssi-sidebar > div:last-child button {border-color:transparent;justify-content:flex-start;font-size:13px;padding:10px}
+.ssi-v4 .ssi-sidebar > div:last-child button:hover{background:#f4f6f9}
+.ssi-v4 .ssi-topbar {gap:12px}
+.ssi-v4 .ssi-topbar .ssi-search {width:235px}
+.ssi-v4 .ssi-topbar .ssi-search input {min-height:39px; padding-right:62px;font-size:14px}
+.ssi-v4 .ssi-v4-search-shortcut {position:absolute;right:10px;top:50%;transform:translateY(-50%);font-family:inherit;font-size:11px;padding:1px 5px;color:#58697d;background:white;border:1px solid #dfe5ec;border-radius:4px;pointer-events:none}
+.ssi-v4 .ssi-v4-account {border-color:transparent;border-radius:8px;padding:3px 6px}
+.ssi-v4 .ssi-v4-account > div:first-child {width:36px;height:36px;background:#182f4a}
+.ssi-v4 .ssi-v4-account > div:nth-child(2) > div:first-child {font-size:14px}
+.ssi-v4 .ssi-v4-account > div:nth-child(2) > div:last-child {font-size:12px}
+.ssi-v4 .ssi-main :is(.ssi-panel,.perf-panel) :is(h2,h3){font-weight:650}
+.ssi-v4 .ssi-main :is(.ssi-panel,.perf-panel) h2 {font-size:18px}
+.ssi-v4 .ssi-main :is(table td,table th){font-size:14px}
+.ssi-v4 .ssi-main .ssi-panel :is(p,div,span)[class~="text-[11px]"]{font-size:12px}
+.ssi-v4 .ssi-main :is(input,select,textarea,button) {font-family:inherit}
+.ssi-v4 .ssi-main > .ssi-v4-course-directory {gap:17px}
+.ssi-v4 .ssi-main > .ssi-v4-course-directory > :not([hidden]) ~ :not([hidden]) {margin-top:0}
+.ssi-v4-course-stat {min-height:138px;gap:10px}
+.ssi-v4-stat-head {display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ssi-v4-stat-head i {display:grid;place-items:center;border-radius:8px;background:#fdf0f2;color:#c8102e;width:32px;height:32px;flex:none}
+.ssi-v4-segmented {background:#f4f6f9!important}
+.ssi-v4-segmented button[aria-pressed="true"] {background:white!important;color:#182f4a!important;box-shadow:0 1px 3px #182f4a18}
+.ssi-v4-learning-card .ssi-v4-course-badge-row {padding-bottom:0}
+.ssi-v4-learning-card .ssi-v4-course-badge-row > span[data-complete=true] {color:#177345;background:#e9f7ef;border-color:#cbe4d6}
+.ssi-v4-learning-card .ssi-v4-course-badge-row > span+span {font-weight:650}
+.ssi-v4-learning-card .ssi-v4-course-badge-row > span+span::before {content:"";display:inline-block;width:6px;height:6px;margin-right:5px;vertical-align:2px;border-radius:100%;background:currentColor}
+.ssi-v4-learning-card .ssi-v4-course-code {font-size:13px;color:#58697d;margin-bottom:5px}
+.ssi-v4 .ssi-v4-learning-card h2 {font-size:20px;line-height:1.35;margin-bottom:12px;color:#182f4a}
+.ssi-v4-course-meta {display:flex;align-items:center;gap:8px;font-size:13px;color:#58697d;margin:8px 0}
+.ssi-v4-course-meta svg {flex:none}
+.ssi-v4-course-next {background:#f4f6f9;color:#465469;font-size:14px;font-weight:600;border-radius:7px;padding:12px 14px;margin-top:16px;min-height:44px}
+.ssi-v4-course-button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;border-radius:8px}
+.ssi-v4-admin-course-directory .ssi-v4-directory-heading {align-items:center}
+.ssi-v4-directory-tabs {display:flex;align-items:center;gap:6px;overflow-x:auto;border-bottom:1px solid #dfe5ec;max-width:100%}
+.ssi-v4-directory-tabs button {padding:13px 12px;border:0;border-bottom:3px solid transparent;color:#58697d;font-size:14px;font-weight:600;white-space:nowrap;flex:none}
+.ssi-v4-directory-tabs button[aria-pressed=true] {border-bottom-color:#c8102e;color:#c8102e;background:#fdf0f2;border-radius:6px 6px 0 0}
+.ssi-v4-count {display:inline-block;margin-left:5px;font-size:12px;font-weight:600}
+.ssi-v4-directory-filters {gap:10px}
+.ssi-v4-reset-filter {margin-left:auto;padding:7px 12px;min-height:38px;background:white;border:1px solid #dfe5ec;border-radius:7px}
+.ssi-v4-section-title {color:#182f4a;font-size:18px;font-weight:650}
+.ssi-v4 .perf-chart svg {height:275px}
+.ssi-v4 .perf-chart svg text {font-family:inherit;fill:#58697d}
+.ssi-v4 .perf-chart-empty {inset:38% auto auto 50%;width:min(240px,90%);transform:translateX(-50%);padding:20px 16px;box-shadow:0 3px 12px #182f4a0b;font-weight:600}
+.ssi-v4 .perf-panel h2 {font-size:18px}
+.ssi-v4 .perf-stat-label {font-weight:600}
+.ssi-v4 .ssi-exam-page {max-width:1220px;margin:0 auto}
+.ssi-v4:has(.ssi-v4-exam-page) .ssi-main {max-width:none;padding-top:env(safe-area-inset-top,0px)}
+.ssi-v4 .ssi-exam-header.ssi-v4-exam-top {position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;margin:0 -30px 28px;padding:13px 30px;background:white;border-radius:0;border-bottom:1px solid #dfe5ec;color:#182637}
+.ssi-v4 .ssi-v4-exam-brand {flex:1;min-width:0}
+.ssi-v4 .ssi-v4-exam-brand span {color:#182f4a;font-size:15px;font-weight:700}
+.ssi-v4 .ssi-v4-exam-brand h1 {color:#58697d;font-size:14px;line-height:1.4;font-weight:500;margin:3px 0 0}
+.ssi-v4-exam-timer {flex:none;background:#fdf0f2;border:1px solid #edc0c9;border-radius:9px;padding:6px 12px;color:#c8102e;min-width:116px}
+.ssi-v4-exam-timer span {display:block;color:#58697d;font-size:12px!important;font-weight:650}
+.ssi-v4-exam-timer strong {font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
+.ssi-v4-preview-notice {background:#eaf2ff;color:#31588a;border:1px solid #d5e4f5;padding:10px 14px;border-radius:8px;margin-bottom:16px}
+.ssi-v4-exam-progress {display:grid;grid-template-columns:auto minmax(100px,1fr) auto;align-items:center;gap:20px;padding:14px 16px;background:#fff;border:1px solid #dfe5ec;border-radius:10px}
+.ssi-v4-exam-progress progress {width:100%;height:8px;border:none;border-radius:10px;accent-color:#c8102e;overflow:hidden}
+.ssi-v4-exam-progress progress::-webkit-progress-bar {background:#e6ebf0;border-radius:10px}
+.ssi-v4-exam-progress progress::-webkit-progress-value {background:#c8102e;border-radius:10px}
+.ssi-v4-exam-progress span {font-size:13px;color:#58697d}
+.ssi-v4-focused-grid {grid-template-columns:minmax(0,1fr) minmax(250px,326px);gap:22px}
+.ssi-v4 .ssi-exam-palette {padding:20px;top:98px;max-height:calc(100dvh - 112px);overflow:auto}
+.ssi-v4 .ssi-exam-palette h2 {font-size:18px;font-weight:700;margin-bottom:12px;color:#182f4a}
+.ssi-v4 .ssi-exam-palette > .ssi-v4-exam-palette-summary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:18px}
+.ssi-v4-exam-palette-summary section {display:grid;place-items:center;gap:4px;min-width:0;background:#f4f6f9;border-radius:7px;padding:10px 2px}
+.ssi-v4-exam-palette-summary strong {font-size:23px;color:#182f4a}
+.ssi-v4-exam-palette-summary span {font-size:12px;color:#58697d;text-align:center}
+.ssi-v4 .ssi-exam-palette > div:not([class]) {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ssi-v4 .ssi-exam-palette > div:not([class]) button {height:42px;min-width:0;width:100%;background:white;color:#182f4a;font-weight:650}
+.ssi-v4 .ssi-exam-palette > div:not([class]) button[data-answered=true] {background:#e9f7ef;color:#177345;border-color:#abd7bd}
+.ssi-v4 .ssi-exam-palette > div:not([class]) button[aria-current=step] {border:2px solid #c8102e;color:#c8102e;background:#fdf0f2}
+.ssi-v4 .ssi-exam-palette button:disabled {cursor:not-allowed;opacity:.6}
+.ssi-v4-exam-legend {display:flex;flex-wrap:wrap;gap:8px 10px!important;font-size:12px;color:#58697d;margin:16px 0!important}
+.ssi-v4-exam-legend span::before {content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;border:1px solid #dfe5ec}
+.ssi-v4-exam-legend span[data-tone=current]::before {border-color:#c8102e;background:#fdf0f2}
+.ssi-v4-exam-legend span[data-tone=answered]::before {border-color:#abd7bd;background:#e9f7ef}
+.ssi-v4-exam-legend span[data-tone=marked]::before {border-color:#dcad66;background:#fff5df}
+.ssi-v4 .ssi-exam-palette .ssi-v4-exam-palette-submit {width:100%;min-height:42px;border:0;background:#c8102e;color:#fff;font-weight:650}
+.ssi-v4-exam-violations {border-top:1px solid #dfe5ec;padding-top:12px;display:flex!important;justify-content:space-between;font-size:12px;color:#58697d;gap:6px}
+.ssi-v4 .ssi-v4-question-card {padding:26px 28px;border-radius:12px;box-shadow:0 1px 2px #182f4a08}
+.ssi-v4 .ssi-v4-question-prompt {font-size:clamp(18px,2vw,23px);line-height:1.4;font-weight:700;color:#182f4a;margin-top:16px}
+.ssi-v4-question-hint {color:#58697d;font-size:14px;margin-bottom:16px}
+.ssi-v4 .ssi-v4-question-card label {font-size:15px;align-items:center;min-height:56px;gap:12px;padding:12px 15px;cursor:pointer;border-radius:8px}
+.ssi-v4 .ssi-v4-question-card label:has(input:disabled) {cursor:not-allowed}
+.ssi-v4-option-letter {display:grid;place-items:center;flex:none;width:32px;height:32px;border:1px solid #dfe5ec;border-radius:7px;color:#182f4a;font-weight:700;background:#fff}
+.ssi-v4 .ssi-v4-question-card :is(input[type=radio],input[type=checkbox]) {width:17px;height:17px;flex:none;margin:0}
+.ssi-v4 .ssi-v4-question-card textarea {font-size:15px;padding:14px}
+.ssi-v4-question-actions {margin-top:20px;border-top:1px solid #dfe5ec;padding-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ssi-v4-question-actions button:first-child {margin-right:auto}
+.ssi-v4-exam-button {padding:10px 14px;border:1px solid #dfe5ec;border-radius:8px;min-height:41px;background:#fff;color:#182f4a;font-family:inherit;font-weight:600;font-size:14px;line-height:1.4}
+.ssi-v4-exam-button.is-primary {background:#c8102e;color:#fff;border-color:#c8102e}
+.ssi-v4-exam-button:disabled {opacity:.45;cursor:not-allowed}
+.ssi-v4-exam-intro,.ssi-v4 .ssi-v4-completion {max-width:820px;margin:24px auto;background:#fff;border:1px solid #dfe5ec;border-radius:12px;padding:28px}
+.ssi-v4 .ssi-v4-completion {text-align:center;border-top:4px solid #177345}
+.ssi-v4-exam-intro h2,.ssi-v4 .ssi-v4-completion h2 {font-size:28px;color:#182f4a;font-weight:700}
+.ssi-v4-receipt-symbol {display:grid;place-items:center;background:#e9f7ef;color:#177345;font-size:38px;font-weight:700;border-radius:18px;width:70px;height:70px;margin:0 auto 18px}
+.ssi-v4-receipt-subtitle {color:#58697d;margin-top:10px}
+.ssi-v4-exam-receipt-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0}
+.ssi-v4-exam-receipt-metrics div {display:grid;gap:6px;padding:16px 8px;background:#f4f6f9;border:1px solid #dfe5ec;border-radius:8px;text-align:center}
+.ssi-v4-exam-receipt-metrics span,.ssi-v4-receipt-info span {font-size:13px;color:#58697d}
+.ssi-v4-exam-receipt-metrics strong {font-size:24px;color:#182f4a}
+.ssi-v4-receipt-info {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;text-align:left;border-top:1px solid #dfe5ec;padding-top:18px}
+.ssi-v4-receipt-info div {display:grid;gap:4px}
+.ssi-v4-receipt-id {margin-top:12px;color:#58697d;font-size:13px}
+@media(max-width:1023px){
+ .ssi-v4 .ssi-sidebar .ssi-v4-brand{min-height:78px}
+ .ssi-v4 .ssi-topbar .ssi-search.is-open{width:auto}
+ .ssi-v4 .ssi-exam-header.ssi-v4-exam-top{margin-inline:-12px;padding:12px 12px;position:relative}
+ .ssi-v4 .ssi-exam-palette{top:8px}
+}
+@media(max-width:767px){
+ .ssi-v4 .ssi-exam-header.ssi-v4-exam-top{align-items:flex-start;margin-bottom:18px}
+ .ssi-v4-exam-timer{min-width:84px;padding:5px 7px;max-width:120px}
+ .ssi-v4-exam-timer span{font-size:11px!important}
+ .ssi-v4-exam-timer strong{font-size:22px}
+ .ssi-v4-exam-progress{grid-template-columns:1fr auto;gap:8px}
+ .ssi-v4-exam-progress progress{grid-row:2;grid-column:1/-1}
+ .ssi-v4-exam-progress span{font-size:12px;text-align:right}
+ .ssi-v4 .ssi-exam-palette{position:static;max-height:none;overflow:visible;padding:14px;order:2}
+ .ssi-v4-focused-grid{gap:14px}
+ .ssi-v4 .ssi-v4-question-card{padding:16px}
+ .ssi-v4 .ssi-v4-question-card label{font-size:14px;padding:11px;gap:8px}
+ .ssi-v4-question-actions{gap:6px}
+ .ssi-v4-question-actions button{padding:9px 10px;font-size:13px}
+ .ssi-v4-exam-intro,.ssi-v4 .ssi-v4-completion{padding:16px}
+ .ssi-v4-exam-receipt-metrics{gap:6px}
+ .ssi-v4-exam-receipt-metrics strong{font-size:20px}
+ .ssi-v4-receipt-info{gap:8px}
+ .ssi-v4-directory-filters .ssi-v4-reset-filter{margin-left:0}
+ .ssi-v4-course-stat{min-height:116px}
+ .ssi-v4-stat-head i{width:24px;height:24px}
+ .ssi-v4-stat-head i svg{width:14px;height:14px}
+}

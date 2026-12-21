@@ -1,0 +1,767 @@
+[
+  {
+    "role": "learner",
+    "index": 0,
+    "label": "Dashboard hiệu suất",
+    "h1": {
+      "x": 278,
+      "y": 90,
+      "w": 269.203125,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 2495.375,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 410.75,
+      "w": 270.25,
+      "h": 185.390625,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "learner",
+    "index": 1,
+    "label": "Tổng quan",
+    "h1": {
+      "x": 278,
+      "y": 90,
+      "w": 141.921875,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1099.484375,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 172.25,
+      "w": 1132,
+      "h": 153,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "learner",
+    "index": 2,
+    "label": "Khóa học & thực tập",
+    "h1": {
+      "x": 278,
+      "y": 90,
+      "w": 271.53125,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 728.140625,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 172.25,
+      "w": 366,
+      "h": 139.890625,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "learner",
+    "index": 3,
+    "label": "Chấm công",
+    "h1": {
+      "x": 278,
+      "y": 90,
+      "w": 232.609375,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1229.671875,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 172.25,
+      "w": 694.234375,
+      "h": 323.46875,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "learner",
+    "index": 4,
+    "label": "Lịch học",
+    "h1": {
+      "x": 278,
+      "y": 92.375,
+      "w": 107.15625,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 867,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 238.5,
+      "w": 743.328125,
+      "h": 633.5,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "learner",
+    "index": 5,
+    "label": "Kết quả học tập",
+    "h1": {
+      "x": 278,
+      "y": 92.375,
+      "w": 206.640625,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1262.625,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 151,
+      "w": 270.25,
+      "h": 163.890625,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "learner",
+    "index": 6,
+    "label": "Hỗ trợ",
+    "h1": {
+      "x": 278,
+      "y": 92.375,
+      "w": 224.421875,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 871.546875,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 270.5,
+      "w": 694.234375,
+      "h": 479,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "admin",
+    "index": 0,
+    "label": "Dashboard hiệu suất",
+    "h1": {
+      "x": 278,
+      "y": 90,
+      "w": 398.25,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1881.875,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 389.9375,
+      "w": 272.5,
+      "h": 140.890625,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "admin",
+    "index": 1,
+    "label": "Tổng quan quản trị",
+    "h1": {
+      "x": 278,
+      "y": 90,
+      "w": 252.6875,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1414.828125,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 229.25,
+      "w": 272.5,
+      "h": 140.890625,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "admin",
+    "index": 2,
+    "label": "Khóa học & đợt",
+    "h1": {
+      "x": 278,
+      "y": 93.125,
+      "w": 207.265625,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 909,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 419.5,
+      "w": 1132,
+      "h": 475.5,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "admin",
+    "index": 3,
+    "label": "Nhân sự & ghi danh",
+    "h1": {
+      "x": 278,
+      "y": 90,
+      "w": 323.25,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1520.75,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 172.25,
+      "w": 272.5,
+      "h": 140.890625,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "admin",
+    "index": 4,
+    "label": "Lịch học & hoạt động",
+    "h1": {
+      "x": 278,
+      "y": 90,
+      "w": 288.765625,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 842.546875,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 232.75,
+      "w": 835,
+      "h": 579.796875,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "admin",
+    "index": 5,
+    "label": "Bảng công & xác nhận\n5",
+    "h1": {
+      "x": 278,
+      "y": 90,
+      "w": 335.453125,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1132.125,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 172.25,
+      "w": 272.5,
+      "h": 140.890625,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "admin",
+    "index": 6,
+    "label": "Nhật ký/KPI chờ duyệt\n4",
+    "h1": {
+      "x": 278,
+      "y": 90,
+      "w": 297.9375,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1499.828125,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 296.9375,
+      "w": 1132,
+      "h": 1188.890625,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "admin",
+    "index": 7,
+    "label": "Chương trình",
+    "h1": {
+      "x": 278,
+      "y": 90,
+      "w": 318,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1522.515625,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 172.25,
+      "w": 210,
+      "h": 1320.265625,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "admin",
+    "index": 8,
+    "label": "Báo cáo",
+    "h1": {
+      "x": 278,
+      "y": 90,
+      "w": 385.3125,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 1880.953125,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 232.75,
+      "w": 272.5,
+      "h": 140.890625,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  },
+  {
+    "role": "admin",
+    "index": 9,
+    "label": "Cấu hình & audit",
+    "h1": {
+      "x": 278,
+      "y": 90,
+      "w": 343.65625,
+      "h": 36.25,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "shell": {
+      "x": 0,
+      "y": 0,
+      "w": 248,
+      "h": 1000,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "top": {
+      "x": 248,
+      "y": 0,
+      "w": 1192,
+      "h": 64,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "page": {
+      "x": 248,
+      "y": 64,
+      "w": 1192,
+      "h": 723.203125,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "card": {
+      "x": 278,
+      "y": 172.25,
+      "w": 210,
+      "h": 520.953125,
+      "font": "\"Segoe UI\", Arial, sans-serif",
+      "bg": "rgb(255, 255, 255)"
+    }
+  }
+]

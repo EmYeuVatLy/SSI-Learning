@@ -1,0 +1,7 @@
+/* V4 prototype source-of-truth tokens for rebuilt React surfaces. */
+.ssi-v4 {
+  --v4-red:#c8102e; --v4-navy:#182f4a; --v4-muted:#58697d; --v4-line:#dfe5ec;
+  --v4-bg:#f4f6f9; --v4-surface:#fff; --v4-radius:10px; --v4-gap:17px;
+  --v4-gutter:30px; --v4-font:"Segoe UI",Arial,sans-serif;
+  --v4-heading:29px; --v4-panel-title:17px; --v4-body:15px; --v4-secondary:13px;
+}

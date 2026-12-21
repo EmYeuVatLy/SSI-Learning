@@ -323,6 +323,8 @@ export interface Course {
   };
   mentorName: string;
   enrolledUserIds: string[];
+  /** Active enrollments only; used for assigning supplemental work. */
+  activeEnrolledUserIds?: string[];
   artworkVariant: 'crimson-grid' | 'navy-arc' | 'prism-red' | 'slate-bars';
   roadmap: RoadmapMilestone[];
   materials: LearningMaterial[];

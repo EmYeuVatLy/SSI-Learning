@@ -72,12 +72,13 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
     }
   };
 
+  const [settingsTab,setSettingsTab] = useState<"config"|"operations"|"scope"|"audit">("config");
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
-            Cấu hình hệ thống &amp; Nhật ký Audit
+            Cấu hình &amp; audit
           </h1>
           <p className="text-sm text-[#5B6B84] mt-1">
             Quản lý ca chấm công chuẩn (UTC+7), hạn nộp nhật ký tuần, nhắc hạn tự động và nhật ký kiểm toán máy chủ.
@@ -94,6 +95,10 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
         </button>
       </div>
 
+      <div className="ssi-v4-directory-tabs" role="group" aria-label="Phân mục cấu hình">
+        {([['config','Cấu hình'],['operations','Vận hành'],['scope','Phân quyền báo cáo'],['audit','Nhật ký audit']] as const).map(([key,label])=><button key={key} type="button" aria-pressed={settingsTab===key} onClick={()=>setSettingsTab(key)}>{label}</button>)}
+      </div>
+      <div className="v4-page-stack" style={settingsTab==='operations'?undefined:{display:'none'}}>
       <Panel className="p-5 space-y-3">
         <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">Kiểm tra vận hành thực tế</h2><button type="button" onClick={refreshOperations} className="text-sm underline">Kiểm tra lại trạng thái</button></div>
         {opsError&&<p role="alert" className="text-sm text-[#B91335]">{opsError}</p>}
@@ -146,6 +151,8 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
         </div>
       </Panel>
 
+      </div>
+      <div hidden={settingsTab!=='scope'}>
       {/* Shift & Journal Deadline Settings */}
       <Panel className="p-6 space-y-4">
         <h2 className="text-base font-semibold text-[#24334B]">Phạm vi báo cáo của quản lý</h2>
@@ -164,8 +171,9 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
           <button disabled={saving} className="text-[#D7193F] font-semibold" onClick={async () => {setSaving(true);try{await onManagerScopeChange(s.intakeId,s.managerId,false);}finally{setSaving(false);}}}>Thu hồi</button>
         </div>)}
       </Panel>
-      <div className="grid grid-cols-12 gap-6 items-start">
-        <Panel className="col-span-6 p-6 space-y-4">
+      </div>
+      <div hidden={settingsTab!=='config'}>
+        <Panel className="p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-[#D7193F]" />
             <h2 className="text-base font-semibold text-[#24334B]">
@@ -296,7 +304,9 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
           </div>
         </Panel>
 
-        <Panel className="col-span-6 p-6 space-y-3">
+      </div>
+      <div hidden={settingsTab!=='audit'}>
+        <Panel className="p-6 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <History className="w-4 h-4 text-[#24334B]" />
@@ -309,7 +319,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
             </span>
           </div>
 
-          <div className="max-h-80 overflow-y-auto divide-y divide-[#EEF1F6] text-xs">
+          <div className="divide-y divide-[#EEF1F6] text-xs">
             {state.auditLogs.length === 0 ? (
               <p className="text-[#5B6B84] py-4">Chưa có bản ghi kiểm toán nào.</p>
             ) : (

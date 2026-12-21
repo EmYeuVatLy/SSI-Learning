@@ -1,3 +1,4 @@
+import { MetricCard, Meter } from '../v4/Primitives';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
@@ -176,24 +177,33 @@ export const AdminReports: React.FC<AdminReportsProps> = ({
     : state.cohorts.map((c) => ({ id: c.id, code: c.code, name: c.name, status: c.status }));
 
   const summaryRows = summaryData?.summaryRows ?? [];
+  const validRows = !summaryLoading&&!summaryError ? summaryRows : [];
+  const hasCounts = validRows.length>0 && validRows.every(r=>r.totalLearners!=null);
+  const totalLearners=hasCounts?validRows.reduce((sum,r)=>sum+(r.totalLearners??0),0):null;
+  const kpiRows=validRows.filter(r=>r.avgPublishedKpiPercent!=null);
+  const cohortKpi=kpiRows.length?Math.round(kpiRows.reduce((sum,r)=>sum+(r.avgPublishedKpiPercent??0),0)/kpiRows.length):null;
+  const academicValues=reportRows.map(r=>r.academicAvg.match(/^([0-9]+(?:[.][0-9]+)?)\/100$/)?.[1]).filter((v):v is string=>v!=null).map(Number);
+  const averageAcademic=academicValues.length?Math.round(academicValues.reduce((a,b)=>a+b,0)/academicValues.length):null;
+  const hasAttendance=validRows.length>0&&validRows.every(r=>r.attendanceConfirmedOnTime!=null&&r.attendanceConfirmedLate!=null);
+  const confirmed=hasAttendance?validRows.reduce((sum,r)=>sum+(r.attendanceConfirmedOnTime??0)+(r.attendanceConfirmedLate??0),0):null;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="v4-page-stack">
+      <div className="v4-page-head v4-strict-head">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
             {isManager
               ? 'Báo cáo tổng hợp theo Đợt thực tập'
-              : 'Hồ sơ học viên & Báo cáo xuất CSV'}
+              : 'Báo cáo'}
           </h1>
           <p className="text-sm text-[#5B6B84] mt-1">
             {isManager
               ? 'Tổng hợp số liệu theo đợt từ máy chủ. Vai trò Quản lý tổng hợp không truy cập danh sách PII cá nhân hay ghi chú riêng.'
-              : 'Số liệu tổng hợp theo đợt và tra cứu hồ sơ chi tiết trước–sau theo khoảng ngày lịch sử. Xuất CSV trực tiếp từ máy chủ.'}
+              : 'Tổng hợp theo đợt và tra cứu hồ sơ.'}
           </p>
         </div>
 
-        <button
+        <div className="v4-strict-actions"><button type="button" className="v4-btn" onClick={()=>window.print()}>In / PDF</button><button
           type="button"
           disabled={exportingCsv}
           onClick={() => void handleExportCsv()}
@@ -205,11 +215,11 @@ export const AdminReports: React.FC<AdminReportsProps> = ({
             : isManager
               ? `Xuất CSV tổng hợp (${summaryRows.length} đợt)`
               : `Xuất CSV máy chủ (${reportRows.length} học viên)`}
-        </button>
+        </button></div>
       </div>
 
       {/* Filter + Security Notice */}
-      <Panel className="p-4 flex flex-wrap items-end justify-between gap-4">
+      <div className="v4-strict-toolbar v4-strict-report-filters">
         <div className="flex flex-wrap items-end gap-4">
           {!isManager && (
             <>
@@ -218,7 +228,7 @@ export const AdminReports: React.FC<AdminReportsProps> = ({
                   htmlFor="report-hist-from"
                   className="block text-[11px] font-semibold text-[#5B6B84] mb-1"
                 >
-                  Lịch sử từ ngày
+                  Từ ngày
                 </label>
                 <input
                   id="report-hist-from"
@@ -250,7 +260,7 @@ export const AdminReports: React.FC<AdminReportsProps> = ({
               htmlFor="report-cohort-filter"
               className="block text-[11px] font-semibold text-[#5B6B84] mb-1"
             >
-              Lọc theo đợt thực tập
+              Đợt thực tập
             </label>
             <select
               id="report-cohort-filter"
@@ -268,16 +278,27 @@ export const AdminReports: React.FC<AdminReportsProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-[#5B6B84]">
+        <button type="button" className="v4-btn" onClick={()=>{setHistFrom(defaultFrom);setHistTo(serverToday);setCohortFilter('all')}}>Đặt lại</button>
+
+      </div>
+      <div className="v4-strict-grid4">
+        <MetricCard label="Học viên" value={totalLearners??'—'} detail="Tổng lượt theo đợt" icon={<UserCheck size={17}/>}/>
+        <MetricCard label="Điểm học tập TB" value={averageAcademic==null?'—':<>{averageAcademic}<small>/100</small></>} detail={isManager?'Chỉ tổng hợp theo đợt':'Điểm đã công bố'} icon={<FileSpreadsheet size={17}/>}/>
+        <MetricCard label="KPI công bố TB" value={cohortKpi==null?'—':cohortKpi+'%'} detail="TB các đợt có KPI công bố" icon={<BarChart3 size={17}/>}/>
+        <MetricCard label="Công xác nhận" value={confirmed==null?'—':<>{confirmed} <small>ngày</small></>} detail="Tổng công đúng giờ và đi trễ" icon={<ShieldCheck size={17}/>}/>
+      </div>
+      <div className="v4-strict-grid2">
+        <Panel className="v4-card"><div className="v4-card-head"><h2>KPI công bố theo đợt</h2></div>{validRows.length?validRows.map(row=><div className="v4-strict-chart-row" key={row.intakeId}><span>{row.intakeCode}</span><Meter value={row.avgPublishedKpiPercent} label={'KPI '+row.intakeCode}/></div>):<div className="v4-strict-note">{summaryLoading?'Đang tải báo cáo…':'Chưa có dữ liệu trong kỳ'}</div>}</Panel>
+        <Panel className="v4-card"><div className="v4-card-head"><h2>Công đúng giờ và đi trễ</h2></div>{validRows.length?validRows.map(row=><div className="v4-strict-chart-row" key={row.intakeId}><strong>{row.intakeCode}</strong><span>{row.attendanceConfirmedOnTime??'—'} đúng · {row.attendanceConfirmedLate??'—'} trễ</span></div>):<div className="v4-strict-note">{summaryLoading?'Đang tải báo cáo…':'Chưa có dữ liệu trong kỳ'}</div>}</Panel>
+      </div>
+        <details className="v4-strict-note basis-full"><summary>Phạm vi dữ liệu &amp; bảo mật</summary><div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
           <span>
             {isManager
               ? 'Máy chủ chỉ trả số liệu tổng hợp theo đợt; ẩn hoàn toàn PII và ghi chú riêng'
               : 'CSV xuất từ máy chủ đã loại bỏ ghi chú riêng & chặn formula injection (=, +, -, @)'}
           </span>
-        </div>
-      </Panel>
-
+        </div></details>
       {/* Aggregate Cohort Summary Table (Admin, Mentor, Manager) */}
       <Panel className="overflow-hidden">
         <div className="px-6 py-3.5 border-b border-[#E4E8F0] bg-[#FAFBFD] flex items-center justify-between text-xs text-[#5B6B84]">

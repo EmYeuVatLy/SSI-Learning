@@ -1,7 +1,7 @@
 name: Isolated SSI Training checks
 on:
   push:
-    branches: [feature/mobile-next-phase, feature/performance-dashboards, feature/dashboard-reliability, fullstack/ssi-training]
+    branches: [feature/mobile-next-phase, feature/performance-dashboards, feature/dashboard-reliability, fullstack/ssi-training, duplicate/ssi-training]
   pull_request:
     branches: [fullstack/ssi-training]
   workflow_dispatch:

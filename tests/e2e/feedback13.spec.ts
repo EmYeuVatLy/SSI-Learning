@@ -265,7 +265,7 @@ test("quiz displays its opening window and starts fullscreen after opening", asy
   expect(opened.status).toBe(200);
   await page.reload();
   modal = page.getByRole("dialog");
-  await modal.getByRole("button", { name: /Bắt đầu làm bài/ }).click();
+  await modal.getByRole('checkbox',{name:/Tôi đã đọc/}).check();await modal.getByRole("button", { name: /Bắt đầu làm bài/ }).click();
   await expect(
     modal.getByText("Thời gian còn lại (theo máy chủ):"),
   ).toBeVisible();

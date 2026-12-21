@@ -76,8 +76,9 @@ test('quiz shows separate scores and opens details only when the mentor enables 
   expect((await panel.boundingBox())!.width).toBeLessThan(learner.viewportSize()!.width);
   await learner.setViewportSize({width:360,height:760});
   expect(await panel.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
-  await exam.getByRole('button',{name:/Bắt đầu làm bài/}).click();
+  await exam.getByRole('checkbox',{name:/Tôi đã đọc/}).check();await exam.getByRole('button',{name:/Bắt đầu làm bài/}).click();
   await exam.getByRole('radio',{name:'Hai'}).check();
+   await exam.getByRole('button',{name:/Đến câu 2/}).click();
   await exam.getByLabel('Câu trả lời tự luận 2').fill('Nội dung lượt một');
   await exam.getByRole('button',{name:'Nộp bài kiểm tra'}).click();
   await exam.getByRole('button',{name:'Xác nhận nộp bài',exact:true}).click();
@@ -103,7 +104,7 @@ test('quiz shows separate scores and opens details only when the mentor enables 
   await initialResult.getByRole('button',{name:'Xem lại',exact:true}).click();
   await expect(exam.getByText('Đáp án đúng')).toBeVisible();
   await exam.getByRole('button',{name:'Làm lượt mới'}).click();
-  await exam.getByRole('radio',{name:'Ba'}).check();await exam.getByLabel('Câu trả lời tự luận 2').fill('Nội dung lượt hai');
+   await exam.getByRole('radio',{name:'Ba'}).check();await exam.getByRole('button',{name:/Đến câu 2/}).click();await exam.getByLabel('Câu trả lời tự luận 2').fill('Nội dung lượt hai');
   await exam.getByRole('button',{name:'Nộp bài kiểm tra'}).click();
   const submitted = learner.waitForResponse(response => response.url().endsWith('/submit') &&
     response.request().method() === 'POST');

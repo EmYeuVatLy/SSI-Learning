@@ -1,10 +1,14 @@
+import { SupplementalChecklistPanel } from '../common/SupplementalChecklistPanel';
 import {useQuizFullscreen} from '../../services/useQuizFullscreen';
 import {buildLearnerPath,buildQuizRoomPath,parseQuizRoomPath} from '../../utils/router';
+import type { CourseManagementAction } from '../admin/AdminCourses';
+import { AdminTrainingContent, AdminCourseOverview, MentoringMeetingForm } from '../admin/AdminCourseContent';
 import {CourseForum} from './CourseForum';
 import { CourseRoadmap } from './CourseRoadmap';
 import { QuizAttemptCards } from './QuizAttemptCards';
 import { QuizReviewOptions } from '../common/QuizReviewOptions';
 import {stableShuffle} from '../../../shared/shuffle';
+import { SsiLogoMark } from '../common/BrandArtwork';
 import React, { useEffect, useMemo, useState,useRef } from 'react';
 import {
   ArrowLeft,
@@ -58,7 +62,8 @@ import {
   mapWorkflowTone,
 } from '../common/UiPrimitives';
 
-interface CourseDetailProps {
+export interface CourseDetailProps {
+  onManage?: (action: CourseManagementAction, itemId?: string) => void;
   state: LmsStoreState;
   actor: UserProfile;
   course: Course;
@@ -121,9 +126,12 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   initialItemId,
   onBack,
   onRunMutation,
+  onManage,
 }) => {
+  const staff = actor.role === 'admin' || actor.role === 'mentor';
   const [activeTab, setActiveTab] = useState<CourseTabKey>(initialTab==='history'?'overview':initialTab);
   const [activeAssignment, setActiveAssignment] = useState<CourseAssignment | null>(null);
+  const [acceptedExamRules, setAcceptedExamRules] = useState(false);
   const [activeQuiz, setActiveQuiz] = useState<CourseQuiz | null>(null);
   const [room, setRoom] = useState(() => parseQuizRoomPath(window.location.pathname));
   const [reviewingQuiz, setReviewingQuiz] = useState(false);
@@ -135,9 +143,11 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     reviewHeading.current?.focus();
   }, [reviewAttemptId]);
   const [markedQuestions, setMarkedQuestions] = useState<string[]>([]);
-  useEffect(() => setMarkedQuestions([]), [room?.quizId]);
+  const [focusedQuestionId, setFocusedQuestionId] = useState<string | null>(null);
+  useEffect(() => { setMarkedQuestions([]); setFocusedQuestionId(null); }, [room?.quizId]);
   const jumpToQuestion = (questionId: string) => {
     setReviewingQuiz(false);
+    setFocusedQuestionId(questionId);
     requestAnimationFrame(() => {
       const question = document.getElementById('exam-question-' + questionId);
       question?.focus({ preventScroll: true });
@@ -260,8 +270,29 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     [state.weeklyJournals, course.id, actor.id, actor.role]
   );
 
+  const handledCalendarTarget = useRef<string | null>(null);
+  // Calendar deep targets are rendered in the correct tab before receiving focus.
+  // Merely visiting a journal must never open an edit/approval mutation flow.
+  useEffect(() => {
+    if (!initialItemId) { handledCalendarTarget.current = null; return; }
+    if (activeTab !== initialTab) return;
+    const targetId = activeTab === 'training' && courseSessions.some(session => session.id === initialItemId)
+      ? 'course-session-' + initialItemId
+      : activeTab === 'journal_kpi' && courseJournals.some(journal => journal.id === initialItemId)
+        ? 'course-journal-' + initialItemId : null;
+    if (!targetId || handledCalendarTarget.current === targetId) return;
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      handledCalendarTarget.current = targetId;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'center', behavior: 'auto' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [initialItemId, initialTab, activeTab, course.id, courseSessions, courseJournals]);
+
   const courseLearners = useMemo(
-    () => state.users.filter(u => u.role === 'learner' && u.accountStatus === 'active' && u.lifecycleStatus === 'Đang tham gia' && u.cohortId === course.cohortId && course.enrolledUserIds.includes(u.id)),
+    () => state.users.filter(u => u.role === 'learner' && u.accountStatus === 'active' && u.lifecycleStatus === 'Đang tham gia' && (u.cohortId === course.cohortId || u.cohortIds?.includes(course.cohortId)) && course.enrolledUserIds.includes(u.id)),
     [state.users, course.cohortId, course.enrolledUserIds]
   );
 
@@ -277,10 +308,10 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     () =>
       state.mentoringMeetings.filter(
         (m) =>
-          (m.courseId === course.id || m.courseId === null) &&
+          (m.courseId === course.id || (m.courseId === null && m.intakeId === course.cohortId)) &&
           (actor.role !== 'learner' || m.learnerId === actor.id)
       ),
-    [state.mentoringMeetings, course.id, actor.id, actor.role]
+    [state.mentoringMeetings, course.id, course.cohortId, actor.id, actor.role]
   );
 
   const courseTasks = useMemo(
@@ -304,6 +335,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   );
 
   const openAssignmentModal = (asg: CourseAssignment) => {
+    if (staff) { onManage?.('submissions', asg.id); return; }
     if(assignmentBusy.current||assignmentUploadBusy.current)return;
     assignmentView.current=asg.id;setAssignmentError('');setAssignmentUncertain(false);
     const existing = asg.submissions.find((s) => s.learnerId === actor.id);
@@ -322,11 +354,14 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       setRoom(parseQuizRoomPath(path));
     }
     setReviewingQuiz(false);
+    setFocusedQuestionId(null);
+    setMarkedQuestions([]);
     reviewRequest.current += 1;
     setReviewAttemptId(null);
     setCheckingReviewId(null);
     setQuizMessage('');
     void apiClient.getServerTime().catch(() => {});
+    setAcceptedExamRules(false);
     setActiveQuiz(qz);
     setQuizAutoSubmitted(false);
     const inProgress = qz.attempts.find(
@@ -492,6 +527,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     setReviewingQuiz(false);
     setReviewAttemptId(null);
     setMarkedQuestions([]);
+    setFocusedQuestionId(null);
     const ok=await onRunMutation(async () => {
       const res = await apiClient.startQuizAttempt(qz.id);
       const started = res.attempt as { id: string; expires_at?: string; expiresAt?: string };
@@ -676,6 +712,10 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     const answered = (questionId:string) =>
       !!quizAnswers[questionId]?.length || !!quizEssays[questionId]?.trim();
     const remaining = questions.filter(q => !answered(q.id)).length;
+    const focusedMode = Boolean(room && isAttemptRunning) || isStaffPreview;
+    const focusIndex = Math.max(0, questions.findIndex(q => q.id === focusedQuestionId));
+    const focusQuestion = questions[focusIndex];
+    const questionLocked = isAttemptRunning && (fullscreen.locked || quizSubmitting || quizSeconds <= 0);
     const answerSaveStates = Object.values(saveStatuses);
     const saveFailed = answerSaveStates.some(answer => answer.status === 'error');
     const savePending = answerSaveStates.some(answer => answer.status === 'saving');
@@ -700,12 +740,21 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       }
     };
     return (
-      <div className="space-y-5">
+      <div className="ssi-v4-exam-content space-y-5">
         {activeAttempt && !isAttemptRunning && !isStaffPreview &&
-          <section className="ssi-exam-receipt" aria-label="Biên nhận bài kiểm tra">
+          <section className="ssi-exam-receipt ssi-v4-completion" aria-label="Biên nhận bài kiểm tra">
+            <span className="ssi-v4-receipt-symbol" aria-hidden="true">✓</span>
             <h2>Biên nhận bài kiểm tra</h2>
-            <p>Mã lượt <strong>{activeAttempt.id}</strong></p>
-            <p>{activeAttempt.submittedAt ? 'Đã nhận lúc ' + activeAttempt.submittedAt : activeAttempt.status}</p>
+            <p className="ssi-v4-receipt-subtitle">Đã ghi nhận bài làm trên máy chủ.</p>
+            <div className="ssi-v4-exam-receipt-metrics">
+              <div title={activeAttempt.canReview?'Số câu có đáp án đã lưu.':'Máy chủ không cung cấp chi tiết đáp án cho lượt chưa được phép xem lại.'}><span>{activeAttempt.canReview?'Đã trả lời':'Số câu hỏi'}</span><strong>{activeAttempt.canReview?`${questions.filter(q=>!!activeAttempt.answers[q.id]?.length||!!activeAttempt.essayAnswers[q.id]?.trim()).length}/${questions.length}`:questions.length}</strong></div>
+              <div><span>Thời gian làm</span><strong>{activeAttempt.elapsedSeconds==null?'—':formatTimer(activeAttempt.elapsedSeconds)}</strong></div>
+              <div><span>Cảnh báo</span><strong>{Math.min(activeAttempt.fullscreenExits??0,3)}/3</strong></div>
+            </div>
+            <div className="ssi-v4-receipt-info"><div><span>Lượt thi</span><b>{activeAttempt.attemptNumber}/{refreshedQuiz.maxAttempts}</b></div>
+              <div><span>Thời điểm nộp</span><b>{activeAttempt.submittedAt||'—'}</b></div>
+              <div><span>Trạng thái</span><b>{activeAttempt.status}</b></div></div>
+            <p className="ssi-v4-receipt-id">Mã lượt: {activeAttempt.id}</p>
             {(activeAttempt.fullscreenExits ?? 0) >= 4 &&
               <p>Bài đã chốt từ đáp án máy chủ nhận được và được đánh dấu để người phụ trách xem xét.</p>}
           </section>}
@@ -723,12 +772,12 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
         {room && isAttemptRunning && !fullscreen.full && !fullscreen.locked &&
           <button type="button" className="ssi-exam-mark" onClick={fullscreen.enter}>Bật toàn màn hình</button>}
 
-        <p className="text-sm text-[#5B6B84]">Thời gian tham gia: {refreshedQuiz.opensAt?formatVnDateTime(refreshedQuiz.opensAt):'Mở ngay'} đến {refreshedQuiz.dueAt?formatVnDateTime(refreshedQuiz.dueAt):'Không giới hạn'}</p>
+        {!focusedMode&&<p className="text-sm text-[#5B6B84]">Thời gian tham gia: {refreshedQuiz.opensAt?formatVnDateTime(refreshedQuiz.opensAt):'Mở ngay'} đến {refreshedQuiz.dueAt?formatVnDateTime(refreshedQuiz.dueAt):'Không giới hạn'}</p>}
         {!isAttemptRunning && !isStaffPreview && (
           <QuizAttemptCards quiz={refreshedQuiz} attempts={myAttempts} visibleReviewId={visibleReviewId}
             checkingReviewId={checkingReviewId} onReview={attempt => void handleReview(attempt)} />
         )}
-        {(!activeAttempt || isAttemptRunning) && <div className="ssi-clock flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#F5F6FA] border border-[#E4E8F0]">
+        {(!activeAttempt || isAttemptRunning) && !focusedMode && <div className="ssi-clock flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#F5F6FA] border border-[#E4E8F0]">
           <div className="flex items-center gap-2 text-xs font-medium text-[#24334B]">
             <Timer className="w-4 h-4 text-[#D7193F]" />
             {isAttemptRunning ? (
@@ -746,33 +795,54 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
         </div>}
 
         {!activeAttempt && actor.role === 'learner' ? (
-          <div className="p-6 text-center space-y-3 border border-dashed border-[#D6DCE8] rounded-xl">
-            <p className="text-sm text-[#24334B]">
-              Khi bấm <strong>Bắt đầu làm bài</strong>, đồng hồ máy chủ sẽ bắt đầu đếm ngược{' '}
-              <strong>{refreshedQuiz.durationMinutes} phút</strong> và tự động lưu từng câu trả lời vào cơ sở dữ liệu.
-            </p>
-          {room && <p className="text-sm text-[#58697D]">
-            Nếu trình duyệt bật toàn màn hình, lần thoát thứ tư sẽ chốt bài theo các đáp án máy chủ đã nhận và gửi cờ cho người phụ trách xem xét.
-          </p>}
-            <button
-              type="button"
-              disabled={!canStartNew || quizStarting}
-              onClick={() => void handleStartQuizAttempt(refreshedQuiz)}
-              className="px-5 py-2.5 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:opacity-50"
-            >
+          <div className="ssi-v4-exam-intro v4-exam-instructions">
+            <div className="v4-card-head"><h2>Trước khi bắt đầu</h2><StatusTag tone="navy" label={`Lượt ${myAttempts.length + 1}/${refreshedQuiz.maxAttempts}`}/></div>
+            <div className="ssi-v4-exam-receipt-metrics">
+              <div><span>Câu hỏi</span><strong>{questions.length}</strong></div>
+              <div><span>Thời lượng</span><strong>{refreshedQuiz.durationMinutes} phút</strong></div>
+              <div><span>Ngưỡng đạt</span><strong>{refreshedQuiz.passThreshold}/{refreshedQuiz.maxScore}</strong></div>
+            </div>
+            <div className="v4-exam-dates">
+              <span><b>Mở đề</b> {refreshedQuiz.opensAt ? formatVnDateTime(refreshedQuiz.opensAt) : 'Theo lịch khóa học'}</span>
+              <span><b>Hạn nộp</b> {refreshedQuiz.dueAt ? formatVnDateTime(refreshedQuiz.dueAt) : 'Theo thời lượng bài thi'}</span>
+            </div>
+            <h3>Quy định làm bài</h3>
+            <ul className="v4-exam-rules">
+              <li><span>01</span><div><strong>Toàn màn hình</strong><p>Trình duyệt sẽ yêu cầu toàn màn hình khi bắt đầu. Nếu thiết bị không hỗ trợ, hệ thống sẽ thông báo.</p></div></li>
+              <li><span>02</span><div><strong>Tối đa 3 cảnh báo</strong><p>Khi đã bật toàn màn hình, mỗi lần thoát sẽ yêu cầu quay lại. Lần thứ tư sẽ chốt theo đáp án máy chủ đã nhận.</p></div></li>
+              <li><span>03</span><div><strong>Thời gian làm bài</strong><p>Đồng hồ máy chủ đếm ngược {refreshedQuiz.durationMinutes} phút và tự chốt khi hết giờ.</p></div></li>
+              <li><span>04</span><div><strong>Lưu đáp án</strong><p>Đáp án tự động lưu. Kiểm tra trạng thái lưu và rà soát bài trước khi nộp.</p></div></li>
+            </ul>
+            <label className="v4-exam-consent"><input type="checkbox" checked={acceptedExamRules} onChange={e => setAcceptedExamRules(e.target.checked)}/> Tôi đã đọc và đồng ý với các quy định làm bài.</label>
+            <div className="v4-exam-start"><button className="v4-btn" type="button" onClick={closeQuiz}>Quay lại khóa học</button>
+            <button type="button" disabled={!canStartNew || quizStarting || !acceptedExamRules} onClick={() => void handleStartQuizAttempt(refreshedQuiz)} className="v4-btn primary">
               Bắt đầu làm bài (Lượt {myAttempts.length + 1}/{refreshedQuiz.maxAttempts})
-            </button>
+            </button></div>
             {deadlinePassed&&<p className="text-sm text-[#D7193F]">Kỳ kiểm tra đã đóng lúc {formatVnDateTime(refreshedQuiz.dueAt!)}. Bạn chưa sử dụng lượt làm; liên hệ người phụ trách để gia hạn.</p>}
             {beforeOpening&&<p className="text-sm text-[#5B6B84]">Kỳ kiểm tra mở lúc {formatVnDateTime(refreshedQuiz.opensAt!)}. Bạn chưa sử dụng lượt làm.</p>}
           </div>
         ) : (isAttemptRunning || isStaffPreview || visibleReviewId) && (
-          <div className={room && isAttemptRunning ? 'ssi-exam-grid' : 'space-y-4'}>
-            {room && isAttemptRunning && <nav className="ssi-exam-palette" aria-label="Điều hướng câu hỏi">
-              <strong>{questions.length - remaining}/{questions.length} câu đã trả lời</strong>
+          <>
+          {focusedMode&&<div className="ssi-v4-exam-progress">
+            <strong>{questions.length - remaining}/{questions.length} câu đã trả lời</strong>
+            <progress value={questions.length-remaining} max={Math.max(1,questions.length)} aria-label="Tiến độ làm bài"/>
+            <span role="status" aria-live="polite">{isStaffPreview?'Chế độ xem thử':saveFailed?'Lưu thất bại — còn đáp án chưa được máy chủ xác nhận.':savePending?'Đang lưu đáp án…':saveConfirmed?'Đã lưu đáp án trên máy chủ.':'Chưa có đáp án để lưu.'}</span>
+          </div>}
+          <div className={focusedMode ? 'ssi-exam-grid ssi-v4-focused-grid' : 'space-y-4'}>
+            {focusedMode && <nav className="ssi-exam-palette" aria-label="Điều hướng câu hỏi">
+              <h2>Danh sách câu hỏi</h2>
+              <div className="ssi-v4-exam-palette-summary">
+                <section><strong>{questions.length-remaining}</strong><span>Đã trả lời</span></section>
+                <section><strong>{remaining}</strong><span>Chưa trả lời</span></section>
+                <section><strong>{markedQuestions.length}</strong><span>Đánh dấu</span></section>
+              </div>
               <div>{questions.map((q, index)=><button type="button" key={q.id} disabled={fullscreen.locked}
                 aria-label={`Đến câu ${index + 1}${answered(q.id) ? ', đã trả lời' : ''}${markedQuestions.includes(q.id) ? ', đã đánh dấu' : ''}`}
-                data-answered={answered(q.id)} data-marked={markedQuestions.includes(q.id)}
+                data-answered={answered(q.id)} data-marked={markedQuestions.includes(q.id)} aria-current={focusQuestion?.id===q.id?'step':undefined}
                 onClick={() => jumpToQuestion(q.id)}>{index + 1}</button>)}</div>
+              <div className="ssi-v4-exam-legend"><span data-tone="current">Đang xem</span><span data-tone="answered">Đã trả lời</span><span data-tone="marked">Đánh dấu</span></div>
+              {isAttemptRunning&&<>{!reviewingQuiz&&<button type="button" className="ssi-v4-exam-palette-submit" disabled={questionLocked} onClick={()=>setReviewingQuiz(true)}>Nộp bài kiểm tra</button>}
+                <div className="ssi-v4-exam-violations"><span>{fullscreen.full?'Toàn màn hình':'Chế độ trình duyệt'}</span><strong>{Math.min(fullscreen.count,3)}/3 cảnh báo</strong></div></>}
             </nav>}
             <div className="space-y-4 min-w-0">
             {visibleReviewId && <h2 ref={reviewHeading} tabIndex={-1} className="text-lg font-bold text-[#182F4A]">
@@ -786,6 +856,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                 <button type="button" disabled={fullscreen.locked} onClick={() => setReviewingQuiz(false)}>Quay lại làm bài</button>
               </section>}
             {(!reviewingQuiz || !isAttemptRunning) && questions.map((q, qIdx) => {
+              if(focusedMode&&q.id!==focusQuestion?.id)return null;
               const selected = isAttemptRunning || isStaffPreview
                 ? quizAnswers[q.id] || []
                 : activeAttempt?.answers[q.id] || [];
@@ -803,27 +874,29 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                 Array.isArray(solution);
 
               return (
-                <div key={q.id} id={`exam-question-${q.id}`} tabIndex={-1} data-quiz-answer className="p-4 rounded-xl border border-[#E4E8F0] space-y-2.5">
+                <div key={q.id} id={`exam-question-${q.id}`} tabIndex={-1} data-quiz-answer className={`p-4 rounded-xl border border-[#E4E8F0] space-y-2.5 ${focusedMode?'ssi-v4-question-card':''}`}>
                   <div className="flex items-start justify-between gap-2">
                     <div className="text-sm font-semibold text-[#24334B]">
-                      Câu {qIdx + 1}. {q.prompt}
+                      Câu {qIdx + 1}{focusedMode?` / ${questions.length}`: `. ${q.prompt}`}
                     </div>
                     <span className="text-[11px] font-mono-num text-[#5B6B84] shrink-0">
                       {activeAttempt&&!isAttemptRunning?((showReview||q.questionType==='essay')&&ansRow?.awardedPoints!=null?ansRow.awardedPoints:showReview&&!ansRow?0:'_')+' / ':''}{q.points} đ
                     </span>
                   </div>
-                  {room && isAttemptRunning && (
+                  {focusedMode && (
                     <button type="button" className="ssi-exam-mark" aria-pressed={markedQuestions.includes(q.id)}
                       disabled={fullscreen.locked} onClick={() => setMarkedQuestions(ids =>
                         ids.includes(q.id) ? ids.filter(id => id !== q.id) : [...ids, q.id])}>
                       Đánh dấu câu {qIdx + 1}
                     </button>
                   )}
+                  {focusedMode&&<><h2 className="ssi-v4-question-prompt">{q.prompt}</h2>
+                    <p className="ssi-v4-question-hint">{q.questionType==='essay'?'Nhập câu trả lời tự luận.':q.questionType==='multi_choice'?'Chọn tất cả phương án phù hợp.':'Chọn một phương án phù hợp nhất.'}</p></>}
 
                   {q.questionType === 'essay' ? (
                     <div className="space-y-2">
                       <textarea
-                        rows={3}
+                        rows={focusedMode?7:3}
                         disabled={(!isAttemptRunning && !isStaffPreview)||quizSubmitting||isAttemptRunning&&(quizSeconds<=0||fullscreen.locked)}
                         value={essayVal}
                         onChange={(e) => {
@@ -863,6 +936,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                             }`}
                           >
                             {isRight&&<strong>Đáp án đúng</strong>}{isWrongSelected&&<strong>Chọn sai</strong>}
+                            {focusedMode&&<span className="ssi-v4-option-letter" aria-hidden="true">{String.fromCharCode(65+optIdx)}</span>}
                             <input
                               type={q.questionType === 'multi_choice' ? 'checkbox' : 'radio'}
                               name={`quiz-${q.id}`}
@@ -887,24 +961,34 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                       })}
                     </div>
                   )}
+                  {focusedMode&&<div className="ssi-v4-question-actions">
+                    <button type="button" className="ssi-v4-exam-button" disabled={questionLocked||qIdx===0} onClick={()=>jumpToQuestion(questions[qIdx-1].id)}>← Câu trước</button>
+                    <button type="button" className="ssi-v4-exam-button" disabled={questionLocked||!answered(q.id)} onClick={()=>{
+                      setQuizAnswers(prev=>({...prev,[q.id]:[]}));
+                      setQuizEssays(prev=>({...prev,[q.id]:''}));
+                      if(isAttemptRunning&&activeAttempt)void handleSaveQuizAnswer(activeAttempt.id,q.id,[],'');
+                    }}>Xóa trả lời</button>
+                    <button type="button" className="ssi-v4-exam-button is-primary" disabled={questionLocked||qIdx===questions.length-1} onClick={()=>jumpToQuestion(questions[qIdx+1].id)}>Câu tiếp →</button>
+                  </div>}
                 </div>
               );
             })}
             </div>
           </div>
+          </>
         )}
 
-        {isAttemptRunning&&<div role="status" aria-live="polite" className="text-sm text-[#56657A]">
-          {saveFailed ? 'Lưu thất bại — còn đáp án chưa được máy chủ xác nhận.' :
+        {isAttemptRunning&&(!focusedMode||saveFailed)&&<div role={focusedMode?undefined:'status'} aria-live={focusedMode?undefined:'polite'} className="text-sm text-[#56657A]">
+          {!focusedMode&&(saveFailed ? 'Lưu thất bại — còn đáp án chưa được máy chủ xác nhận.' :
             savePending ? 'Đang lưu đáp án…' :
-            saveConfirmed ? 'Đã lưu đáp án trên máy chủ.' : 'Chưa có đáp án để lưu.'}
+            saveConfirmed ? 'Đã lưu đáp án trên máy chủ.' : 'Chưa có đáp án để lưu.')}
           {saveFailed && <button type="button" className="ml-2 underline text-[#B91335]" disabled={fullscreen.locked} onClick={()=>void saveQueue.current?.flush().catch(e=>setQuizMessage(e.message))}>Thử lưu lại</button>}
         </div>}
         {quizMessage&&<p role="alert" className="text-sm text-[#B91335]">{quizMessage}</p>}
         {isAttemptRunning&&quizSeconds<=0&&<button type="button" disabled={quizSubmitting} className="text-sm underline" onClick={()=>void submitQuiz(true)}>Kiểm tra trạng thái bài trên máy chủ</button>}
-        <div className="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-[#E4E8F0]">
+        {(!focusedMode||reviewingQuiz||isAttemptRunning&&!fullscreen.full)&&<div className="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-[#E4E8F0]">
           <span className="text-xs text-[#5B6B84]">
-            {isAttemptRunning
+            {isAttemptRunning && focusedMode ? '' : isAttemptRunning
               ? 'Đáp án tự động lưu vào máy chủ khi bạn chọn.'
               : `Lượt đã thực hiện: ${myAttempts.length}/${refreshedQuiz.maxAttempts}`}
           </span>
@@ -935,7 +1019,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                 Tiếp tục lượt {ongoingAttempt.attemptNumber}
               </button>
             )}
-            {isAttemptRunning && activeAttempt && (
+            {isAttemptRunning && activeAttempt && (!focusedMode||reviewingQuiz) && (
               <button
                 type="button"
                 disabled={quizSubmitting||quizSeconds<=0||fullscreen.locked}
@@ -946,7 +1030,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
               </button>
             )}
           </div>
-        </div>
+        </div>}
       </div>
     );
   };
@@ -954,15 +1038,26 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   if (actor.role === 'learner' && room?.courseId === course.id) {
     const attemptUnavailable = room.attemptId &&
       !refreshedQuiz?.attempts.some(attempt => attempt.id === room.attemptId && attempt.learnerId === actor.id);
-    return <section className="ssi-exam-room" role="dialog" aria-label={refreshedQuiz?.title || 'Phòng kiểm tra'}>
-      <header className="ssi-exam-header">
-        <span>SSI Training / Kỳ kiểm tra</span>
-        <h1>{refreshedQuiz?.title || 'Phòng kiểm tra'}</h1>
-        {refreshedQuiz && <p>{refreshedQuiz.questions.length} câu hỏi · {refreshedQuiz.durationMinutes} phút</p>}
+    return <section className="ssi-exam-room ssi-v4-exam-page" role="dialog" aria-label={refreshedQuiz?.title || 'Phòng kiểm tra'}>
+      <header className="ssi-exam-header ssi-v4-exam-top">
+        <SsiLogoMark className="h-11 w-11 shrink-0"/>
+        <div className="ssi-v4-exam-brand"><span>SSI Training</span><h1>{refreshedQuiz?.title || 'Phòng kiểm tra'}</h1></div>
+        {isAttemptRunning?<div className="ssi-v4-exam-timer"><span>Thời gian còn lại (theo máy chủ):</span><strong>{formatTimer(quizSeconds)}</strong></div>:
+          <button type="button" className="ssi-v4-exam-button" onClick={closeQuiz}>Về kỳ kiểm tra</button>}
       </header>
       {refreshedQuiz && !attemptUnavailable ? renderQuiz() :
         <div className="ssi-exam-receipt"><p>{refreshedQuiz ? 'Không tìm thấy lượt thi trong tài khoản này.' : 'Bài kiểm tra không còn hiển thị trong khóa học này.'}</p>
           <button type="button" onClick={closeQuiz}>Quay lại khóa học</button></div>}
+    </section>;
+  }
+  if ((actor.role==='admin'||actor.role==='mentor')&&refreshedQuiz) {
+    return <section className="ssi-exam-room ssi-v4-exam-page" role="dialog" aria-label={refreshedQuiz.title}>
+      <header className="ssi-exam-header ssi-v4-exam-top"><SsiLogoMark className="h-11 w-11 shrink-0"/>
+        <div className="ssi-v4-exam-brand"><span>SSI Training · Xem thử đề</span><h1>{refreshedQuiz.title}</h1></div>
+        <button type="button" className="ssi-v4-exam-button" onClick={closeQuiz}>Đóng xem thử</button>
+      </header>
+      <div className="ssi-v4-preview-notice">Chế độ xem thử · Không tạo lượt thi hoặc ghi kết quả.</div>
+      {renderQuiz()}
     </section>;
   }
 
@@ -992,7 +1087,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
             <p className="text-sm text-[#5B6B84] leading-relaxed">{course.description}</p>
           </div>
 
-          <div className="w-60 shrink-0 p-4 rounded-xl bg-[#F5F6FA] border border-[#E4E8F0]">
+          {staff ? <div className="v4-course-admin-header"><StatusTag label={course.status} tone={mapWorkflowTone(course.status)}/><strong>{course.enrolledUserIds.length} học viên</strong>{actor.role === 'admin' && <button type="button" className="v4-btn" onClick={() => onManage?.('config')}>Sửa cấu hình khóa</button>}</div> : <div className="w-60 shrink-0 p-4 rounded-xl bg-[#F5F6FA] border border-[#E4E8F0]">
             <div className="flex items-center justify-between text-xs mb-1.5">
               <span className="text-[#5B6B84] font-medium">Tiến độ hoàn thành</span>
               <span className="font-mono-num font-bold text-[#24334B]">{progress}%</span>
@@ -1004,7 +1099,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
               Ngưỡng đạt: <strong className="text-[#24334B] font-mono-num">{course.passScore}/100</strong> ·{' '}
               Học liệu ≥ {course.completionCriteria.minMaterialPercent}%
             </div>
-          </div>
+          </div>}
         </div>
 
         {/* 8 Tabs */}
@@ -1036,7 +1131,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       </Panel>
 
       {/* TAB 1: Tổng quan */}
-      {activeTab === 'overview' && (
+      {activeTab === 'overview' && staff && onManage && <AdminCourseOverview course={course} state={state} selectTab={setActiveTab} onManage={onManage}/> }
+      {activeTab === 'overview' && !staff && (
         <div className="grid grid-cols-2 gap-5">
           {MOODLE_GROUPS.map((grp) => {
             const mats = grp.key === 'hoc_lieu' ? course.materials : [];
@@ -1156,7 +1252,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       )}
 
       {/* TAB 2: Đào tạo */}
-      {activeTab === 'training' && (
+      {activeTab === 'training' && staff && onManage && <div className="space-y-6"><AdminTrainingContent course={course} state={state} onManage={onManage} download={handleDownloadFile} initialItemId={initialItemId}/><CourseForum key={course.id} state={state} course={course} onRunMutation={onRunMutation} download={handleDownloadFile}/></div>}
+      {activeTab === 'training' && !staff && (
         <div className="space-y-6">
           {/* Materials */}
           <Panel className="p-6">
@@ -1312,7 +1409,9 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                     ? state.makeupLinks.find((m) => m.missedAttendanceId === att.id)
                     : undefined;
                   return (
-                    <div key={sess.id} className="py-3.5 flex items-center justify-between gap-4">
+                    <div key={sess.id} id={'course-session-' + sess.id} tabIndex={-1}
+                      data-calendar-target={initialTab==='training' && initialItemId===sess.id?'true':undefined}
+                      className="py-3.5 flex items-center justify-between gap-4">
                       <div>
                         <div className="text-sm font-semibold text-[#24334B]">{sess.title}</div>
                         <div className="text-xs text-[#5B6B84] font-mono-num mt-0.5">
@@ -1360,7 +1459,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
         <div className="space-y-4">
           <p className="text-sm text-[#5B6B84]">Mỗi bài kiểm tra có thời lượng, lượt làm và điểm riêng. Câu trả lời được lưu trong khi làm bài.</p>
             <Panel className="p-6">
-              <h2 className="text-lg font-semibold text-[#24334B] mb-4">Bài kiểm tra đánh giá</h2>
+              <div className="v4-card-head mb-4"><h2 className="text-lg font-semibold text-[#24334B]">Bài kiểm tra đánh giá</h2>{staff && onManage && <div className="v4-actions"><button className="v4-btn" onClick={() => onManage('quizzes')}>Chấm bài kiểm tra</button><button className="v4-btn primary" onClick={() => onManage('quiz')}>+ Tạo kỳ kiểm tra</button></div>}</div>
               {course.quizzes.length === 0 ? (
                 <p className="text-sm text-[#5B6B84]">Khóa học chưa có bài kiểm tra.</p>
               ) : (
@@ -1379,7 +1478,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                         <div className="ssi-quiz-summary flex items-start justify-between gap-2">
                           <div className="text-sm font-semibold text-[#24334B]">{qz.title}</div>
                           <StatusTag
-                            label={activeAtt?'Đang làm':latestDone?resultLabel(qz,latestDone):'Chưa làm'}
+                            label={staff ? qz.attempts.filter(a=>a.status!=='Đang làm').length+' lượt nộp' : activeAtt?'Đang làm':latestDone?resultLabel(qz,latestDone):'Chưa làm'}
                             tone={activeAtt?'warning':latestDone?pendingEssay(qz,latestDone)?'warning':'success':'neutral'}
                           />
                         </div>
@@ -1388,7 +1487,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                           <span>·</span>
                           <span>{qz.durationMinutes} phút</span>
                           <span>·</span>
-                          <span>Lượt: {myAttempts.length}/{qz.maxAttempts}</span>
+                          <span>{staff ? 'Tối đa '+qz.maxAttempts+' lượt/học viên' : 'Lượt: '+myAttempts.length+'/'+qz.maxAttempts}</span>
                         </div>
                         {qz.isHiddenScore && (
                           <div className="text-[11px] text-[#5B6B84] flex items-center gap-1">
@@ -1396,6 +1495,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                           </div>
                         )}
                         <div className="pt-1 flex flex-wrap justify-end gap-2">
+                          {staff && onManage && <button className="v4-btn" onClick={() => onManage('quizzes',qz.id)}>Xem lượt nộp &amp; chấm điểm</button>}
                           {(actor.role === 'admin' || actor.role === 'mentor') && (
                             <button type="button" className="px-3.5 py-1.5 rounded-lg border text-xs font-medium"
                               onClick={() => setReviewPolicy({
@@ -1468,7 +1568,9 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
           ) : (
             <div className="space-y-4">
               {courseJournals.map((item) => (
-                <div key={item.id} className="p-4 rounded-xl border border-[#E4E8F0] space-y-3">
+                <div key={item.id} id={'course-journal-' + item.id} tabIndex={-1}
+                  data-calendar-target={initialTab==='journal_kpi' && initialItemId===item.id?'true':undefined}
+                  className="p-4 rounded-xl border border-[#E4E8F0] space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="text-xs font-mono-num text-[#5B6B84]">
@@ -1537,6 +1639,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       )}
 
       {/* TAB 5: Checklist */}
+      {activeTab === 'checklist' && <SupplementalChecklistPanel key={course.id+actor.id} course={course} actor={actor} learners={state.users.filter(u=>u.role==='learner'&&u.accountStatus==='active'&&(course.activeEnrolledUserIds||course.enrolledUserIds).includes(u.id)&&(u.cohortIds?.includes(course.cohortId)||(u.cohortId===course.cohortId&&u.lifecycleStatus==='Đang tham gia')))} onRunMutation={onRunMutation}/>}
       {activeTab === 'checklist' && course.completionCriteria.checklistMode === 'assignment_count' && (
         <Panel className="p-6 space-y-4">
           <h2 className="text-lg font-semibold text-[#24334B]">Checklist theo bài tập được chấm</h2>
@@ -1672,9 +1775,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
           </Panel>
 
           <Panel className="p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-[#24334B]">
-              Biên bản buổi kèm cặp ({courseMeetings.length})
-            </h2>
+            <div className="v4-card-head"><h2 className="text-lg font-semibold text-[#24334B]">Biên bản buổi kèm cặp ({courseMeetings.length})</h2>{staff && <MentoringMeetingForm course={course} learners={courseLearners} now={state.serverVnNow.date} onRunMutation={onRunMutation}/>}</div>
             {courseMeetings.length === 0 ? (
               <p className="text-sm text-[#5B6B84]">Chưa có biên bản buổi kèm cặp nào.</p>
             ) : (
@@ -1687,7 +1788,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                   return (
                     <div key={mtg.id} className="p-4 rounded-xl border border-[#E4E8F0] space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-semibold text-[#24334B]">{mtg.title}</span>
+                        <span className="text-sm font-semibold text-[#24334B]">{mtg.title}{staff && <span className="block text-xs font-normal text-[#5B6B84] mt-1">{state.users.find(u=>u.id===mtg.learnerId)?.name || 'Học viên'}</span>}</span>
                         <span className="text-xs font-mono-num text-[#5B6B84]">
                           {formatVnDateTime(mtg.meetingAt)}
                         </span>

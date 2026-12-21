@@ -20,7 +20,7 @@ async function openRoom(page:Page, f:Awaited<ReturnType<typeof createFixture>>) 
   const room=page.getByRole('dialog',{name:'QA phòng thi V4'});
   await expect(room).toBeVisible();
   await expect(page.locator('.ssi-topbar')).toBeHidden();
-  await room.getByRole('button',{name:/Bắt đầu làm bài/}).click();
+  await room.getByRole('checkbox',{name:/Tôi đã đọc/}).check();await room.getByRole('button',{name:/Bắt đầu làm bài/}).click();
   await expect(room.getByRole('radio',{name:'A',exact:true})).toBeEnabled();
   return room;
 }

@@ -55,11 +55,11 @@ test('Clock-in notifies admin, checkout persists after reload without approving 
  try{
  await login(admin,f.admin);await login(learner,f.learner);
  await learner.getByRole('button',{name:'Chấm công',exact:true}).click();await learner.getByRole('button',{name:'Bắt đầu ca',exact:true}).click();
- await expect(learner.getByRole('button',{name:'Bắt đầu ca',exact:true})).toBeDisabled();
+ await expect(learner.getByRole('button',{name:'Bắt đầu ca',exact:true})).toHaveCount(0);
  const checkoutSaved=learner.waitForResponse(r=>r.url().endsWith('/api/attendance/clock-out')&&r.request().method()==='POST');
  await learner.getByRole('button',{name:'Kết thúc ca',exact:true}).click();expect((await checkoutSaved).status()).toBe(200);
- await expect(learner.getByRole('button',{name:'Kết thúc ca',exact:true})).toBeDisabled();
- await learner.reload();await expect(learner.getByRole('button',{name:'Kết thúc ca',exact:true})).toBeDisabled();
+ await expect(learner.getByRole('button',{name:'Kết thúc ca',exact:true})).toHaveCount(0);
+ await learner.reload();await expect(learner.getByRole('button',{name:'Kết thúc ca',exact:true})).toHaveCount(0);
  await admin.getByRole('button',{name:'Bảng công & xác nhận',exact:true}).click();
  await expect(admin.getByRole('row').filter({hasText:f.learner.username})).toBeVisible();
  const rec=await row<{id:string;check_in_status:string;check_out_status:string}>(rootDb.from('attendance_records').select('id,check_in_status,check_out_status').eq('user_id',f.learner.id).eq('archived',false).single());

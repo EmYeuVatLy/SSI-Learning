@@ -2,9 +2,9 @@
 @import "./dashboard-v4.css";
 
 @theme {
-  --font-sans: "Be Vietnam Pro", sans-serif;
-  --font-serif: "Be Vietnam Pro", sans-serif;
-  --font-mono: "Be Vietnam Pro", sans-serif;
+  --font-sans: "Segoe UI", Arial, sans-serif;
+  --font-serif: "Segoe UI", Arial, sans-serif;
+  --font-mono: "Segoe UI", Arial, sans-serif;
 }
 
 @layer base {

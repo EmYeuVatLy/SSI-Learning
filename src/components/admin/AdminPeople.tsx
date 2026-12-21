@@ -1,3 +1,4 @@
+import { MetricCard, PanelTitle } from '../v4/Primitives';
 import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -34,6 +35,7 @@ interface AdminPeopleProps {
 export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMutation }) => {
   const [query, setQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
+  const [roleFilter,setRoleFilter]=useState("all");
   const [roleUser,setRoleUser]=useState<UserProfile|null>(null);
   const [nextRole,setNextRole]=useState<UserProfile['role']>('mentor');
   const [roleReason,setRoleReason]=useState('');
@@ -101,6 +103,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
 
   // History drawer/modal
   const [historyUser, setHistoryUser] = useState<UserProfile | null>(null);
+  const [menuUser,setMenuUser]=useState<UserProfile|null>(null);
 
   const visibleLearners = useMemo(() => getVisibleUsersForActor(state, actor), [state, actor]);
   const staffAccounts = useMemo(
@@ -108,11 +111,14 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
     [state.users, showArchived]
   );
   const showPrivate = canViewPrivateProfile(actor);
+  const metricStaff=actor.role==="admin"?state.users.filter(u=>u.role!=="learner"&&!u.archivedAt):[];
 
   const filteredLearners = useMemo(() => {
     const q = query.trim().toLowerCase();
     return visibleLearners.filter((u) => {
       if (Boolean(u.archivedAt) !== showArchived) return false;
+      if (roleFilter==='locked' && u.accountStatus !== 'locked') return false;
+      if (roleFilter==='active' && u.accountStatus !== 'active') return false;
       if (cohortFilter !== 'all' && u.cohortId !== cohortFilter && !(u.cohortIds||[]).includes(cohortFilter)) return false;
       if (!q) return true;
       return (
@@ -122,7 +128,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
         u.username.toLowerCase().includes(q)
       );
     });
-  }, [visibleLearners, cohortFilter, query, showArchived]);
+  }, [visibleLearners, cohortFilter, query, showArchived,roleFilter]);
 
   const targetCourse = useMemo(
     () => state.courses.find((c) => c.id === targetCourseId) || state.courses[0],
@@ -214,26 +220,26 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="v4-page-stack">
+      <div className="v4-page-head v4-strict-head">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
-            Nhân sự &amp; Ghi danh đợt thực tập
+            Nhân sự &amp; ghi danh
           </h1>
           <p className="text-sm text-[#5B6B84] mt-1">
-            Cấp phát tài khoản nội bộ, phân công mentor theo đợt, theo dõi 4 mốc thời gian thực tập và ghi danh nguyên tử nhiều học viên.
+            Quản lý tài khoản, phân quyền và vòng đời thực tập.
           </p>
         </div>
 
         {actor.role === 'admin' && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="v4-strict-actions">
             <button
               type="button"
               onClick={() => setMentorModalOpen(true)}
               className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-[#E4E8F0] bg-white text-[#24334B] text-xs font-semibold hover:border-[#D7193F]"
             >
               <Users className="w-4 h-4 text-[#D7193F]" />
-              Phân công Mentor
+              Phân công mentor
             </button>
             <button
               type="button"
@@ -244,7 +250,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
               className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-[#E4E8F0] bg-white text-[#24334B] text-xs font-semibold hover:border-[#D7193F]"
             >
               <PlusIconFallback />
-              Tạo tài khoản mới
+              Tạo tài khoản
             </button>
             <button
               type="button"
@@ -256,7 +262,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] whitespace-nowrap"
             >
               <UserPlus className="w-4 h-4" />
-              Ghi danh vào khóa học
+              Ghi danh
             </button>
           </div>
         )}
@@ -271,8 +277,14 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
         </div>
       )}
 
+      <div className="v4-strict-grid4">
+        <MetricCard label="Tổng tài khoản" value={visibleLearners.filter(u=>!u.archivedAt).length + metricStaff.length} detail="Trong danh sách quản lý" icon={<Users size={17}/>}/>
+        <MetricCard label="Thực tập sinh" value={visibleLearners.filter(u=>!u.archivedAt).length} detail="Đã tạo tài khoản" icon={<Users size={17}/>}/>
+        <MetricCard label="Mentor" value={actor.role==='admin'?metricStaff.filter(u=>u.role==='mentor').length:'—'} detail="Hướng dẫn đào tạo" icon={<Users size={17}/>}/>
+        <MetricCard label="Tài khoản hoạt động" value={[...visibleLearners,...metricStaff].filter(u=>!u.archivedAt&&u.accountStatus==='active').length} detail="Được phép truy cập" icon={<UserPlus size={17}/>}/>
+      </div>
       {/* Search & Filter */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="v4-strict-toolbar">
         <div className="relative w-72">
           <Search className="w-4 h-4 text-[#56657A] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -297,11 +309,14 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
             </option>
           ))}
         </select>
+        <select aria-label="Trạng thái tài khoản học viên" value={roleFilter} onChange={e=>setRoleFilter(e.target.value)} className="v4-btn"><option value="all">Tất cả trạng thái</option><option value="active">Đang hoạt động</option><option value="locked">Đã khóa</option></select>
+        <button className="v4-btn" type="button" onClick={()=>{setRoleFilter('all');setQuery('');setCohortFilter('all');setShowArchived(false)}}>Đặt lại</button>
         {actor.role === 'admin' && <label className="flex items-center gap-2 text-xs text-[#24334B]"><input type="checkbox" checked={showArchived} onChange={e=>setShowArchived(e.target.checked)} />Xem tài khoản đã ẩn</label>}
       </div>
 
       {/* Learners Directory Table */}
       <Panel className="overflow-hidden">
+        <PanelTitle title="Danh sách nhân sự" actions={<span className="v4-muted">{filteredLearners.length} học viên</span>}/>
         {filteredLearners.length === 0 ? (
           <div className="p-6">
             <EmptyState
@@ -360,75 +375,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                         {showPrivate ? <span>{u.privateNote || '—'}</span> : '—'}
                       </td>
                       <td data-label="Thao tác" className="py-3.5 px-4 text-right">
-                        <div className="ssi-people-actions">
-                          <button
-                            type="button"
-                            onClick={() => setHistoryUser(u)}
-                            className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#24334B]"
-                            title="Lịch sử vòng đời"
-                          >
-                            <History className="w-4 h-4" />
-                          </button>
-                          {actor.role === 'admin' && (
-                            <>
-                              {!u.archivedAt&&<button type="button" onClick={()=>{setRoleUser(u);setNextRole('mentor');setRoleReason('');}} aria-label="Đổi vai trò" title="Đổi vai trò" className="px-2.5 py-1.5 rounded-lg border text-xs">Vai trò</button>}
-                              {u.membershipId && (
-                                <button
-                                  type="button"
-                                  onClick={() => openLifecycleEditor(u)}
-                                  className="px-2.5 py-1.5 rounded-lg border border-[#E4E8F0] text-xs font-medium text-[#24334B] hover:border-[#D7193F]"
-                                >
-                                  4 mốc &amp; Đợt
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActionUser({ user: u, kind: 'reset' });
-                                  setActionPassword('');
-                                  setRequirePasswordChange(true);
-                                  setActionReason('');
-                                }}
-                                title="Đặt lại mật khẩu"
-                                aria-label="Đặt lại mật khẩu"
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E4E8F0] text-xs font-medium text-[#5B6B84] hover:text-[#D7193F]"
-                              >
-                                <KeyRound className="w-4 h-4" />
-                                Mật khẩu
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActionUser({ user: u, kind: 'google' });
-                                  setActionGoogleEmail('');
-                                  setActionGoogleApproved(true);
-                                  setActionReason('');
-                                }}
-                                title="Liên kết Google Allowlist"
-                                className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#24334B]"
-                              >
-                                <ShieldCheck className="w-4 h-4" />
-                              </button>
-                              {!u.archivedAt && <button
-                                type="button"
-                                onClick={() => {
-                                  setActionUser({ user: u, kind: 'lock' });
-                                  setActionReason('');
-                                }}
-                                title={u.accountStatus === 'locked' ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}
-                                className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#D7193F]"
-                              >
-                                {u.accountStatus === 'locked' ? (
-                                  <Unlock className="w-4 h-4 text-emerald-700" />
-                                ) : (
-                                  <Lock className="w-4 h-4" />
-                                )}
-                              </button>}
-                              {enrolledCount > 0 && !u.archivedAt && <button type="button" onClick={()=>{setRemovalUser(u);setRemovalKind('course');setRemovalCourseId(state.courses.find(c=>c.enrolledUserIds.includes(u.id))?.id||'');setRemovalReason('');}} title="Gỡ khỏi một khóa học" aria-label={`Gỡ ${u.name} khỏi khóa học`} className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#D7193F]"><UserMinus className="w-4 h-4" /></button>}
-                              <button type="button" onClick={()=>{setRemovalUser(u);setRemovalKind(u.archivedAt?'restore':'archive');setRemovalReason('');}} title={u.archivedAt?'Khôi phục tài khoản đã ẩn':'Ẩn tài khoản và khóa đăng nhập'} aria-label={`${u.archivedAt?'Khôi phục':'Ẩn'} tài khoản ${u.name}`} className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#D7193F]"><Trash2 className="w-4 h-4" /></button>
-                            </>
-                          )}
-                        </div>
+                        <div className="ssi-people-actions"><button type="button" className="v4-link" onClick={()=>setHistoryUser(u)}>Hồ sơ</button><button type="button" className="v4-btn v4-people-dots" aria-label={'Thao tác '+u.name} onClick={()=>setMenuUser(u)}>⋯</button></div>
                       </td>
                     </tr>
                   );
@@ -483,6 +430,78 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
       )}
 
       {/* CREATE USER MODAL */}
+      <Modal open={!!menuUser} title={'Thao tác · '+(menuUser?.name||'')} onClose={()=>setMenuUser(null)} maxWidth="max-w-md">
+        {menuUser&&[menuUser].map(u=>{const enrolledCount=state.courses.filter(c=>c.enrolledUserIds.includes(u.id)).length;return <div key={u.id}>                        <div className="v4-people-menu" onClick={e=>{if((e.target as HTMLElement).closest("button"))setMenuUser(null)}}>
+                          <button
+                            type="button"
+                            onClick={() => setHistoryUser(u)}
+                            className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#24334B]"
+                            title="Lịch sử vòng đời"
+                          >
+                            <History className="w-4 h-4" /> Lịch sử vòng đời
+                          </button>
+                          {actor.role === 'admin' && (
+                            <>
+                              {!u.archivedAt&&<button type="button" onClick={()=>{setRoleUser(u);setNextRole('mentor');setRoleReason('');}} aria-label="Đổi vai trò" title="Đổi vai trò" className="px-2.5 py-1.5 rounded-lg border text-xs">Vai trò</button>}
+                              {u.membershipId && (
+                                <button
+                                  type="button"
+                                  onClick={() => openLifecycleEditor(u)}
+                                  className="px-2.5 py-1.5 rounded-lg border border-[#E4E8F0] text-xs font-medium text-[#24334B] hover:border-[#D7193F]"
+                                >
+                                  4 mốc &amp; Đợt
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActionUser({ user: u, kind: 'reset' });
+                                  setActionPassword('');
+                                  setRequirePasswordChange(true);
+                                  setActionReason('');
+                                }}
+                                title="Đặt lại mật khẩu"
+                                aria-label="Đặt lại mật khẩu"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E4E8F0] text-xs font-medium text-[#5B6B84] hover:text-[#D7193F]"
+                              >
+                                <KeyRound className="w-4 h-4" />
+                                Mật khẩu
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActionUser({ user: u, kind: 'google' });
+                                  setActionGoogleEmail('');
+                                  setActionGoogleApproved(true);
+                                  setActionReason('');
+                                }}
+                                title="Liên kết Google Allowlist"
+                                className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#24334B]"
+                              >
+                                <ShieldCheck className="w-4 h-4" /> Liên kết Google
+                              </button>
+                              {!u.archivedAt && <button
+                                type="button"
+                                onClick={() => {
+                                  setActionUser({ user: u, kind: 'lock' });
+                                  setActionReason('');
+                                }}
+                                title={u.accountStatus === 'locked' ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}
+                                className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#D7193F]"
+                              >
+                                {u.accountStatus === 'locked' ? (
+                                  <Unlock className="w-4 h-4 text-emerald-700" />
+                                ) : (
+                                  <Lock className="w-4 h-4" />
+                                )} {u.accountStatus==="locked"?"Mở khóa tài khoản":"Khóa tài khoản"}
+                              </button>}
+                              {enrolledCount > 0 && !u.archivedAt && <button type="button" onClick={()=>{setRemovalUser(u);setRemovalKind('course');setRemovalCourseId(state.courses.find(c=>c.enrolledUserIds.includes(u.id))?.id||'');setRemovalReason('');}} title="Gỡ khỏi một khóa học" aria-label={`Gỡ ${u.name} khỏi khóa học`} className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#D7193F]"><UserMinus className="w-4 h-4" /> Gỡ khỏi khóa học</button>}
+                              <button type="button" onClick={()=>{setRemovalUser(u);setRemovalKind(u.archivedAt?'restore':'archive');setRemovalReason('');}} title={u.archivedAt?'Khôi phục tài khoản đã ẩn':'Ẩn tài khoản và khóa đăng nhập'} aria-label={`${u.archivedAt?'Khôi phục':'Ẩn'} tài khoản ${u.name}`} className="p-1.5 rounded-lg border border-[#E4E8F0] text-[#5B6B84] hover:text-[#D7193F]"><Trash2 className="w-4 h-4" /> {u.archivedAt?"Khôi phục tài khoản":"Ẩn tài khoản"}</button>
+                            </>
+                          )}
+                        </div>
+</div>})}
+      </Modal>
       <Modal
         open={createUserOpen}
         onClose={() => setCreateUserOpen(false)}
@@ -843,7 +862,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                   value={bulkText}
                   onChange={(e) => setBulkText(e.target.value)}
                   aria-label="Dán danh sách mã hoặc username để ghi danh hàng loạt"
-                  placeholder={'kiennt.intern@ssi\nSSI-TTS-002'}
+                  placeholder={'hocvien.qa@example.invalid\nSSI-TTS-002'}
                   className="w-full px-3 py-2 rounded-lg border border-[#E4E8F0] bg-white text-xs font-mono-num"
                 />
               </div>
