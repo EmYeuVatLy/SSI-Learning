@@ -1,5 +1,9 @@
 # Android thử nghiệm SSI Training
 
+### 0.3.17 · Xóa vĩnh viễn tài khoản đã ẩn
+
+VersionCode 19 yêu cầu migration 0073. Quản trị viên vào **Nhân sự**, chọn **Xem tài khoản đã ẩn** rồi **Xóa vĩnh viễn**. Nhập đúng mã nhân sự và lý do để xác nhận. Sau khi xóa, có thể dùng lại tên đăng nhập và mã nhân sự. Tài khoản mới có ID mới và không kế thừa lịch sử học tập hay chấm công. Nhật ký quản trị vẫn được giữ. Nếu tài khoản còn tệp hoặc liên kết dùng chung chặn việc xóa, hệ thống sẽ báo lỗi và giữ nguyên dữ liệu.
+
 ### 0.3.16 · Quản lý học viên trong từng khóa
 
 VersionCode 18 bổ sung nút **Quản lý học viên** ở thẻ khóa dành cho admin. Có tìm kiếm theo tên/mã/tài khoản, xác nhận kèm lý do và khóa thao tác trong lúc đang lưu. Loại học viên chỉ đình chỉ ghi danh của khóa đã chọn; giữ tài khoản, điểm, lịch sử và các khóa khác. Web desktop có nút **Học viên** trong bảng khóa. Dùng API gỡ ghi danh hiện có, không cần migration mới.
