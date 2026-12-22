@@ -8,7 +8,7 @@ test('Admin selects whether a reset password must be changed at login',async({pa
   await page.goto('/login');await page.locator('#login-username').fill(f.admin.username);await page.locator('#login-password').fill(f.admin.password);await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
   await expect(page.locator('aside svg[aria-label="SSI"]')).toBeVisible();
   await page.getByRole('button',{name:'Nhân sự & ghi danh',exact:true}).click();
-  const row=page.getByRole('row').filter({hasText:f.peer.username});await row.getByRole('button',{name:'Đặt lại mật khẩu',exact:true}).click();
+  const row=page.getByRole('row').filter({hasText:f.peer.username});await row.getByRole('button',{name:/^Thao tác /}).click();await page.getByRole('dialog',{name:/^Thao tác/}).getByRole('button',{name:'Đặt lại mật khẩu',exact:true}).click();
   const modal=page.getByRole('dialog',{name:/Đặt lại mật khẩu/});const toggle=modal.getByRole('checkbox',{name:'Yêu cầu học viên đổi mật khẩu sau khi đăng nhập',exact:true});await expect(toggle).toBeChecked();await toggle.uncheck();
   const temporary=randomBytes(18).toString('base64url');await modal.locator('#reset-password').fill(temporary);await modal.locator('input[type="text"]').last().fill('QA hỗ trợ quên mật khẩu');
   const saved=page.waitForResponse(r=>r.url().endsWith(`/api/admin/users/${f.peer.id}/reset-password`)&&r.request().method()==='POST');await modal.getByRole('button',{name:'Xác nhận',exact:true}).click();const response=await saved;expect(response.status()).toBe(200);expect(response.request().postDataJSON().requirePasswordChange).toBe(false);await expect(modal).toHaveCount(0);

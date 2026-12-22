@@ -13,13 +13,13 @@ test('reviewer archives, trashes and restores a journal while dashboard data rem
  const card=page.locator('div.rounded-2xl').filter({has:page.getByRole('heading',{name:'Nhật ký KPI · QA nhật ký lưu trữ',exact:true})}).last();
  await expect(card).toBeVisible();
  await card.getByRole('button',{name:'Lưu trữ',exact:true}).click();await expect(card).toHaveCount(0);
- await page.getByRole('group',{name:'Lọc lưu trữ'}).getByRole('button',{name:'Lưu trữ',exact:true}).click();await expect(card).toBeVisible();
- await page.reload();await page.getByRole('group',{name:'Lọc lưu trữ'}).getByRole('button',{name:'Lưu trữ',exact:true}).click();await expect(card).toBeVisible();
+ await page.getByRole('group',{name:'Trạng thái hồ sơ'}).getByRole('button',{name:'Lưu trữ',exact:true}).click();await expect(card).toBeVisible();
+ await page.reload();await page.getByRole('group',{name:'Trạng thái hồ sơ'}).getByRole('button',{name:'Lưu trữ',exact:true}).click();await expect(card).toBeVisible();
  await card.getByRole('button',{name:'Xóa khỏi danh sách'}).click();const dialog=page.getByRole('dialog',{name:'Chuyển vào thùng rác'});
  await dialog.getByRole('button',{name:'Chuyển vào thùng rác',exact:true}).click();await expect(card).toHaveCount(0);
- await page.getByRole('group',{name:'Lọc lưu trữ'}).getByRole('button',{name:'Thùng rác'}).click();await expect(card).toBeVisible();
+ await page.getByRole('group',{name:'Trạng thái hồ sơ'}).getByRole('button',{name:'Thùng rác'}).click();await expect(card).toBeVisible();
  await card.getByRole('button',{name:'Khôi phục'}).click();await expect(card).toHaveCount(0);
- await page.getByRole('group',{name:'Lọc lưu trữ'}).getByRole('button',{name:'Đang hiển thị'}).click();await expect(card).toBeVisible();
+ await page.getByRole('group',{name:'Trạng thái hồ sơ'}).getByRole('button',{name:'Tất cả',exact:true}).click();await expect(card).toBeVisible();
  }finally{await f.cleanup()}
 });
 test('notification archive can be restored on phone',async({page})=>{

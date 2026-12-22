@@ -54,7 +54,7 @@ test('Clock-in notifies admin, checkout persists after reload without approving 
  const a=await browser.newContext(),b=await browser.newContext();const admin=await a.newPage(),learner=await b.newPage();
  try{
  await login(admin,f.admin);await login(learner,f.learner);
- await learner.getByRole('button',{name:'Chấm công',exact:true}).click();await learner.getByRole('button',{name:'Bắt đầu ca',exact:true}).click();
+ await learner.getByRole('navigation',{name:'Điều hướng chính'}).getByRole('button',{name:'Chấm công',exact:true}).click();await learner.getByRole('button',{name:'Bắt đầu ca',exact:true}).click();
  await expect(learner.getByRole('button',{name:'Bắt đầu ca',exact:true})).toHaveCount(0);
  const checkoutSaved=learner.waitForResponse(r=>r.url().endsWith('/api/attendance/clock-out')&&r.request().method()==='POST');
  await learner.getByRole('button',{name:'Kết thúc ca',exact:true}).click();expect((await checkoutSaved).status()).toBe(200);

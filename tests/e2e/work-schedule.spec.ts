@@ -31,7 +31,7 @@ test("learner votes a weekly schedule; admin approves, mentor rejects a change a
   }
   try {
     await login(learner, f.learner);
-    await learner
+    await learner.getByRole("navigation",{name:"Điều hướng chính"})
       .getByRole("button", { name: "Chấm công", exact: true })
       .click();
     await expect(
@@ -82,7 +82,7 @@ test("learner votes a weekly schedule; admin approves, mentor rejects a change a
     await expect(dialog).toHaveCount(0);
     await learner.reload();
     await expect(
-      learner.getByText(workDaysLabel([weekday]), {
+      learner.getByRole("heading", {name:workDaysLabel([weekday]),
         exact: true,
       }),
     ).toBeVisible();
@@ -135,7 +135,7 @@ test("learner votes a weekly schedule; admin approves, mentor rejects a change a
       }),
     ).toBeVisible();
     await expect(
-      learner.getByText(workDaysLabel([weekday]), {
+      learner.getByRole("heading", {name:workDaysLabel([weekday]),
         exact: true,
       }),
     ).toBeVisible();

@@ -702,7 +702,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                     <td><StatusTag label={course.status} tone={mapWorkflowTone(course.status)} /></td>
                     <td><div className="ssi-course-table-actions">
                       <button type="button" onClick={() => onOpenCourse(course.id)} className="ssi-course-open">Mở khóa</button>
-                      <details className="v4-course-action-menu">
+                      <details className="v4-course-action-menu" onClick={event=>{if((event.target as HTMLElement).closest('button.ssi-course-edit'))event.currentTarget.open=false;}}>
                         <summary aria-label={`Thao tác khác · ${course.code}`} title="Thao tác khác">⋯</summary>
                         <div className="v4-course-action-items">
                       {actor.role === 'admin' && <button type="button" onClick={() => openEditCourseModal(course)} className="ssi-course-edit">Sửa</button>}

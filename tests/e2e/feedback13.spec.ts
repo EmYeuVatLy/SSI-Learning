@@ -32,7 +32,7 @@ test("sidebar collapses, submission validates both fields and pending status is 
   await login(page, f.learner);
   expect(
     await page.locator("html").evaluate((e) => getComputedStyle(e).fontFamily),
-  ).toContain("Be Vietnam Pro");
+  ).toContain("Segoe UI");
   await page
     .getByRole("button", { name: "Thu gọn thanh bên", exact: true })
     .click();
@@ -186,21 +186,16 @@ test("admin publishes a holiday range and learners see every date in pale red", 
       .getByRole("navigation", { name: "Điều hướng chính" })
       .getByRole("button", { name: "Lịch học", exact: true })
       .click();
-    while (
-      !(await learner
-        .getByRole("heading", { name: "Tháng 2/2027", exact: true })
-        .isVisible())
-    )
-      await learner
-        .getByRole("button", { name: "Tháng sau", exact: true })
-        .click();
-    await expect(learner.locator("[data-holiday=true]")).toHaveCount(7);
-    await expect(
-      learner.getByRole("button", {
-        name: "04/02/2027 · Tết thử nghiệm QA",
-        exact: true,
-      }),
-    ).toHaveClass(/bg-rose-50/);
+    await learner.getByRole("button", { name: "Chọn tháng và năm", exact: true }).click();
+    await learner.getByLabel("Chọn năm", {exact:true}).selectOption("2027");
+    await learner.getByLabel("Chọn tháng", {exact:true}).selectOption("1");
+    await learner.getByRole("button", { name: "Xong", exact: true }).click();
+    for (let day=4;day<=10;day++) {
+      const cell=learner.locator('[data-date="2027-02-'+String(day).padStart(2,"0")+'"]');
+      await expect(cell).toHaveAttribute("data-holiday", "true");
+      await expect(cell).toHaveCSS("background-color", "rgb(253, 245, 246)");
+      await expect(cell.getByRole("button",{name:new RegExp(String(day).padStart(2,"0")+"/02/2027 · .*Tết thử nghiệm QA")})).toBeVisible();
+    }
     await learner.screenshot({ path: ".review/feedback13-holidays.png" });
   } finally {
     await ac.close();

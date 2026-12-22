@@ -60,7 +60,9 @@ test('attendance resets at Vietnamese midnight while the page remains open', asy
     await expect(page.locator('.ssi-shell')).toBeVisible();
     await page.goto('/hoc-vien/cham-cong');
     const start = page.getByRole('button', { name: 'Bắt đầu ca', exact: true });
+    await expect(page.getByRole('button', { name: 'Kết thúc ca', exact: true })).toBeVisible();
     await expect(start).toHaveCount(0);
+    await page.bringToFront();
     const midnight = new Date(getVnNow().date + 'T23:59:59.500+07:00');
     const offset = midnight.getTime() - Date.now();
     // Focus also triggers the session/workspace probes. All mocked server clocks
@@ -71,9 +73,10 @@ test('attendance resets at Vietnamese midnight while the page remains open', asy
         ...response.headers(), 'x-server-time': new Date(Date.now() + offset).toISOString(),
       } });
     });
-    const time = page.waitForResponse(response => response.url().endsWith('/api/time'));
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await time;
+    await Promise.all([
+      page.waitForResponse(response => response.url().endsWith('/api/time') && response.ok()),
+      page.evaluate(() => window.dispatchEvent(new Event('focus'))),
+    ]);
     await expect(start).toBeEnabled();
     const nextDay = getVnNow(new Date(midnight.getTime() + 1000)).date.split('-').reverse().join('/');
     await expect(page.locator('.v4-clock-row')).toContainText(nextDay);

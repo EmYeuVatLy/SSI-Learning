@@ -20,9 +20,9 @@ export async function qaCourseCard(
   const card = page.locator(`[data-course-id="${f.courseId}"]`);
   await expect(card).toHaveCount(1);
   if (!(await card.isVisible())) {
-    const row = page.getByRole("region", { name: "Danh sách khóa học" }).locator("tr", {
-      has: page.getByRole("button", { name: "Chi tiết", exact: true }),
-    }).filter({ hasText: data.code });
+    const row = page.getByRole("region", { name: "Danh sách khóa học" }).getByRole("row").filter({ hasText: data.code });
+    await expect(row).toHaveCount(1);
+    await row.getByLabel("Thao tác khác · " + data.code, { exact: true }).click();
     await row.getByRole("button", { name: "Chi tiết", exact: true }).click();
     await expect(card).toBeVisible();
   }

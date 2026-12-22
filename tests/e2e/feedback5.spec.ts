@@ -102,7 +102,7 @@ test("staff preview is interactive and learner starts, answers and submits an ac
     await expect(
       preview.getByRole("radio", { name: "2", exact: true }),
     ).toBeChecked();
-    await preview.getByRole("button", { name: "Dừng xem thử", exact: true }).click();
+    await preview.getByRole("button", { name: "Đóng xem thử", exact: true }).click();
     await login(learner, f.learner);
     await course(learner);
     await learner
@@ -236,7 +236,7 @@ test("admin publishes an activity and learner adds a personal calendar note", as
       learner.getByText("Tham quan chi nhánh QA", { exact: true }),
     ).toBeVisible();
     await learner
-      .getByRole("button", { name: "Thêm ghi chú cá nhân", exact: true })
+      .getByRole("button", { name: "Ghi chú cá nhân", exact: true })
       .click();
     const note = learner.getByRole("dialog");
     await note.getByLabel("Tiêu đề ghi chú").fill("Chuẩn bị sổ tay QA");
@@ -245,7 +245,7 @@ test("admin publishes an activity and learner adds a personal calendar note", as
       .click();
     await expect(note).toHaveCount(0);
     await expect(
-      learner.getByText("Chuẩn bị sổ tay QA", { exact: true }),
+      learner.locator('[data-calendar-panel="day"]').getByText("Chuẩn bị sổ tay QA", { exact: true }),
     ).toBeVisible();
     await admin.reload();
     await expect(admin.getByText("Tham quan chi nhánh QA", { exact: true })).toBeVisible();

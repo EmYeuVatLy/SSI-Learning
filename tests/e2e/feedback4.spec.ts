@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { api, createFixture, type QaUser } from '../helpers/qa.ts';
 import { openQaCourse, qaCourseCard } from '../helpers/course-ui.ts';
+import {getVnNow} from '../../shared/time';
 
 async function login(page: Page, actor: QaUser) {
   await page.goto('/login');
@@ -71,8 +72,9 @@ test('calendar note without date, edit, schedule and remove from private card', 
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/hoc-vien/lich-hoc');
     const btn = (name: string) => page.getByRole('button', { name, exact: true });
-    await btn('Thêm ghi chú cá nhân').click();
+    await btn('Ghi chú cá nhân').click();
     const form = page.getByRole('dialog');
+    await form.getByText('Tùy chọn nâng cao',{exact:true}).click();
     await form.getByLabel('Khóa học của sự kiện').selectOption(f.courseId);
     await form.getByLabel('Tiêu đề ghi chú').fill('QA cá nhân');
     await form.getByLabel('Nội dung ghi chú').fill('Nội dung riêng tư');
@@ -82,13 +84,16 @@ test('calendar note without date, edit, schedule and remove from private card', 
     await expect(form).toHaveCount(0);
     await page.getByText('QA cá nhân', { exact: true }).click();
     await btn('Chỉnh sửa ghi chú').click();
+    await form.getByText('Tùy chọn nâng cao',{exact:true}).click();
     await form.getByLabel('Đặt lịch cho ghi chú').check();
-    await form.getByLabel('Giờ', { exact: true }).fill('09:00');
+    await form.getByLabel('Ngày',{exact:true}).fill(getVnNow().date);
+    await form.getByLabel('Thời gian', { exact: true }).fill('09:00');
     await form.getByLabel('Địa điểm hoặc liên kết').fill('https://example.com/qa');
     await form.getByLabel('Tiêu đề ghi chú').fill('QA đặt lịch');
     await btn('Lưu ghi chú').click();
     await expect(form).toHaveCount(0);
-    await page.getByText('QA đặt lịch', { exact: true }).click();
+    await page.getByRole('button',{name:'Hôm nay',exact:true}).click();
+    await page.locator('[data-calendar-panel="day"]').getByRole('button',{name:/QA đặt lịch/}).click();
     await expect(form.getByText(/· 09:00/)).toBeVisible();
     await expect(form.getByRole('link')).toHaveAttribute('href', 'https://example.com/qa');
     await expect(form.getByText('Nội dung riêng tư', { exact: true })).toBeVisible();
@@ -97,6 +102,7 @@ test('calendar note without date, edit, schedule and remove from private card', 
     await btn('Xóa ghi chú').click();
     await expect(form).toHaveCount(0);
     await expect(page.getByText('QA đặt lịch', { exact: true })).toHaveCount(0);
+    await expect(page.locator('[data-calendar-event-id]').filter({hasText:'QA đặt lịch'})).toHaveCount(0);
   } finally {
     await f.cleanup();
   }
@@ -115,7 +121,8 @@ test('admin can send a course to trash and restore by verified ID', async ({ pag
     const row = page.locator('[data-shelf-id="' + f.courseId + '"]');
     await row.getByRole('button', { name: 'Khôi phục' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Khôi phục' }).click();
-    await expect(card).toBeVisible();
+    await page.getByRole('group',{name:'Danh mục khóa học và đợt'}).getByRole('button',{name:/^Khóa học/}).click();
+    await expect(await qaCourseCard(page,f)).toBeVisible();
   } finally {
     await f.cleanup();
   }
@@ -131,7 +138,7 @@ test('logout displays a spinner during the request then the signed-out alert', a
       await pending;
       await r.continue();
     });
-    await page.locator('header').getByRole('button').filter({ hasText: f.learner.username }).click();
+    await page.getByRole('button',{name:'Tài khoản',exact:true}).click();
     await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
     try {
       await expect(page.getByText('Đang đăng xuất…')).toBeVisible();

@@ -526,6 +526,8 @@ export const AppShell: React.FC<AppShellProps> = ({
                   setAvatarOpen((o) => !o);
                   setBellOpen(false);
                 }}
+                aria-label="Tài khoản"
+                aria-expanded={avatarOpen}
                 className="ssi-v4-account flex items-center gap-2.5 pl-1.5 pr-2.5 py-1 rounded-xl border border-[#E4E8F0] bg-white hover:bg-[#F5F6FA] transition-colors"
               >
                 <div className="w-8 h-8 rounded-lg bg-[#24334B] text-white text-xs font-semibold flex items-center justify-center">

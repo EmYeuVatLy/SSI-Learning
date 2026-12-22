@@ -54,6 +54,7 @@ test("phone learner requests a holiday exception and assigned mentor approves th
       learner.getByRole("button", { name: "Bắt đầu ca", exact: true }),
     ).toBeDisabled();
     await mentor.goto("/quan-tri/cham-cong");
+    await mentor.getByRole("group",{name:"Phân mục bảng công"}).getByRole("button",{name:"Ngoại lệ",exact:true}).click();
     await mentor
       .getByRole("row")
       .filter({ hasText: f.learner.username })
