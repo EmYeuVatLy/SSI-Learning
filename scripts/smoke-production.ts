@@ -55,7 +55,7 @@ try{
    const login=page.waitForResponse(r=>r.url().endsWith('/api/auth/login')&&r.request().method()==='POST');
    await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();assert.equal((await login).status(),200);
    await page.locator('.ssi-shell').waitFor();await page.evaluate(()=>document.fonts.ready);
-   assert((await page.locator('body').evaluate(e=>getComputedStyle(e).fontFamily)).includes('Be Vietnam Pro'));
+   assert((await page.locator('body').evaluate(e=>getComputedStyle(e).fontFamily)).includes('Segoe UI'));
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    const workspace=await context.request.get(origin+'/api/workspace');assert.equal(workspace.status(),200);const body=await workspace.json();assert(body.syncToken);
    if(role==='learner'){assert.equal(body.users.length,1);assert.equal(body.users[0].id,id);}
