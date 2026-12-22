@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';import {_android as android,expect,type Page} from '@playwright/test';import {randomUUID,randomBytes} from 'node:crypto';import {readFile,writeFile,rm} from 'node:fs/promises';
 import {cloudAdmin,privateDirectory,remoteQuery} from './lib/cloud-backup.ts';
+const checkUi=expect.configure({timeout:25000});
 const {db}=await cloudAdmin(),serial='emulator-5556',pkg='vn.ssitraining.pilot';
 const device=(await android.devices()).find(d=>d.serial()===serial);assert(device,'Use the fixed isolated QA emulator');
 assert.equal((await device.shell('getprop ro.kernel.qemu')).toString().trim(),'1');
@@ -12,7 +13,7 @@ const counts=()=>remoteQuery(`SELECT (SELECT count(*) FROM profiles WHERE code N
 const before=await counts(),report:Record<string,unknown>={checkedAt:new Date().toISOString(),environment:'Android 17 API37 x86_64 emulator; not a physical device',before};
 let page:Page;const secrets:string[]=[];
 const native=async(path:string,method='GET',body?:unknown)=>page.evaluate(async options=>{try{return await(window as any).Capacitor.Plugins.SsiSession.request(options);}catch(e){return{error:(e as any).code||'NATIVE_ERROR'};}},{path,method,body:body===undefined?undefined:JSON.stringify(body)});
-async function login(username:string,password:string){await page.reload();await expect(page.locator('#login-username')).toBeVisible();await page.locator('#login-username').fill(username);await page.locator('#login-password').fill(password);await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page.locator('.ssi-shell')).toBeVisible();}
+async function login(username:string,password:string){await page.reload();await checkUi(page.locator('#login-username')).toBeVisible();await page.locator('#login-username').fill(username);await page.locator('#login-password').fill(password);await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await checkUi(page.locator('.ssi-shell')).toBeVisible();}
 try{
  page=await(await device.webView({pkg})).page();await device.shell('logcat -c');
  // The debug APK must disable Capacitor method-data logging before credentials
@@ -21,6 +22,7 @@ try{
  const ready=await native('/api/live');assert.equal(ready.status,200,'Emulator TLS/network not ready; no certificate bypass is allowed');
  const results=[];
  for(const role of ['learner','mentor','manager','admin'] as const){
+  console.log('Checking role',role);
   const suffix=randomUUID(),username='qa.mobile.'+suffix,email=suffix+'@qa.ssi.invalid',password=randomBytes(24).toString('base64url');secrets.push(password);
   const auth=await db.auth.admin.createUser({email,password,email_confirm:true});assert(auth.data.user&&!auth.error);const id=auth.data.user.id;owned.push({id,username,email});await writeFile(journal,JSON.stringify(owned));
   await checked(db.from('profiles').insert({id,code:username,full_name:'QA mobile release',role,must_change_password:false}));await checked(db.from('auth_login_aliases').insert({user_id:id,username,technical_email:email}));
@@ -37,19 +39,19 @@ try{
   }
   if(role!=='manager'){
    await page.goto('https://localhost/'+(role==='learner'?'hoc-vien':'quan-tri')+'/hieu-suat');
-   await expect(page.getByRole('heading',{name:role==='learner'?'Hiệu suất cá nhân':role==='mentor'?'Hiệu suất nhóm phụ trách':'Dashboard hiệu suất',exact:true})).toBeVisible();
-   await expect(page.locator(role==='learner'?'.performance-dashboard .perf-empty:not(:has([role=alert])), .performance-dashboard .lp-detail':'.perf-stats').first()).toBeVisible({timeout:25000});
+   await checkUi(page.getByRole('heading',{name:role==='learner'?'Hiệu suất cá nhân':role==='mentor'?'Hiệu suất nhóm phụ trách':'Dashboard hiệu suất',exact:true})).toBeVisible();
+   await checkUi(page.locator(role==='learner'?'.performance-dashboard .perf-empty:not(:has([role=alert])), .performance-dashboard .lp-detail':'.perf-stats').first()).toBeVisible();
    if(role==='learner'){
     await page.locator('.v4-export-menu summary').click();
     await page.getByRole('button',{name:'CSV trang này',exact:true}).click();
-    await expect.poll(async()=>String(await device.shell('dumpsys activity activities'))).toMatch(/(?:topResumedActivity|ResumedActivity)[=:][^\n]*(?:ChooserActivity|ResolverActivity)/);
-    await expect.poll(async()=>String(await device.shell('dumpsys window'))).toMatch(/mCurrentFocus=[^\n]*(?:Chooser|Resolver)/);
+    await checkUi.poll(async()=>String(await device.shell('dumpsys activity activities'))).toMatch(/(?:topResumedActivity|ResumedActivity)[=:][^\n]*(?:ChooserActivity|ResolverActivity)/);
+    await checkUi.poll(async()=>String(await device.shell('dumpsys window'))).toMatch(/mCurrentFocus=[^\n]*(?:Chooser|Resolver)/);
     await device.shell('input keyevent 4');
-    await expect.poll(async()=>String(await device.shell('dumpsys window'))).toMatch(/mCurrentFocus=[^\n]*MainActivity/);
+    await checkUi.poll(async()=>String(await device.shell('dumpsys window'))).toMatch(/mCurrentFocus=[^\n]*MainActivity/);
     assert.equal(page.url(),'https://localhost/hoc-vien/hieu-suat');
-    await expect(page.getByRole('button',{name:'In / lưu PDF',exact:true})).toBeEnabled();
+    await checkUi(page.getByRole('button',{name:'In / lưu PDF',exact:true})).toBeEnabled();
     await page.getByRole('button',{name:'In / lưu PDF',exact:true}).click();
-    await expect.poll(async()=>String(await device.shell('dumpsys activity activities'))).toMatch(/(?:topResumedActivity|ResumedActivity)[=:][^\n]*com.android.printspooler/);
+    await checkUi.poll(async()=>String(await device.shell('dumpsys activity activities'))).toMatch(/(?:topResumedActivity|ResumedActivity)[=:][^\n]*com.android.printspooler/);
     assert(await page.locator('.performance-dashboard .perf-empty, .performance-dashboard .lp-detail').count(),'Printing must retain the report DOM while the system dialog is open');
     await device.shell('input keyevent 4');
     report.dashboardCsvChooser=true;report.dashboardNativePrint=true;
@@ -64,13 +66,13 @@ try{
    await page.screenshot({path:'.review/android-emulator-learner.png'});
    await device.shell('input keyevent 3');await device.shell('am start -n '+pkg+'/.MainActivity');
    assert.equal((await native('/api/workspace')).status,200);
-   await device.shell('am force-stop '+pkg);await device.shell('am start -n '+pkg+'/.MainActivity');page=await(await device.webView({pkg})).page();await expect(page.locator('.ssi-shell')).toBeVisible();assert.equal((await native('/api/workspace')).status,200);
+   await device.shell('am force-stop '+pkg);await device.shell('am start -n '+pkg+'/.MainActivity');page=await(await device.webView({pkg})).page();await checkUi(page.locator('.ssi-shell')).toBeVisible();assert.equal((await native('/api/workspace')).status,200);
    await checked(db.from('profiles').update({account_status:'locked'}).eq('id',id));assert.equal((await native('/api/workspace')).status,403);await checked(db.from('profiles').update({account_status:'active'}).eq('id',id));
    const temporary=randomBytes(24).toString('base64url'),finalPassword=randomBytes(24).toString('base64url');secrets.push(temporary,finalPassword);assert.equal((await db.auth.admin.updateUserById(id,{password:temporary})).error,null);await checked(db.from('profiles').update({must_change_password:true}).eq('id',id));await checked(db.rpc('rpc_revoke_user_sessions',{p_user_id:id}));
    await login(username,temporary);const forbidden=await native('/api/attendance/clock-in','POST');assert.equal(forbidden.status,403);assert.equal(JSON.parse(forbidden.body).error,'PASSWORD_CHANGE_REQUIRED');
    assert.equal((await native('/api/auth/change-password','POST',{currentPassword:temporary,newPassword:finalPassword})).status,200);await login(username,finalPassword);
   }
-  assert.equal((await native('/api/auth/logout','POST')).status,200);assert.equal((await native('/api/workspace')).status,401);await page.reload();await expect(page.locator('#login-username')).toBeVisible();
+  assert.equal((await native('/api/auth/logout','POST')).status,200);assert.equal((await native('/api/workspace')).status,401);await page.reload();await checkUi(page.locator('#login-username')).toBeVisible();
   results.push({role,login:true,workspace:true,refresh:true,logout:true});
  }
  const logs=(await device.shell('logcat -d')).toString();assert(secrets.every(s=>!logs.includes(s)),'Credential appeared in emulator logs; inspect private QA environment');

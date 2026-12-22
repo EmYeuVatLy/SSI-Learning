@@ -12,6 +12,25 @@ test('Workspace reads beyond the PostgREST 1000-row cap without losing checklist
  const inserted=await rootDb.from('checklist_items').insert(extra);assert.equal(inserted.error,null);
  const workspace=await api(f.learner,'/workspace');const body=await workspace.json();assert.equal(workspace.status,200,JSON.stringify(body));assert.equal(body.checklistItems.filter((x:{learner_id:string})=>x.learner_id===f.learner.id).length,1025);
  const managerStart=performance.now();const manager=await api(f.manager,'/workspace');assert.equal(manager.status,200,JSON.stringify(await manager.json()));assert(performance.now()-managerStart<7000,'Manager must not scan raw checklist rows');
+ const countItems=async (user:typeof f.mentor) => {
+   const res=await api(user,'/workspace');
+   assert.equal(res.status,200);
+   return (await res.json()).checklistItems.filter((item:{course_id:string})=>item.course_id===f.courseId).length;
+ };
+ assert.equal(await countItems(f.admin),1045);
+ assert.equal(await countItems(f.mentor),1045);
+ assert.equal(await countItems(f.peer),20);
+ assert.equal(await countItems(f.manager),0);
+ const assignment=rootDb.from('intake_mentors');
+ try {
+   const revoked=await assignment.update({is_active:false}).eq('intake_id',f.intakeId).eq('mentor_id',f.mentor.id);
+   assert.equal(revoked.error,null);
+   assert.equal(await countItems(f.mentor),0);
+ } finally {
+   const restored=await rootDb.from('intake_mentors').update({is_active:true}).eq('intake_id',f.intakeId).eq('mentor_id',f.mentor.id);
+   assert.equal(restored.error,null);
+ }
+ assert.equal(await countItems(f.mentor),1045);
 });
 test('Notification sweep runs without a browser, is atomic, scoped and idempotent',async()=>{
  const assignment=await row<{id:string}>(rootDb.from('assignments').insert({course_id:f.courseId,title:'QA nhắc hạn',due_at:new Date(Date.now()+3600000).toISOString()}).select('id').single());
