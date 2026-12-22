@@ -48,10 +48,15 @@ public class SsiSessionPlugin extends Plugin {
         return generator.generateKey();
     }
     private SharedPreferences prefs(){return getContext().getSharedPreferences("ssi-session-v1",0);}
+    static boolean validReportName(String name) {
+        return name != null && (name.equals("SSI-Bang-diem.csv")
+            || name.matches("SSI_Training_BaoCaoTongHop_\\d{4}-\\d{2}-\\d{2}(?:_\\d{4}-\\d{2}-\\d{2})?\\.csv")
+            || name.matches("SSI-hieu-suat-[0-9a-zA-Z-]{1,100}\\.csv"));
+    }
     private void cleanupReports(boolean logout) {
         java.io.File dir=new java.io.File(getContext().getCacheDir(),"private-previews");
         java.io.File[] files=dir.listFiles();if(files==null)return;
-        for(java.io.File f:files)if(f.isFile()&&f.getName().startsWith("SSI-hieu-suat-")&&f.getName().endsWith(".csv")&&(logout||System.currentTimeMillis()-f.lastModified()>86400000L))f.delete();
+        for(java.io.File f:files)if(f.isFile()&&validReportName(f.getName())&&(logout||System.currentTimeMillis()-f.lastModified()>86400000L))f.delete();
     }
     private void cleanupCaptures(boolean logout) throws Exception {
         java.io.File directory=getContext().getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES);
@@ -85,7 +90,7 @@ public class SsiSessionPlugin extends Plugin {
     }
     @PluginMethod public void shareReport(PluginCall call) {
         String name=call.getString("filename"),content=call.getString("content");
-        if(name==null||!name.matches("SSI-hieu-suat-[0-9a-zA-Z-]{1,100}\\.csv")||content==null||content.length()>2*1024*1024){call.reject("Invalid report");return;}
+        if(!validReportName(name)||content==null||content.length()>2*1024*1024){call.reject("Invalid report");return;}
         executor.execute(()->{try{
             cleanupReports(false);java.io.File dir=new java.io.File(getContext().getCacheDir(),"private-previews");if(!dir.exists()&&!dir.mkdirs())throw new Exception();
             java.io.File file=new java.io.File(dir,name);if(!file.getCanonicalFile().getParentFile().equals(dir.getCanonicalFile()))throw new Exception();
@@ -102,7 +107,7 @@ public class SsiSessionPlugin extends Plugin {
             android.print.PrintManager manager=(android.print.PrintManager)getActivity().getSystemService(android.content.Context.PRINT_SERVICE);
             if(manager==null)throw new Exception();
             android.print.PrintDocumentAdapter delegate=getBridge().getWebView().createPrintDocumentAdapter("SSI Training");
-            manager.print("SSI Training - Hieu suat",new android.print.PrintDocumentAdapter(){
+            manager.print("SSI Training - Báo cáo",new android.print.PrintDocumentAdapter(){
                 @Override public void onStart(){delegate.onStart();}
                 @Override public void onLayout(android.print.PrintAttributes oldAttributes,android.print.PrintAttributes newAttributes,android.os.CancellationSignal signal,LayoutResultCallback callback,android.os.Bundle extras){delegate.onLayout(oldAttributes,newAttributes,signal,callback,extras);}
                 @Override public void onWrite(android.print.PageRange[] pages,android.os.ParcelFileDescriptor destination,android.os.CancellationSignal signal,WriteResultCallback callback){delegate.onWrite(pages,destination,signal,callback);}

@@ -190,7 +190,7 @@ try {
       const firstFaq=page.locator('.v4-support-faq').first();
       await firstFaq.locator('summary').click(); assert.equal(await firstFaq.getAttribute('open'),null);
       await firstFaq.locator('summary').click(); assert.notEqual(await firstFaq.getAttribute('open'),null);
-      await page.getByRole('button',{name:'Tài khoản',exact:true}).click();
+      await page.getByLabel('Chủ đề hỗ trợ').getByRole('button',{name:'Tài khoản',exact:true}).click();
       assert.equal(await page.locator('.v4-support-faq').filter({hasText:'đăng nhập Google Workspace'}).count(),1);
       await page.getByRole('button',{name:'Tất cả',exact:true}).first().click();
       await page.getByRole('searchbox',{name:'Tìm câu hỏi hỗ trợ'}).fill('hạn nộp');

@@ -4,6 +4,7 @@ import { LmsStoreState, UserProfile } from '../../types/lms';
 import { computeLearnerResults } from '../../utils/lmsHelpers';
 import { Panel, StatusTag, mapWorkflowTone } from '../common/UiPrimitives';
 import { PageHeader, PanelTitle } from '../v4/Primitives';
+import { exportReportCsv } from '../../services/reportExport';
 
 interface LearnerResultsProps {
   state: LmsStoreState;
@@ -62,7 +63,10 @@ export const LearnerResults: React.FC<LearnerResultsProps> = ({ state, actor, on
     row.isHidden ? 'Đang ẩn' : row.score == null ? 'Chưa có điểm' : 'Đã công bố';
   const gradeText = (row: (typeof rows)[number]['row']) =>
     row.isHidden ? 'Đang ẩn' : row.score == null ? '—' : row.score + '/' + row.maxScore;
-  const exportGrades = () => {
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
+  const exportGrades = async () => {
+    if (exporting) return;
     const quote = (v: unknown) => {
       const value = String(v ?? '');
       return '"' + (/^[=+@\-\t\r\n]/.test(value) ? "'" + value : value).replaceAll('"', '""') + '"';
@@ -70,13 +74,19 @@ export const LearnerResults: React.FC<LearnerResultsProps> = ({ state, actor, on
     const csv = [['Thành phần','Khóa học','Loại','Tỷ trọng','Ngưỡng đạt','Điểm','Trạng thái'],
       ...rows.map(({cs,row}) => [row.title,cs.courseName,row.kind,row.weight+'%',row.passThreshold+'/'+row.maxScore,gradeText(row),gradeStatus(row)])
     ].map(row => row.map(quote).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob(['\uFEFF',csv], {type:'text/csv;charset=utf-8'}));
-    const a = document.createElement('a');
-    a.href = url; a.download = 'SSI-Bang-diem.csv'; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setExporting(true);
+    setExportError('');
+    try {
+      await exportReportCsv('\uFEFF' + csv, 'SSI-Bang-diem.csv');
+    } catch {
+      setExportError('Không thể xuất bảng điểm. Vui lòng thử lại.');
+    } finally {
+      setExporting(false);
+    }
   };
   return <div className="v4-page-stack v4-results">
-    <PageHeader title="Kết quả học tập" actions={<button className="v4-btn" type="button" onClick={exportGrades}><Download size={17}/> Xuất bảng điểm</button>}/>
+    <PageHeader title="Kết quả học tập" actions={<button className="v4-btn" type="button" disabled={exporting} onClick={exportGrades}><Download size={17}/> Xuất bảng điểm</button>}/>
+    {exportError && <p role="alert">{exportError}</p>}
     <div className="v4-strict-grid4 v4-results-summary">
       <ResultStat label="Điểm học tập" value={summary.provisionalAverage == null ? '—' : <>{summary.provisionalAverage}<small> / 100</small></>}
         detail={summary.gradedCoursesCount+' khóa đã có điểm'} icon={<Award size={17}/>}/>

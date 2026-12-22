@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import type { LmsStoreState, UserProfile } from '../../types/lms';
 import { apiClient, ApiError } from '../../services/apiClient';
+import { exportReportCsv, printReport } from '../../services/reportExport';
+import { isNative } from '../../services/native';
 import {
   canViewPrivateProfile,
   computeLearnerResults,
@@ -145,17 +147,11 @@ export const AdminReports: React.FC<AdminReportsProps> = ({
       const csvText = await apiClient.downloadReportCsv(
         cohortFilter === 'all' ? undefined : cohortFilter,reportFilters
       );
-      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = isManager
+      const filename = isManager
         ? `SSI_Training_BaoCaoTongHop_${serverToday}.csv`
         : `SSI_Training_BaoCaoTongHop_${histFrom}_${histTo}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      await exportReportCsv(csvText, filename);
+      if (isNative()) return;
       onShowToast(
         'success',
         isManager
@@ -203,18 +199,16 @@ export const AdminReports: React.FC<AdminReportsProps> = ({
           </p>
         </div>
 
-        <div className="v4-strict-actions"><button type="button" className="v4-btn" onClick={()=>window.print()}>In / PDF</button><button
+        <div className="v4-strict-actions"><button type="button" className="v4-btn" onClick={() => void printReport().catch(() => onShowToast('error', 'Chưa mở được hộp thoại in.'))}>In / PDF</button><button
           type="button"
-          disabled={exportingCsv}
+          disabled={exportingCsv || summaryLoading || !!summaryError || !summaryData}
           onClick={() => void handleExportCsv()}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:opacity-50 whitespace-nowrap"
         >
           <Download className="w-4 h-4" />
           {exportingCsv
             ? 'Đang xuất CSV...'
-            : isManager
-              ? `Xuất CSV tổng hợp (${summaryRows.length} đợt)`
-              : `Xuất CSV máy chủ (${reportRows.length} học viên)`}
+            : `Xuất CSV tổng hợp (${summaryRows.length} đợt)`}
         </button></div>
       </div>
 

@@ -1,5 +1,9 @@
 # Android thử nghiệm SSI Training
 
+### 0.3.19 · Xuất bảng điểm và báo cáo
+
+VersionCode 21 dùng hộp chia sẻ Android cho bảng điểm và báo cáo tổng hợp theo đợt. Báo cáo sử dụng phiên đăng nhập của ứng dụng và bộ lọc đang chọn. Nút **In / PDF** mở dịch vụ in Android. Web vẫn tải tệp CSV trực tiếp. Không cần migration mới.
+
 ### 0.3.18 · Đồng bộ giao diện V4 với web
 
 VersionCode 20 dùng chung giao diện V4 với web cho khóa học, lịch, chấm công, kết quả và hiệu suất. Học viên có thể nộp minh chứng cho checklist bổ sung và theo dõi phản hồi hỗ trợ. Quản trị viên xử lý yêu cầu hỗ trợ, quản lý khóa học và mở menu **Thao tác** để quản lý học viên. Checklist bổ sung và lịch sử hỗ trợ cần migration 0074.

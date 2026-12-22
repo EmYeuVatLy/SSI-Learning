@@ -1,6 +1,13 @@
 package vn.ssitraining.pilot;
 import org.junit.Test;import static org.junit.Assert.*;
 public class SessionPolicyTest {
+ @Test public void onlyKnownCsvReportNamesCanBeShared(){
+  for(String name:new String[]{"SSI-Bang-diem.csv","SSI_Training_BaoCaoTongHop_2026-12-22.csv",
+    "SSI_Training_BaoCaoTongHop_2026-12-01_2026-12-22.csv","SSI-hieu-suat-2026-12-01-2026-12-22-trang-1.csv"})
+   assertTrue(SsiSessionPlugin.validReportName(name));
+  for(String name:new String[]{null,"../SSI-Bang-diem.csv","SSI-Bang-diem.csv.pdf","SSI_Training_BaoCaoTongHop_.csv","other.csv"})
+   assertFalse(SsiSessionPlugin.validReportName(name));
+ }
  @Test public void multipartImportIsBoundedAndOnlyForQuizImport(){
   String path="/api/courses/00000000-0000-0000-0000-000000000000/quizzes/import-preview",type="multipart/form-data; boundary=----QA";
   assertTrue(SsiSessionPlugin.validMultipartImport(path,"POST",type,"YQ=="));

@@ -65,11 +65,11 @@ async function tryRefreshSession(): Promise<boolean> {
   return refreshInFlight;
 }
 
-export async function apiFetch<T>(
+async function apiResponse(
   path: string,
   options: RequestInit = {},
   allowRetry = true
-): Promise<T> {
+): Promise<Response> {
   const method = (options.method || 'GET').toUpperCase();
   const headers = new Headers(options.headers || {});
 
@@ -104,10 +104,15 @@ export async function apiFetch<T>(
   ) {
     const refreshed = await tryRefreshSession();
     if (refreshed) {
-      return apiFetch<T>(path, options, false);
+      return apiResponse(path, options, false);
     }
   }
 
+  return res;
+}
+
+export async function apiFetch<T>(path: string, options: RequestInit = {}, allowRetry = true): Promise<T> {
+  const res = await apiResponse(path, options, allowRetry);
   const isJson = res.headers.get('content-type')?.includes('application/json');
   const payload = isJson ? await res.json().catch(() => null) : null;
 
@@ -749,14 +754,12 @@ export const apiClient = {
     apiFetch<ReportSummary>(`/api/reports/summary${reportQuery(intakeId,filters)}`),
 
   downloadReportCsv: async (intakeId?: string,filters:ReportFilters={}) => {
-    const res = await fetch(
-      `/api/reports/export.csv${reportQuery(intakeId,filters)}`,
-      { credentials: 'include' }
-    );
-    if (!res.ok) {
+    const res = await apiResponse(`/api/reports/export.csv${reportQuery(intakeId,filters)}`);
+    if (!res.ok || res.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'text/csv') {
       throw new ApiError(res.status, 'EXPORT_FAILED', 'Không thể tải báo cáo CSV.');
     }
-    return res.text();
+    // Response.text() strips the UTF-8 BOM needed by Excel for Vietnamese text.
+    return '\uFEFF' + (await res.text()).replace(/^\uFEFF/, '');
   },
 
   setInboxState: (kind:import('../types/lms').InboxKind,id:string,state:import('../types/lms').InboxState) =>
