@@ -1,5 +1,9 @@
 # Android thử nghiệm SSI Training
 
+### 0.3.18 · Đồng bộ giao diện V4 với web
+
+VersionCode 20 dùng chung giao diện V4 với web cho khóa học, lịch, chấm công, kết quả và hiệu suất. Học viên có thể nộp minh chứng cho checklist bổ sung và theo dõi phản hồi hỗ trợ. Quản trị viên xử lý yêu cầu hỗ trợ, quản lý khóa học và mở menu **Thao tác** để quản lý học viên. Checklist bổ sung và lịch sử hỗ trợ cần migration 0074.
+
 ### 0.3.17 · Xóa vĩnh viễn tài khoản đã ẩn
 
 VersionCode 19 yêu cầu migration 0073. Quản trị viên vào **Nhân sự**, chọn **Xem tài khoản đã ẩn** rồi **Xóa vĩnh viễn**. Nhập đúng mã nhân sự và lý do để xác nhận. Sau khi xóa, có thể dùng lại tên đăng nhập và mã nhân sự. Tài khoản mới có ID mới và không kế thừa lịch sử học tập hay chấm công. Nhật ký quản trị vẫn được giữ. Nếu tài khoản còn tệp hoặc liên kết dùng chung chặn việc xóa, hệ thống sẽ báo lỗi và giữ nguyên dữ liệu.
