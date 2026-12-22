@@ -17,7 +17,7 @@ for(const mobile of [false,true])test(`admin removes a learner from a course on 
   expect((await api(f.admin,`/courses/${extra.id}/enroll-bulk`,'POST',{userIds:[f.peer.id]})).status).toBe(200);
   await login(page,f.admin);await page.goto('/quan-tri/khoa-hoc');
   if(mobile)await page.locator(`[data-course-id="${f.courseId}"]`).getByRole('button',{name:'Quản lý học viên',exact:true}).click();
-  if(!mobile){const course=await row<{code:string}>(rootDb.from('courses').select('code').eq('id',f.courseId).single());await page.getByRole('region',{name:'Danh sách khóa học'}).locator('tr').filter({hasText:course.code}).getByRole('button',{name:'Học viên',exact:true}).click();}
+  if(!mobile){const course=await row<{code:string}>(rootDb.from('courses').select('code').eq('id',f.courseId).single());const courseRow=page.getByRole('region',{name:'Danh sách khóa học'}).locator('tr').filter({hasText:course.code});await courseRow.locator('summary').click();await courseRow.getByRole('button',{name:'Học viên',exact:true}).click();}
   const dialog=page.getByRole('dialog',{name:'Học viên trong khóa',exact:true});await expect(dialog).toBeVisible();
   await expect(dialog.getByText('2 học viên trong khóa',{exact:true})).toBeVisible();
   const search=dialog.getByRole('searchbox',{name:'Tìm học viên trong khóa'});await search.fill(f.peer.username);

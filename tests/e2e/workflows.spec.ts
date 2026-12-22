@@ -54,18 +54,18 @@ test('Clock-in notifies admin, checkout persists after reload without approving 
  const a=await browser.newContext(),b=await browser.newContext();const admin=await a.newPage(),learner=await b.newPage();
  try{
  await login(admin,f.admin);await login(learner,f.learner);
- await learner.getByRole('button',{name:'Chấm công',exact:true}).click();await learner.getByRole('button',{name:'Bắt đầu ca',exact:true}).click();
- await expect(learner.getByRole('button',{name:'Bắt đầu ca',exact:true})).toBeDisabled();
+ await learner.getByRole('navigation',{name:'Điều hướng chính'}).getByRole('button',{name:'Chấm công',exact:true}).click();await learner.getByRole('button',{name:'Bắt đầu ca',exact:true}).click();
+ await expect(learner.getByRole('button',{name:'Bắt đầu ca',exact:true})).toHaveCount(0);
  const checkoutSaved=learner.waitForResponse(r=>r.url().endsWith('/api/attendance/clock-out')&&r.request().method()==='POST');
  await learner.getByRole('button',{name:'Kết thúc ca',exact:true}).click();expect((await checkoutSaved).status()).toBe(200);
- await expect(learner.getByRole('button',{name:'Kết thúc ca',exact:true})).toBeDisabled();
- await learner.reload();await expect(learner.getByRole('button',{name:'Kết thúc ca',exact:true})).toBeDisabled();
+ await expect(learner.getByRole('button',{name:'Kết thúc ca',exact:true})).toHaveCount(0);
+ await learner.reload();await expect(learner.getByRole('button',{name:'Kết thúc ca',exact:true})).toHaveCount(0);
  await admin.getByRole('button',{name:'Bảng công & xác nhận',exact:true}).click();
  await expect(admin.getByRole('row').filter({hasText:f.learner.username})).toBeVisible();
  const rec=await row<{id:string;check_in_status:string;check_out_status:string}>(rootDb.from('attendance_records').select('id,check_in_status,check_out_status').eq('user_id',f.learner.id).eq('archived',false).single());
  expect(rec.check_in_status).toBe('Chờ duyệt');expect(rec.check_out_status).toBe('Chờ duyệt');
  const noti=await row(rootDb.from('notifications').select('id').eq('recipient_id',f.admin.id).eq('event_key','clock-in:'+rec.id));expect(noti).toHaveLength(1);
- await admin.getByRole('row').filter({hasText:f.learner.username}).getByRole('button',{name:'Xác nhận / Sửa'}).click();
+ await admin.getByRole('row').filter({hasText:f.learner.username}).getByRole('button',{name:'Xác nhận giờ công',exact:true}).click();
  await admin.locator('#v-out-status').selectOption('Đã xác nhận');await admin.locator('#v-evidence').fill('Đối chiếu trực tiếp người học ở chi nhánh QA');await admin.locator('#v-reason').fill('Kiểm thử duyệt vào và ra bằng giao diện');
  await admin.getByRole('button',{name:'Lưu xác nhận',exact:true}).click();await admin.getByRole('button',{name:'Xác nhận lưu',exact:true}).click();await expect(admin.getByRole('dialog')).toHaveCount(0);
  const verified=await row<{check_in_status:string;check_out_status:string}>(rootDb.from('attendance_records').select('check_in_status,check_out_status').eq('id',rec.id).single());expect(verified.check_in_status).toBe('Đã xác nhận');expect(verified.check_out_status).toBe('Đã xác nhận');

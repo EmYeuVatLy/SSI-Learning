@@ -29,6 +29,7 @@ import { LearnerOverview } from './components/learner/LearnerOverview';
 import { LearnerCourses } from './components/learner/LearnerCourses';
 const loadCourseDetail=()=>import('./components/learner/CourseDetail').then(m=>({default:m.CourseDetail}));
 const CourseDetail = lazy(loadCourseDetail);
+const AdminCourseDetail = lazy(() => import('./components/admin/AdminCourseDetail').then(m => ({ default: m.AdminCourseDetail })));
 import { LearnerAttendance } from './components/learner/LearnerAttendance';
 import { LearnerCalendar } from './components/learner/LearnerCalendar';
 const LearnerResults = lazy(() => import('./components/learner/LearnerResults').then(m => ({default:m.LearnerResults})));
@@ -540,7 +541,7 @@ export default function App() {
           <ProfileSettingsView actor={actor} onPasswordChanged={onPasswordChanged} onNotify={(type,message)=>showToast(type,message,'left')} />
         ) : space === 'learner' ? (
           <>
-            {learnerNav==='performance'&&<PerformanceDashboard key={actor.id+':'+actor.role} actor={actor} sync={workspaceSyncToken.current}/>}
+            {learnerNav==='performance'&&<PerformanceDashboard key={actor.id+':'+actor.role} actor={actor} sync={workspaceSyncToken.current} learnerWorkspace={state} onOpenLearnerCourse={handleOpenCourse} onLearnerNavigate={handleSelectLearnerNav}/>}
             {learnerNav === 'overview' && (
               <LearnerOverview
                 state={state}
@@ -616,7 +617,7 @@ export default function App() {
                 state={state}
                 actor={actor}
                 onCreateTicket={async (category, subject, message) => {
-                  await runMutation(
+                  return runMutation(
                     () => apiClient.createSupportTicket({ category, subject, message }),
                     'Đã gửi yêu cầu hỗ trợ tới Quản trị đào tạo.'
                   );
@@ -635,10 +636,12 @@ export default function App() {
                 state={state}
                 actor={actor}
                 onNavigate={handleSelectAdminNav}
+                onRunMutation={runMutation}
               />
             )}
             {adminNav === 'courses' && activeCourse && actor.role !== 'manager' && (
-              <CourseDetail
+              <AdminCourseDetail
+                key={activeCourse.id}
                 state={state}
                 actor={actor}
                 course={activeCourse}

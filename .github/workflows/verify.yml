@@ -1,7 +1,7 @@
 name: Isolated SSI Training checks
 on:
   push:
-    branches: [feature/mobile-next-phase, feature/performance-dashboards, feature/dashboard-reliability, fullstack/ssi-training]
+    branches: [feature/mobile-next-phase, feature/performance-dashboards, feature/dashboard-reliability, fullstack/ssi-training, duplicate/ssi-training]
   pull_request:
     branches: [fullstack/ssi-training]
   workflow_dispatch:
@@ -28,9 +28,13 @@ jobs:
       - name: Start isolated database
         run: |
           mkdir -p .cache
-          npx supabase start --exclude studio,realtime,edge-runtime,logflare,vector,imgproxy,supavisor > .cache/stack-start.log 2>&1
-          npx tsx scripts/ci-local-env.ts
-          npx supabase migration up --agent no > .cache/migrations.log 2>&1
+          npx supabase start --exclude studio,realtime,edge-runtime,logflare,vector,imgproxy,supavisor > .cache/stack-start.log 2>&1 || { status=$?; node scripts/ci-db-diagnostics.mjs .cache/stack-start.log; exit "$status"; }
+      - name: Configure disposable database environment
+        id: local_env
+        run: npx tsx scripts/ci-local-env.ts
+      - name: Apply isolated migrations
+        run: |
+          npx supabase migration up --agent no > .cache/migrations.log 2>&1 || { status=$?; node scripts/ci-db-diagnostics.mjs .cache/migrations.log; exit "$status"; }
       - run: npm run test:integration && npm run test:vercel
       - run: npx playwright install --with-deps chrome webkit
       - name: Browser tests on the isolated app
@@ -39,7 +43,7 @@ jobs:
           for n in $(seq 1 30); do if curl --fail --silent http://localhost:3000/api/ready > /dev/null; then break; fi; sleep 1; done
           npm run test:e2e
       - name: Verify QA cleanup
-        if: always()
+        if: ${{ always() && steps.local_env.outcome == 'success' }}
         run: npm run test:cleanup
       - name: Stop disposable stack
         if: always()

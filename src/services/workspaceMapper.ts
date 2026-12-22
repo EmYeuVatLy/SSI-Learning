@@ -430,6 +430,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
       },
       mentorName: cohort?.mentorName || 'Mentor chi nhánh',
       enrolledUserIds: enrolledIds,
+      activeEnrolledUserIds: rawEnrollments.filter(e=>e.course_id===cid&&e.status==='active').map(e=>e.user_id),
       artworkVariant: (c.artwork_variant as Course['artworkVariant']) || 'crimson-grid',
       roadmap: Array.isArray(c.roadmap) ? c.roadmap as unknown as Course['roadmap'] : (courseConfig.templates?.roadmapPhases || TEMPLATE_ROADMAP_PHASES).map((ph) => ({
         id: `${cid}-rm-${ph.order}`,

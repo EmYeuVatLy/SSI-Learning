@@ -1,6 +1,6 @@
 import {ShelfActions,TrainingShelf} from './TrainingShelf';
 import {CourseLearnersDialog} from './CourseLearnersDialog';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   CalendarRange,
@@ -30,7 +30,12 @@ import { formatVnDate, formatVnDateTime } from '../../utils/lmsHelpers';
 import { EmptyState, Modal, Panel, StatusTag, mapWorkflowTone } from '../common/UiPrimitives';
 import { QuizReviewOptions } from '../common/QuizReviewOptions';
 
+export type CourseManagementAction = 'material' | 'assignment' | 'quiz' | 'session' | 'submissions' | 'quizzes' | 'sessions' | 'manual' | 'config';
+export type CourseManagementRequest = { courseId: string; action: CourseManagementAction; itemId?: string };
+
 interface AdminCoursesProps {
+  dialogOnly?: boolean;
+  managementRequest?: CourseManagementRequest | null;
   state: LmsStoreState;
   actor: UserProfile;
   onOpenCourse: (courseId: string) => void;
@@ -42,10 +47,14 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
   actor,
   onOpenCourse,
   onRunMutation,
+  dialogOnly = false,
+  managementRequest,
 }) => {
   const [query, setQuery] = useState('');
   const [learnersCourseId, setLearnersCourseId] = useState<string | null>(null);
   const learnersCourse = state.courses.find(course => course.id === learnersCourseId) || null;
+  const [directoryView, setDirectoryView] = useState<'courses' | 'cohorts' | 'archive' | 'trash'>('courses');
+  const [courseStatusFilter, setCourseStatusFilter] = useState('all');
   const [sessionEditor,setSessionEditor]=useState<{session:TrainingSessionRow|null;courseId:string}|null>(null);
   const [sessionTitle,setSessionTitle]=useState('');
   const [sessionStart,setSessionStart]=useState('');
@@ -156,6 +165,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
   };
 
   // Grading & Session Attendance modal
+  const [gradingItemId, setGradingItemId] = useState<string | undefined>();
   const [gradingCourse, setGradingCourse] = useState<Course | null>(null);
   const [gradingTab, setGradingTab] = useState<'submissions' | 'quizzes' | 'sessions' | 'manual'>(
     'submissions'
@@ -204,10 +214,11 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
         return false;
       }
       if (selectedCohortFilter !== 'all' && c.cohortId !== selectedCohortFilter) return false;
+      if (courseStatusFilter !== 'all' && c.status !== courseStatusFilter) return false;
       if (!q) return true;
       return c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q);
     });
-  }, [state.courses, actor, query, selectedCohortFilter]);
+  }, [state.courses, actor, query, selectedCohortFilter, courseStatusFilter]);
 
   const liveGradingCourse = useMemo(
     () =>
@@ -468,16 +479,37 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
     }
   };
 
+  // Share the existing authoring and grading workbench with the course detail.
+  useEffect(() => {
+    if (!managementRequest || !['admin','mentor'].includes(actor.role)) return;
+    const { courseId, action, itemId } = managementRequest;
+    const c = state.courses.find(c => c.id === courseId && (actor.role !== 'mentor' || (actor.assignedCohortIds || []).includes(c.cohortId)));
+    if (!c) return;
+    if (action === 'config') { if (actor.role === 'admin') openEditCourseModal(c); return; }
+    if (action === 'session') { openSessionEditor(c.id, state.trainingSessions.find(s => s.courseId === c.id && s.id === itemId) || null); return; }
+    if (action === 'material' || action === 'assignment' || action === 'quiz') {
+      setContentCourse(c); setContentKind(action); setContentError(null);
+      setItemTitle(''); setItemDesc(''); setMatFile(null); setMatUrl(''); setItemHidden(false);
+      setMatType('Tài liệu PDF'); setMatDuration('20 phút đọc'); setItemMaxScore(100); setItemPassThreshold(70); setItemWeight(20);
+      setQuizDuration(15); setQuizMaxAttempts(2); setQType('single_choice');
+      setItemDueAt(new Date(Date.parse(state.serverVnNow.date) + 7*86400000).toISOString().slice(0,10)+'T17:30');
+      setQuizOpensAt(state.serverVnNow.date+'T00:00'); setReviewAttempts([]); setQuizAllowReview(false);
+      setQuizQuestions([]); setQuizQuestionPrompt(''); setQuizOptions(['','','']); setQuizRubric(''); setQuizCorrect('A');
+      return;
+    }
+    setGradingCourse(c); setGradingTab(action); setGradingItemId(itemId);
+    // Only explicit requests open forms; a workspace refresh must not reset edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [managementRequest]);
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className={dialogOnly ? 'ssi-course-management-dialogs' : 'space-y-6 ssi-v4-admin-course-directory'}>
+      {!dialogOnly && <>
+      <div className="ssi-v4-directory-heading flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
             Khóa học &amp; đợt
           </h1>
-          <p className="text-sm text-[#5B6B84] mt-1">
-            Tạo đợt thực tập/học việc, cấu hình khóa học, bổ sung học liệu/bài tập/quiz, chấm bài và điểm danh buổi học.
-          </p>
         </div>
         {actor.role === 'admin' && (
           <div className="flex flex-wrap items-center gap-2.5">
@@ -504,10 +536,10 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
 
       <div className="ssi-course-summary" aria-label="Tổng quan khóa học và đợt">
         {[
-          ['Đợt thực tập', visibleCohorts.length, 'Đợt trong phạm vi'],
+          ['Đợt thực tập', visibleCohorts.length, `${visibleCohorts.filter(c=>c.status==='Đang diễn ra').length} đang diễn ra`],
           ['Khóa học', scopedCourses.length, 'Khóa theo bộ lọc'],
           ['Học viên', new Set(scopedCourses.flatMap((course) => course.enrolledUserIds)).size, 'Người đã ghi danh'],
-          ['Bài kiểm tra', scopedCourses.reduce((count, course) => count + course.quizzes.length, 0), 'Trong các khóa học'],
+          ['Chờ chấm', scopedCourses.reduce((count, course) => count + course.quizzes.reduce((n,q)=>n+q.attempts.filter(a=>(a.status==='Đã nộp'||a.status==='Hết giờ tự chốt')&&a.score==null).length,0), 0), 'Lượt kiểm tra chờ chấm'],
         ].map(([label, value, description]) => (
           <Panel key={label} className="ssi-course-summary-item">
             <span>{label}</span>
@@ -517,9 +549,24 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
         ))}
       </div>
 
-      {actor.role==='admin'&&<TrainingShelf items={state.shelf} run={onRunMutation}/>}
+      <div className="ssi-v4-directory-tabs" role="group" aria-label="Danh mục khóa học và đợt">
+        {([
+          {id:'cohorts',label:'Đợt thực tập',count:visibleCohorts.length},
+          {id:'courses',label:'Khóa học',count:state.courses.filter(c=>actor.role!=='mentor'||(actor.assignedCohortIds||[]).includes(c.cohortId)).length},
+          ...(actor.role==='admin' ? [
+            {id:'archive',label:'Kho lưu trữ',count:state.shelf.filter(x=>x.state==='archive').length},
+            {id:'trash',label:'Thùng rác',count:state.shelf.filter(x=>x.state==='trash').length}
+          ] : [])
+        ] as {id:'courses'|'cohorts'|'archive'|'trash';label:string;count:number}[]).map(item=>
+          <button type="button" key={item.id} aria-pressed={directoryView===item.id} onClick={()=>setDirectoryView(item.id)}>
+            {item.label} <span className="ssi-v4-count">({item.count})</span>
+          </button>
+        )}
+      </div>
+      {actor.role==='admin'&&(directoryView==='archive'||directoryView==='trash')&&
+        <TrainingShelf items={state.shelf} run={onRunMutation} selected={directoryView} hideControls/>}
       {/* Cohorts Strip */}
-      <Panel className="p-4 space-y-3">
+      {directoryView==='cohorts'&&<Panel className="p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#24334B]">
             <Layers className="w-4 h-4 text-[#D7193F]" />
@@ -549,7 +596,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                 <div key={co.id} data-intake-id={co.id} className="min-w-0 space-y-1">
                 <button
                   type="button"
-                  onClick={() => setSelectedCohortFilter(active ? 'all' : co.id)}
+                  onClick={() => {setSelectedCohortFilter(active ? 'all' : co.id);setDirectoryView('courses');}}
                   className={`w-full text-left p-3.5 rounded-xl border transition-colors ${
                     active
                       ? 'border-[#D7193F] bg-[#FDF2F4]/50'
@@ -590,10 +637,10 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
             })}
           </div>
         )}
-      </Panel>
+      </Panel>}
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3">
+      {directoryView==='courses'&&<><div className="ssi-v4-directory-filters flex flex-wrap items-center gap-3">
         <div className="relative w-72">
           <Search className="w-4 h-4 text-[#56657A] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -618,6 +665,12 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
             </option>
           ))}
         </select>
+        <select aria-label="Lọc khóa học theo trạng thái" value={courseStatusFilter}
+          onChange={e=>setCourseStatusFilter(e.target.value)} className="px-3.5 py-2 rounded-xl border border-[#E4E8F0] bg-white text-sm text-[#24334B]">
+          <option value="all">Tất cả trạng thái</option>
+          {Array.from(new Set(state.courses.filter(c=>actor.role!=='mentor'||(actor.assignedCohortIds||[]).includes(c.cohortId)).map(c=>c.status))).map(status=><option key={status} value={status}>{status}</option>)}
+        </select>
+        <button type="button" className="ssi-v4-reset-filter" onClick={()=>{setQuery('');setSelectedCohortFilter('all');setCourseStatusFilter('all');}}>Đặt lại</button>
       </div>
 
       {/* Course List */}
@@ -649,10 +702,15 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                     <td><StatusTag label={course.status} tone={mapWorkflowTone(course.status)} /></td>
                     <td><div className="ssi-course-table-actions">
                       <button type="button" onClick={() => onOpenCourse(course.id)} className="ssi-course-open">Mở khóa</button>
+                      <details className="v4-course-action-menu" onClick={event=>{if((event.target as HTMLElement).closest('button.ssi-course-edit'))event.currentTarget.open=false;}}>
+                        <summary aria-label={`Thao tác khác · ${course.code}`} title="Thao tác khác">⋯</summary>
+                        <div className="v4-course-action-items">
                       {actor.role === 'admin' && <button type="button" onClick={() => openEditCourseModal(course)} className="ssi-course-edit">Sửa</button>}
                       {actor.role === 'admin' && <button type="button" onClick={() => setLearnersCourseId(course.id)} className="ssi-course-edit">Học viên</button>}
                       <button type="button" onClick={() => setExpandedCourseId((current) => current === course.id ? null : course.id)} className="ssi-course-edit" aria-expanded={expandedCourseId === course.id} aria-controls={`course-detail-${course.id}`}>{expandedCourseId === course.id ? 'Ẩn chi tiết' : 'Chi tiết'}</button>
                       {actor.role === 'admin' && <ShelfActions item={{kind:'course',id:course.id,name:course.name,code:course.code,state:'active'}} run={onRunMutation}/>}
+                        </div>
+                      </details>
                     </div></td>
                   </tr>
                 ))}</tbody>
@@ -721,10 +779,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    {actor.role === 'admin' && <button type="button" onClick={() => setLearnersCourseId(course.id)}
-                      className="inline-flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-xl border border-[#E4E8F0] text-xs font-medium text-[#24334B] hover:border-[#D7193F]">
-                      <Users className="w-4 h-4" /> Quản lý học viên
-                    </button>}
+                    {actor.role === 'admin' && <button type="button" onClick={() => setLearnersCourseId(course.id)} className="inline-flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-xl border border-[#E4E8F0] text-xs font-medium text-[#24334B] hover:border-[#D7193F]"><Users className="w-4 h-4" /> Quản lý học viên</button>}
                     {actor.role === 'admin' && (
                       <button
                         type="button"
@@ -756,7 +811,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                         <button
                           type="button"
                           onClick={() => {
-                            setGradingCourse(course);
+                            setGradingCourse(course); setGradingItemId(undefined);
                             setGradingTab('submissions');
                           }}
                           className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#D7193F]/40 bg-[#FDF2F4] text-xs font-semibold text-[#D7193F] hover:bg-[#FBE4E8]"
@@ -785,8 +840,10 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
           })}
           </div>
         </div>
-      )}
+      )}</>}
 
+      </>}
+      {actor.role === 'admin' && <CourseLearnersDialog key={learnersCourseId || 'closed'} course={learnersCourse} users={state.users} onClose={() => setLearnersCourseId(null)} onRunMutation={onRunMutation} />}
       {/* CREATE COHORT MODAL */}
       <Modal open={cloneOpen} onClose={()=>setCloneOpen(false)} title="Sao chép cấu trúc đợt thực tập" subtitle="Tạo đợt và khóa học mới ở trạng thái nháp. Không sao chép thành viên, bài nộp, điểm hay lịch sử." maxWidth="max-w-md">
         <div className="space-y-3">
@@ -802,9 +859,6 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
           }} className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold disabled:opacity-50">Tạo bản sao</button></div>
         </div>
       </Modal>
-
-      {actor.role === 'admin' && <CourseLearnersDialog key={learnersCourseId || 'closed'}
-        course={learnersCourse} users={state.users} onClose={() => setLearnersCourseId(null)} onRunMutation={onRunMutation} />}
 
       <Modal
         open={cohortModalOpen}
@@ -1432,7 +1486,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                 <button
                   key={t.k}
                   type="button"
-                  onClick={() => setGradingTab(t.k)}
+                  onClick={() => { setGradingTab(t.k); setGradingItemId(undefined); }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
                     gradingTab === t.k ? 'bg-[#24334B] text-white' : 'text-[#5B6B84] hover:bg-[#F5F6FA]'
                   }`}
@@ -1442,9 +1496,10 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
               ))}
             </div>
 
+            {gradingItemId && <button type="button" className="v4-link" onClick={() => setGradingItemId(undefined)}>Xem tất cả nội dung</button>}
             {gradingTab === 'submissions' && (
               <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
-                {liveGradingCourse.assignments.map((asg) => (
+                {liveGradingCourse.assignments.filter(a => !gradingItemId || a.id === gradingItemId).map((asg) => (
                   <div key={asg.id} className="p-4 rounded-xl border border-[#E4E8F0] space-y-2.5">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-semibold text-[#24334B]">{asg.title}</div>
@@ -1520,7 +1575,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
 
             {gradingTab === 'quizzes' && (
               <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
-                {liveGradingCourse.quizzes.map((qz) => (
+                {liveGradingCourse.quizzes.filter(q => !gradingItemId || q.id === gradingItemId).map((qz) => (
                   <div key={qz.id} className="p-4 rounded-xl border border-[#E4E8F0] space-y-2.5">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-semibold text-[#24334B]">{qz.title}</div>
@@ -1591,7 +1646,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
               <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
                 <button type="button" onClick={()=>openSessionEditor(liveGradingCourse.id,null)} className="text-sm font-semibold text-[#D7193F] border rounded-xl px-4 py-2">Thêm buổi đào tạo</button>
                 {state.trainingSessions
-                  .filter((s) => s.courseId === liveGradingCourse.id)
+                  .filter((s) => s.courseId === liveGradingCourse.id && (!gradingItemId || s.id === gradingItemId))
                   .sort((a, b) => a.sessionOrder - b.sessionOrder)
                   .map((sess) => {
                     const learnersInCourse = state.users.filter((u) =>
@@ -1635,6 +1690,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                                           apiClient.recordSessionAttendance(sess.id, {
                                             learnerId: learner.id,
                                             status: nextSt,
+                                            expectedRevision: rec?.revision ?? 0,
                                             note: `Mentor cập nhật tại buổi ${sess.sessionOrder}`,
                                           }),
                                         `Đã cập nhật điểm danh "${nextSt}" cho ${learner.name}.`

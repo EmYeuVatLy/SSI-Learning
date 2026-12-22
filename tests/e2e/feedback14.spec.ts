@@ -37,23 +37,27 @@ test('notification bounds, menu, responsive grades, month picker and logout',asy
    if(width===390)await page.screenshot({path:'.review/dec14-grades.png',fullPage:true});
   }
   await page.goto('/hoc-vien/lich-hoc');
-  await page.getByLabel('Chọn năm').selectOption('2027');
-  await page.getByLabel('Chọn tháng').selectOption('0');
+  await page.getByRole('button',{name:'Chọn tháng và năm',exact:true}).click();
+  await page.getByLabel('Chọn năm',{exact:true}).selectOption('2027');
+  await page.getByLabel('Chọn tháng',{exact:true}).selectOption('0');
+  await page.getByRole('button',{name:'Xong',exact:true}).click();
   const day=page.getByRole('button',{name:'01/01/2027 · Tết dương lịch',exact:true});
   await expect(day).toBeVisible();
   await day.click();
-  const agenda = page.locator('.ssi-panel').filter({
-    has: page.getByRole('heading', { name: 'Sự kiện ngày 01/01/2027', exact: true }),
-  });
-  await expect(agenda.getByRole('button', { name: /^Ngày nghỉ.+Tết dương lịch/ })).toBeVisible();
+  const agenda = page.locator('[data-calendar-panel="day"]');
+  await expect(agenda.getByRole('heading', { name: 'Ngày 01/01/2027', exact: true })).toBeVisible();
+  await expect(agenda.getByRole('button', { name: /Tết dương lịch/ })).toBeVisible();
   const expand = agenda.getByRole('button', { name: /^Xem thêm .* sự kiện$/ });
   if (await expand.isVisible()) await expand.click();
-  const events = await agenda.locator('.divide-y > button').count();
-  const holidays = await agenda.getByRole('button', { name: /^Ngày nghỉ/ }).count();
-  if (events === holidays) await expect(day).not.toContainText('sự kiện');
-  else await expect(day).toContainText(`${events - holidays} sự kiện`);
+  const dayCell=page.locator('[data-date="2027-01-01"]');
+  await expect(dayCell).toHaveAttribute('data-holiday','true');
+  const scheduled=await agenda.locator('.v4-calendar-side-row').count();
+  const holidayRows=await agenda.getByRole('button',{name:/Tết dương lịch/}).count();
+  // Holidays are rendered separately from timed event chips.
+  if(scheduled===holidayRows) await expect(dayCell.locator('.v4-calendar-event-chip')).toHaveCount(0);
+  else await expect(dayCell.locator('.v4-calendar-event-chip').first()).toBeVisible();
   await expect(page.getByText(/^(Đi làm|Nghỉ theo lịch)$/)).toHaveCount(0);
-  await page.locator('header').getByRole('button').filter({hasText:f.learner.username}).click();
+  await page.getByRole('button',{name:'Tài khoản',exact:true}).click();
   await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();
   await expect(page.getByRole('alert')).toHaveText(/Tài khoản đã được đăng xuất/);
  }finally{await f.cleanup()}
@@ -76,8 +80,9 @@ test('quiz shows separate scores and opens details only when the mentor enables 
   expect((await panel.boundingBox())!.width).toBeLessThan(learner.viewportSize()!.width);
   await learner.setViewportSize({width:360,height:760});
   expect(await panel.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
-  await exam.getByRole('button',{name:/Bắt đầu làm bài/}).click();
+  await exam.getByRole('checkbox',{name:/Tôi đã đọc/}).check();await exam.getByRole('button',{name:/Bắt đầu làm bài/}).click();
   await exam.getByRole('radio',{name:'Hai'}).check();
+   await exam.getByRole('button',{name:/Đến câu 2/}).click();
   await exam.getByLabel('Câu trả lời tự luận 2').fill('Nội dung lượt một');
   await exam.getByRole('button',{name:'Nộp bài kiểm tra'}).click();
   await exam.getByRole('button',{name:'Xác nhận nộp bài',exact:true}).click();
@@ -103,7 +108,7 @@ test('quiz shows separate scores and opens details only when the mentor enables 
   await initialResult.getByRole('button',{name:'Xem lại',exact:true}).click();
   await expect(exam.getByText('Đáp án đúng')).toBeVisible();
   await exam.getByRole('button',{name:'Làm lượt mới'}).click();
-  await exam.getByRole('radio',{name:'Ba'}).check();await exam.getByLabel('Câu trả lời tự luận 2').fill('Nội dung lượt hai');
+   await exam.getByRole('radio',{name:'Ba'}).check();await exam.getByRole('button',{name:/Đến câu 2/}).click();await exam.getByLabel('Câu trả lời tự luận 2').fill('Nội dung lượt hai');
   await exam.getByRole('button',{name:'Nộp bài kiểm tra'}).click();
   const submitted = learner.waitForResponse(response => response.url().endsWith('/submit') &&
     response.request().method() === 'POST');

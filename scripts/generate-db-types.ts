@@ -1,6 +1,6 @@
 import {execFile} from 'node:child_process';import {promisify} from 'node:util';import {writeFile} from 'node:fs/promises';import path from 'node:path';
-const cli=path.resolve('node_modules/@supabase/cli-windows-x64/bin/supabase.exe');
-const result=await promisify(execFile)(cli,['gen','types','--lang','typescript','--schema','public'],{maxBuffer:5*1024*1024});
+const cli=path.resolve(process.platform==='win32'?'node_modules/@supabase/cli-windows-x64/bin/supabase.exe':'node_modules/.bin/supabase');
+const result=await promisify(execFile)(cli,['gen','types','--lang','typescript','--schema','public','--agent','no'],{maxBuffer:5*1024*1024});
 // PostgreSQL accepts NULL function arguments. The CLI cannot infer procedural
 // validation and marks scalar arguments non-null; retain actual SQL nullability.
 const text=result.stdout.replace(/Args: \{([^}]+)\}/g,(_whole,argumentsText:string)=>

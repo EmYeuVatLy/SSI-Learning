@@ -31,12 +31,12 @@ test("learner votes a weekly schedule; admin approves, mentor rejects a change a
   }
   try {
     await login(learner, f.learner);
-    await learner
+    await learner.getByRole("navigation",{name:"Điều hướng chính"})
       .getByRole("button", { name: "Chấm công", exact: true })
       .click();
     await expect(
       learner.getByText(
-        "Lịch đang áp dụng: Thứ 2, Thứ 3, Thứ 4, Thứ 5, Thứ 6",
+        "Thứ 2 – Thứ 6",
         { exact: true },
       ),
     ).toBeVisible();
@@ -44,16 +44,17 @@ test("learner votes a weekly schedule; admin approves, mentor rejects a change a
       await expect(
         learner.getByRole("button", { name: "Bắt đầu ca", exact: true }),
       ).toBeDisabled();
+    await learner.getByRole("button", { name: "Đăng ký lịch", exact: true }).click();
     await selectDays([weekday]);
     await learner.getByLabel("Ngày bắt đầu áp dụng").fill(today);
     await learner
       .getByLabel("Ghi chú lịch đi làm")
       .fill("Đi làm theo lịch học đã thống nhất");
     await learner
-      .getByRole("button", { name: "Gửi lịch để duyệt", exact: true })
+      .getByRole("button", { name: "Gửi đề xuất", exact: true })
       .click();
     await expect(
-      learner.getByText("Đề xuất đang chờ duyệt", { exact: true }),
+      learner.getByText("Đề xuất lịch đang chờ duyệt", { exact: true }),
     ).toBeVisible();
     await learner.screenshot({
       path: ".review/work-schedule-pending.png",
@@ -63,6 +64,7 @@ test("learner votes a weekly schedule; admin approves, mentor rejects a change a
     await admin
       .getByRole("button", { name: "Bảng công & xác nhận", exact: true })
       .click();
+    await admin.getByRole("button",{name:"Lịch đi làm",exact:true}).click();
     const adminRow = admin
       .getByRole("row")
       .filter({ hasText: f.learner.username });
@@ -80,7 +82,7 @@ test("learner votes a weekly schedule; admin approves, mentor rejects a change a
     await expect(dialog).toHaveCount(0);
     await learner.reload();
     await expect(
-      learner.getByText("Lịch đang áp dụng: " + workDaysLabel([weekday]), {
+      learner.getByRole("heading", {name:workDaysLabel([weekday]),
         exact: true,
       }),
     ).toBeVisible();
@@ -92,21 +94,23 @@ test("learner votes a weekly schedule; admin approves, mentor rejects a change a
       .click();
     await expect(
       learner.getByRole("button", { name: "Bắt đầu ca", exact: true }),
-    ).toBeDisabled();
+    ).toHaveCount(0);
     await learner
       .getByRole("button", { name: "Kết thúc ca", exact: true })
       .click();
+    await learner.getByRole("button", { name: "Đăng ký lịch", exact: true }).click();
     await selectDays([weekday === 7 ? 1 : weekday + 1]);
     await learner
-      .getByRole("button", { name: "Gửi lịch để duyệt", exact: true })
+      .getByRole("button", { name: "Gửi đề xuất", exact: true })
       .click();
     await expect(
-      learner.getByText("Đề xuất đang chờ duyệt", { exact: true }),
+      learner.getByText("Đề xuất lịch đang chờ duyệt", { exact: true }),
     ).toBeVisible();
     await login(mentor, f.mentor);
     await mentor
       .getByRole("button", { name: "Bảng công & xác nhận", exact: true })
       .click();
+    await mentor.getByRole("button",{name:"Lịch đi làm",exact:true}).click();
     await mentor
       .getByRole("row")
       .filter({ hasText: f.learner.username })
@@ -131,27 +135,34 @@ test("learner votes a weekly schedule; admin approves, mentor rejects a change a
       }),
     ).toBeVisible();
     await expect(
-      learner.getByText("Lịch đang áp dụng: " + workDaysLabel([weekday]), {
+      learner.getByRole("heading", {name:workDaysLabel([weekday]),
         exact: true,
       }),
     ).toBeVisible();
+    await learner.getByRole("button", { name: "Đăng ký lịch", exact: true }).click();
     await learner
-      .getByRole("button", { name: "Gửi lịch để duyệt", exact: true })
+      .getByRole("button", { name: "Gửi đề xuất", exact: true })
       .click();
     await learner
       .getByRole("button", { name: "Rút đề xuất lịch", exact: true })
       .click();
+    await expect(learner.locator("#v4-work-schedule")
+      .getByText("Đã rút", { exact: true })).toBeVisible();
     await expect(
-      learner.getByRole("button", { name: "Gửi lịch để duyệt", exact: true }),
-    ).toBeVisible();
+      learner.getByRole("button", { name: "Đăng ký lịch", exact: true }),
+    ).toBeEnabled();
     await learner.screenshot({
       path: ".review/work-schedule-learner.png",
       fullPage: true,
     });
     await admin.reload();
+    await admin.getByRole("group", { name: "Phân mục bảng công" })
+      .getByRole("button", { name: "Lịch đi làm", exact: true }).click();
     await admin
       .getByLabel("Trạng thái lịch", { exact: true })
       .selectOption("all");
+    await expect(admin.getByRole("row").filter({hasText:f.learner.username})
+      .filter({hasText:"Đã rút"})).toBeVisible();
     await admin.screenshot({
       path: ".review/work-schedule-admin.png",
       fullPage: true,

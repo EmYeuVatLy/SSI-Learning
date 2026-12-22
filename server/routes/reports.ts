@@ -143,3 +143,23 @@ reportRoutes.post('/inbox/state',async c=>{
  if(r.error)return c.json({error:'INBOX_FAILED',message:r.error.message},400);
  return c.json({ok:true});
 });
+
+function supportWorkflowError(message:string) {
+  const status=message.includes('CONFLICT_REVISION')?409:message.includes('FORBIDDEN')?403:message.includes('NOT_FOUND')?404:400;
+  return {status:status as 400|403|404|409,body:{error:status===409?'CONFLICT_REVISION':'SUPPORT_WORKFLOW_FAILED',message:status===409?'Yêu cầu đã thay đổi. Hãy tải lại trước khi phản hồi.':status===404?'Không tìm thấy yêu cầu.':status===403?'Bạn không có quyền thao tác.':'Kiểm tra trạng thái và nội dung phản hồi.'}};
+}
+reportRoutes.get('/support-tickets/:id',requireRoles('admin','learner'),async c=>{
+  const id=z.string().uuid().safeParse(c.req.param('id'));
+  if(!id.success)return c.json({error:'VALIDATION_ERROR',message:'Mã yêu cầu không hợp lệ.'},400);
+  const r=await createUserClient(c.get('env'),c.get('user').accessToken).rpc('rpc_get_support_ticket',{p_id:id.data});
+  if(r.error){const e=supportWorkflowError(r.error.message);return c.json(e.body,e.status);}
+  return c.json(r.data);
+});
+reportRoutes.post('/support-tickets/:id/transition',requireRoles('admin'),async c=>{
+  const id=z.string().uuid().safeParse(c.req.param('id'));
+  const v=z.object({expectedRevision:z.number().int().positive(),status:z.enum(['Đang xử lý','Đã đóng']),message:z.string().trim().min(3).max(3000)}).safeParse(await c.req.json().catch(()=>null));
+  if(!id.success||!v.success)return c.json({error:'VALIDATION_ERROR',message:'Cần trạng thái và nội dung phản hồi hợp lệ.'},400);
+  const r=await createUserClient(c.get('env'),c.get('user').accessToken).rpc('rpc_transition_support_ticket',{p_id:id.data,p_expected:v.data.expectedRevision,p_status:v.data.status,p_message:v.data.message});
+  if(r.error){const e=supportWorkflowError(r.error.message);return c.json(e.body,e.status);}
+  return c.json({ticket:r.data});
+});

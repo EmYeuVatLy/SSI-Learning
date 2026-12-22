@@ -21,14 +21,9 @@ export const AdminProgram: React.FC<AdminProgramProps> = ({ state, actor, onRunM
       state.programVersions[0]?.id ||
       ''
   );
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    academic: true,
-    attendance: true,
-    kpi: false,
-    visibility: false,
-  });
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [compareOpen,setCompareOpen]=useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [vCode, setVCode] = useState('v2027.1');
   const [vTitle, setVTitle] = useState('Khung chuẩn Thực tập Khối Chi nhánh (Phiên bản mới)');
@@ -48,9 +43,6 @@ export const AdminProgram: React.FC<AdminProgramProps> = ({ state, actor, onRunM
   const selected =
     state.programVersions.find((v) => v.id === selectedId) || state.programVersions[0];
 
-  const toggleGroup = (k: string) => {
-    setOpenGroups((prev) => ({ ...prev, [k]: !prev[k] }));
-  };
 
   const handleValidateAndConfirm = () => {
     if (!vCode.trim() || !vTitle.trim() || !vEffective) {
@@ -117,17 +109,18 @@ export const AdminProgram: React.FC<AdminProgramProps> = ({ state, actor, onRunM
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="v4-page-stack">
+      <div className="v4-page-head v4-strict-head">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
-            Cấu hình Chương trình &amp; Phiên bản
+            Chương trình
           </h1>
           <p className="text-sm text-[#5B6B84] mt-1">
-            Quản lý định mức đào tạo theo nhóm và phát hành phiên bản hiệu lực tương lai mà không làm sai lệch kết quả cũ.
+            Quản lý định mức đào tạo và phiên bản có hiệu lực.
           </p>
         </div>
 
+        <div className="v4-strict-actions"><button className="v4-btn" type="button" onClick={()=>setCompareOpen(true)}>So sánh phiên bản</button>
         {actor.role === 'admin' && (
           <button
             type="button"
@@ -139,20 +132,15 @@ export const AdminProgram: React.FC<AdminProgramProps> = ({ state, actor, onRunM
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
-            Tạo phiên bản hiệu lực tương lai
+            Tạo phiên bản tương lai
           </button>
-        )}
+        )}</div>
       </div>
 
-      <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/75 flex items-start gap-3 text-xs text-amber-950">
-        <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-        <div>
-          <strong className="font-semibold">Lưu ý định mức:</strong> Các ngưỡng điểm đạt, ngưỡng trễ (08:05 cho ca 08:00–17:00) và ngưỡng KPI (90% / 70%) cần người phụ trách đào tạo chi nhánh rà soát trước khi ban hành cho đợt mới.
-        </div>
-      </div>
 
-      <div className="grid grid-cols-12 gap-6 items-start">
-        <Panel className="col-span-4 p-4 space-y-2">
+
+      <div className="v4-strict-versions">
+        <Panel className="v4-strict-inbox">
           <div className="flex items-center gap-2 px-2 py-1 text-xs font-semibold text-[#5B6B84]">
             <Layers className="w-4 h-4 text-[#D7193F]" />
             Danh sách phiên bản ({state.programVersions.length})
@@ -164,7 +152,8 @@ export const AdminProgram: React.FC<AdminProgramProps> = ({ state, actor, onRunM
                 key={ver.id}
                 type="button"
                 onClick={() => setSelectedId(ver.id)}
-                className={`w-full text-left p-3.5 rounded-xl border transition-colors ${
+                aria-pressed={active}
+                className={`w-full text-left transition-colors ${
                   active
                     ? 'border-[#D7193F] bg-[#FDF2F4]/60'
                     : 'border-[#E4E8F0] hover:bg-[#FAFBFD]'
@@ -186,7 +175,7 @@ export const AdminProgram: React.FC<AdminProgramProps> = ({ state, actor, onRunM
         </Panel>
 
         {selected && (
-          <div className="col-span-8 space-y-4">
+          <div className="v4-page-stack">
             <Panel className="p-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -211,161 +200,31 @@ export const AdminProgram: React.FC<AdminProgramProps> = ({ state, actor, onRunM
               </div>
             </Panel>
 
-            <Panel className="overflow-hidden">
-              <button
-                type="button"
-                onClick={() => toggleGroup('academic')}
-                className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-[#FAFBFD]"
-              >
-                <span className="text-sm font-semibold text-[#24334B]">
-                  1. Ngưỡng đạt &amp; Trọng số học tập
-                </span>
-                {openGroups.academic ? (
-                  <ChevronDown className="w-4 h-4 text-[#5B6B84]" />
-                ) : (
-                  <ChevronRight className="w-4 h-4 text-[#5B6B84]" />
-                )}
-              </button>
-              {openGroups.academic && (
-                <div className="px-5 pb-4 pt-2 border-t border-[#EEF1F6] grid grid-cols-4 gap-4 text-xs">
-                  <div>
-                    <div className="text-[#5B6B84]">Ngưỡng đạt chuẩn</div>
-                    <div className="font-mono-num text-base font-bold text-[#24334B] mt-0.5">
-                      {selected.groups.academic.passScore}/100
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[#5B6B84]">Trọng số Quiz</div>
-                    <div className="font-mono-num text-base font-bold text-[#24334B] mt-0.5">
-                      {selected.groups.academic.quizWeight}%
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[#5B6B84]">Trọng số Bài tập</div>
-                    <div className="font-mono-num text-base font-bold text-[#24334B] mt-0.5">
-                      {selected.groups.academic.assignmentWeight}%
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[#5B6B84]">Cuối khóa</div>
-                    <div className="font-mono-num text-base font-bold text-[#24334B] mt-0.5">
-                      {selected.groups.academic.finalExamWeight}%
-                    </div>
-                  </div>
-                </div>
-              )}
+            <Panel className="v4-card">
+              <div className="v4-strict-grid2">
+                <div><h3 className="font-semibold">Ngưỡng đạt &amp; trọng số học tập</h3>{[['Ngưỡng đạt',selected.groups.academic.passScore+'/100'],['Quiz',selected.groups.academic.quizWeight+'%'],['Bài tập',selected.groups.academic.assignmentWeight+'%'],['Cuối khóa',selected.groups.academic.finalExamWeight+'%']].map(([label,value])=><div className="v4-strict-chart-row" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+                <div><h3 className="font-semibold">Quy định chấm công</h3>{[['Giờ vào ca',selected.groups.attendance.shiftStart],['Giờ tan ca',selected.groups.attendance.shiftEnd],['Ngưỡng trễ',selected.groups.attendance.lateThreshold],['Chuyên cần tối thiểu',selected.groups.attendance.minAttendancePercent+'%']].map(([label,value])=><div className="v4-strict-chart-row" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+                <div><h3 className="font-semibold">Thực hành &amp; KPI</h3><div className="v4-strict-chart-row"><span>Thực hành tối thiểu/tuần</span><strong>{selected.groups.kpi.minWeeklyHours} giờ</strong></div><div className="v4-strict-chart-row"><span>Duyệt trước khi công bố</span><StatusTag label={selected.groups.kpi.requireMentorApprovalBeforePublish?'Bắt buộc':'Không'} tone={selected.groups.kpi.requireMentorApprovalBeforePublish?'success':'neutral'}/></div><div className="v4-strict-chart-row"><span>Giữ khoảng ước lượng</span><StatusTag label={selected.groups.kpi.allowRangeEvaluation?'Bật':'Tắt'} tone={selected.groups.kpi.allowRangeEvaluation?'success':'neutral'}/></div></div>
+                <div><h3 className="font-semibold">Điểm &amp; tổng tạm tính</h3><div className="v4-strict-chart-row"><span>Loại điểm đang ẩn</span><StatusTag label={selected.groups.visibility.hidePendingComponentScores?'Bật':'Tắt'} tone={selected.groups.visibility.hidePendingComponentScores?'success':'neutral'}/></div><div className="v4-strict-chart-row"><span>Hiển thị nhãn tạm tính</span><StatusTag label={selected.groups.visibility.allowProvisionalTotal?'Bật':'Tắt'} tone={selected.groups.visibility.allowProvisionalTotal?'success':'neutral'}/></div></div>
+              </div>
             </Panel>
-
-            <Panel className="overflow-hidden">
-              <button
-                type="button"
-                onClick={() => toggleGroup('attendance')}
-                className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-[#FAFBFD]"
-              >
-                <span className="text-sm font-semibold text-[#24334B]">
-                  2. Quy định chấm công &amp; Ngưỡng trễ
-                </span>
-                {openGroups.attendance ? (
-                  <ChevronDown className="w-4 h-4 text-[#5B6B84]" />
-                ) : (
-                  <ChevronRight className="w-4 h-4 text-[#5B6B84]" />
-                )}
-              </button>
-              {openGroups.attendance && (
-                <div className="px-5 pb-4 pt-2 border-t border-[#EEF1F6] grid grid-cols-4 gap-4 text-xs">
-                  <div>
-                    <div className="text-[#5B6B84]">Giờ vào ca</div>
-                    <div className="font-mono-num text-base font-bold text-[#24334B] mt-0.5">
-                      {selected.groups.attendance.shiftStart}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[#5B6B84]">Giờ kết thúc ca</div>
-                    <div className="font-mono-num text-base font-bold text-[#24334B] mt-0.5">
-                      {selected.groups.attendance.shiftEnd}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[#5B6B84]">Ngưỡng tính trễ</div>
-                    <div className="font-mono-num text-base font-bold text-[#D7193F] mt-0.5">
-                      {selected.groups.attendance.lateThreshold}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[#5B6B84]">Chuyên cần tối thiểu</div>
-                    <div className="font-mono-num text-base font-bold text-[#24334B] mt-0.5">
-                      {selected.groups.attendance.minAttendancePercent}%
-                    </div>
-                  </div>
-                </div>
-              )}
-            </Panel>
-
-            <Panel className="overflow-hidden">
-              <button
-                type="button"
-                onClick={() => toggleGroup('kpi')}
-                className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-[#FAFBFD]"
-              >
-                <span className="text-sm font-semibold text-[#24334B]">
-                  3. Định mức thực hành &amp; Công bố KPI
-                </span>
-                {openGroups.kpi ? (
-                  <ChevronDown className="w-4 h-4 text-[#5B6B84]" />
-                ) : (
-                  <ChevronRight className="w-4 h-4 text-[#5B6B84]" />
-                )}
-              </button>
-              {openGroups.kpi && (
-                <div className="px-5 pb-4 pt-2 border-t border-[#EEF1F6] space-y-2 text-xs text-[#24334B]">
-                  <div>
-                    Thời lượng thực hành mẫu tối thiểu/tuần:{' '}
-                    <strong className="font-mono-num">{selected.groups.kpi.minWeeklyHours} giờ</strong>
-                  </div>
-                  <div>
-                    Bắt buộc Mentor/Quản trị duyệt trước khi công bố KPI:{' '}
-                    <strong>{selected.groups.kpi.requireMentorApprovalBeforePublish ? 'Có' : 'Không'}</strong>
-                  </div>
-                  <div>
-                    Giữ nguyên khoảng giá trị (vd 30–40):{' '}
-                    <strong>{selected.groups.kpi.allowRangeEvaluation ? 'Có' : 'Không'}</strong>
-                  </div>
-                </div>
-              )}
-            </Panel>
-
-            <Panel className="overflow-hidden">
-              <button
-                type="button"
-                onClick={() => toggleGroup('visibility')}
-                className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-[#FAFBFD]"
-              >
-                <span className="text-sm font-semibold text-[#24334B]">
-                  4. Quy tắc ẩn điểm &amp; Tổng tạm tính
-                </span>
-                {openGroups.visibility ? (
-                  <ChevronDown className="w-4 h-4 text-[#5B6B84]" />
-                ) : (
-                  <ChevronRight className="w-4 h-4 text-[#5B6B84]" />
-                )}
-              </button>
-              {openGroups.visibility && (
-                <div className="px-5 pb-4 pt-2 border-t border-[#EEF1F6] space-y-2 text-xs text-[#24334B]">
-                  <div>
-                    Loại trừ điểm đang ẩn khỏi tổng tạm tính:{' '}
-                    <strong>{selected.groups.visibility.hidePendingComponentScores ? 'Bật' : 'Tắt'}</strong>
-                  </div>
-                  <div>
-                    Hiển thị nhãn &quot;Tạm tính&quot; khi chưa đủ điểm thành phần:{' '}
-                    <strong>{selected.groups.visibility.allowProvisionalTotal ? 'Bật' : 'Tắt'}</strong>
-                  </div>
-                </div>
-              )}
-            </Panel>
+            <Panel className="v4-card"><div className="v4-card-head"><h2>Lộ trình chương trình</h2></div>{parseProgramConfig(selected.rawConfig).templates.roadmapPhases.map(phase=><div className="v4-list-row" key={phase.order}><StatusTag label={phase.weekLabel} tone="navy"/><span><strong>{phase.title}</strong><small>{phase.targetOutcome}</small></span></div>)}</Panel>
           </div>
         )}
       </div>
 
+      <details className="v4-strict-note"><summary>Lưu ý định mức</summary><div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/75 flex items-start gap-3 text-xs text-amber-950">
+        <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+        <div>
+          <strong className="font-semibold">Lưu ý định mức:</strong> Các ngưỡng điểm đạt, ngưỡng trễ (08:05 cho ca 08:00–17:00) và ngưỡng KPI (90% / 70%) cần người phụ trách đào tạo chi nhánh rà soát trước khi ban hành cho đợt mới.
+        </div>
+      </div></details>
+
+      <Modal open={compareOpen} onClose={()=>setCompareOpen(false)} title="So sánh phiên bản" maxWidth="max-w-5xl">
+        <div className="overflow-x-auto"><table className="w-full border-collapse text-left"><thead><tr><th>Định mức</th>{state.programVersions.map(v=><th key={v.id}>{v.versionCode}</th>)}</tr></thead><tbody>
+        {([['Hiệu lực',(v:typeof state.programVersions[number])=>formatVnDate(v.effectiveFrom)],['Ngưỡng đạt',(v:typeof state.programVersions[number])=>v.groups.academic.passScore+'/100'],['Quiz',(v:typeof state.programVersions[number])=>v.groups.academic.quizWeight+'%'],['Bài tập',(v:typeof state.programVersions[number])=>v.groups.academic.assignmentWeight+'%'],['Cuối khóa',(v:typeof state.programVersions[number])=>v.groups.academic.finalExamWeight+'%'],['Ngưỡng trễ',(v:typeof state.programVersions[number])=>v.groups.attendance.lateThreshold],['Chuyên cần',(v:typeof state.programVersions[number])=>v.groups.attendance.minAttendancePercent+'%'],['Thực hành/tuần',(v:typeof state.programVersions[number])=>v.groups.kpi.minWeeklyHours+' giờ']] as const).map(([label,read])=><tr key={label}><td>{label}</td>{state.programVersions.map(v=><td key={v.id}>{read(v)}</td>)}</tr>)}
+        </tbody></table></div>
+      </Modal>
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}

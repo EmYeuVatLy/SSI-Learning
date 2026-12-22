@@ -1564,13 +1564,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"support_tickets": {
+                },"supplemental_checklist_items": {
+ Row:{id:string;course_id:string;learner_id:string;created_by:string|null;title:string;instructions:string;due_on:string|null;status:string;evidence:string;evidence_file_id:string|null;rule_id:string|null;review_note:string;reviewed_by:string|null;reviewed_at:string|null;revision:number;created_at:string;updated_at:string};
+ ComputedFields:never;
+ Insert:{id?:string;course_id:string;learner_id:string;created_by?:string|null;title:string;instructions?:string;due_on?:string|null;status?:string;evidence?:string;evidence_file_id?:string|null;rule_id?:string|null;review_note?:string;reviewed_by?:string|null;reviewed_at?:string|null;revision?:number;created_at?:string;updated_at?:string};
+ Update:{id?:string;course_id?:string;learner_id?:string;created_by?:string|null;title?:string;instructions?:string;due_on?:string|null;status?:string;evidence?:string;evidence_file_id?:string|null;rule_id?:string|null;review_note?:string;reviewed_by?:string|null;reviewed_at?:string|null;revision?:number;created_at?:string;updated_at?:string};
+ Relationships:[
+ {foreignKeyName:"supplemental_checklist_items_course_id_fkey";columns:["course_id"];isOneToOne:false;referencedRelation:"courses";referencedColumns:["id"]},
+ {foreignKeyName:"supplemental_checklist_items_learner_id_fkey";columns:["learner_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]},
+ {foreignKeyName:"supplemental_checklist_items_created_by_fkey";columns:["created_by"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]},
+ {foreignKeyName:"supplemental_checklist_items_reviewed_by_fkey";columns:["reviewed_by"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]},
+ {foreignKeyName:"supplemental_checklist_items_evidence_file_id_fkey";columns:["evidence_file_id"];isOneToOne:false;referencedRelation:"file_objects";referencedColumns:["id"]},
+ {foreignKeyName:"supplemental_checklist_items_rule_id_fkey";columns:["rule_id"];isOneToOne:false;referencedRelation:"supplemental_checklist_rules";referencedColumns:["id"]}
+ ];
+ },"supplemental_checklist_rules": {
+ Row:{id:string;course_id:string;created_by:string|null;title:string;instructions:string;due_on:string|null;enabled:boolean;created_at:string;stopped_at:string|null};
+ ComputedFields:never;
+ Insert:{id?:string;course_id:string;created_by?:string|null;title:string;instructions?:string;due_on?:string|null;enabled?:boolean;created_at?:string;stopped_at?:string|null};
+ Update:{id?:string;course_id?:string;created_by?:string|null;title?:string;instructions?:string;due_on?:string|null;enabled?:boolean;created_at?:string;stopped_at?:string|null};
+ Relationships:[
+ {foreignKeyName:"supplemental_checklist_rules_course_id_fkey";columns:["course_id"];isOneToOne:false;referencedRelation:"courses";referencedColumns:["id"]},
+ {foreignKeyName:"supplemental_checklist_rules_created_by_fkey";columns:["created_by"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}
+ ];
+ },"support_ticket_events": {
+ Row:{id:string;ticket_id:string;actor_id:string|null;from_status:string;to_status:string;message:string;revision:number;created_at:string};
+ ComputedFields:never;
+ Insert:{id?:string;ticket_id:string;actor_id?:string|null;from_status:string;to_status:string;message:string;revision:number;created_at?:string};
+ Update:{id?:string;ticket_id?:string;actor_id?:string|null;from_status?:string;to_status?:string;message?:string;revision?:number;created_at?:string};
+ Relationships:[
+ {foreignKeyName:"support_ticket_events_ticket_id_fkey";columns:["ticket_id"];isOneToOne:false;referencedRelation:"support_tickets";referencedColumns:["id"]},
+ {foreignKeyName:"support_ticket_events_actor_id_fkey";columns:["actor_id"];isOneToOne:false;referencedRelation:"profiles";referencedColumns:["id"]}
+ ];
+ },"support_tickets": {
                   Row: {
-                    "category": string,"created_at": string,"id": string,"message": string,"status": string,"subject": string,"user_id": string
+                    "category": string,"created_at": string,"id": string,"message": string,"status": string,"revision": number,"subject": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category": string,"created_at"?: string,"id"?: string,"message": string,"status"?: string,"subject": string,"user_id": string
+                    "category": string,"created_at"?: string,"id"?: string,"message": string,"status"?: string,"revision"?: number,"subject": string,"user_id": string
                   }
                   Update: {
                     "category"?: string,"created_at"?: string,"id"?: string,"message"?: string,"status"?: string,"subject"?: string,"user_id"?: string
@@ -1848,6 +1879,13 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+            "rpc_list_supplemental_checklist": { Args: {p_course:string}; Returns: Json },
+            "rpc_create_supplemental_checklist": { Args: {p_course:string;p_learners:string[];p_title:string;p_instructions:string;p_due_on:string|null;p_auto_assign?:boolean}; Returns: Json },
+            "rpc_transition_supplemental_checklist": { Args: {p_id:string;p_expected:number;p_action:string;p_note:string;p_file_id?:string|null}; Returns: Json },
+            "rpc_stop_supplemental_rule": { Args:{p_id:string}; Returns:Json },
+            "rpc_get_support_ticket": { Args: {p_id:string}; Returns: Json },
+            "rpc_transition_support_ticket": { Args: {p_id:string;p_expected:number;p_status:string;p_message:string}; Returns: Json },
+
             "app_can_access_course":
 { Args: { "target_course_id": string | null }; Returns: boolean
                            },

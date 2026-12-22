@@ -55,7 +55,8 @@ export const StatusTag: React.FC<{
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-xs font-medium whitespace-nowrap shrink-0 ${styles[tone]}`}
+      data-tone={tone}
+      className={`v4-status-tag inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-xs font-medium whitespace-nowrap shrink-0 ${styles[tone]}`}
     >
       {renderIcon()}
       <span>{label}</span>
@@ -70,6 +71,8 @@ export function mapWorkflowTone(status: string): SemanticTone {
     case 'Đã chấm':
     case 'Hoàn thành':
     case 'Đúng giờ':
+    case 'Đang mở':
+    case 'Đang diễn ra':
     case 'Đang áp dụng':
     case 'Đang tham gia':
     case 'Đạt':

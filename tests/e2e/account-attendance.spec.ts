@@ -13,8 +13,9 @@ test('learner with no course or intake can use daily attendance and request a pe
     await expect(page.locator('.ssi-shell')).toBeVisible();
     await page.goto('/hoc-vien/cham-cong');
     await expect(page.getByText(/chưa có hồ sơ thực tập chính/)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Đăng ký lịch', exact: true }).click();
     const request = page.waitForResponse(response => response.url().endsWith('/attendance/work-schedules'));
-    await page.getByRole('button', { name: 'Gửi lịch để duyệt', exact: true }).click();
+    await page.getByRole('button', { name: 'Gửi đề xuất', exact: true }).click();
     const requested = await request;
     expect(requested.status()).toBe(201);
     expect(requested.request().postDataJSON().membershipId).toBeUndefined();
@@ -39,7 +40,7 @@ test('learner with no course or intake can use daily attendance and request a pe
     const startedResponse = await started;
     expect(startedResponse.status()).toBe(200);
     expect((await startedResponse.json()).record.intake_id).toBeNull();
-    await expect(start).toBeDisabled();
+    await expect(start).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Kết thúc ca', exact: true })).toBeEnabled();
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);

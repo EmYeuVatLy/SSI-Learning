@@ -97,7 +97,7 @@ for (const engine of ["chromium", "webkit"] as const) {
       await page
         .getByRole("button", { name: "Mở bài kiểm tra", exact: true })
         .click();
-      await page.getByRole("button", { name: /Bắt đầu làm bài/ }).click();
+      await page.getByRole('checkbox',{name:/Tôi đã đọc/}).check();await page.getByRole("button", { name: /Bắt đầu làm bài/ }).click();
       modal = page.getByRole("dialog");
       await expect(
         modal.getByText("Thời gian còn lại (theo máy chủ):", { exact: true }),

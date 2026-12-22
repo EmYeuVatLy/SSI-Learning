@@ -150,7 +150,7 @@ export function computeLearnerResults(state: LmsStoreState, learnerId: string) {
       evaluateCourseGrades({
         courseId: course.id,
         coursePassScore: course.passScore,
-        viewerRole: 'admin',
+        viewerRole: 'learner',
         components: [
           ...course.assignments.map((a) => {
             const sub = a.submissions.find((s) => s.learnerId === learnerId);
@@ -261,15 +261,15 @@ export function computeLearnerResults(state: LmsStoreState, learnerId: string) {
   }).length;
 
   const kpiItems = state.weeklyJournals.filter((j) => j.learnerId === learnerId);
-  const approvedKpis = kpiItems.filter((k) => k.status === 'Đã duyệt' && k.kpiPublished);
+  const approvedKpis = kpiItems.filter((k) => k.status === 'Đã duyệt' && k.kpiPublished).sort((a,b) => b.periodCode.localeCompare(a.periodCode) || b.dueAt.localeCompare(a.dueAt));
   const latestApproved = approvedKpis[0];
 
   const myAttendance = state.attendance.filter((a) => a.userId === learnerId && !a.archived);
   const verifiedDays = myAttendance.filter(
     (a) => a.checkInStatus === 'Đã xác nhận' && a.checkOutStatus === 'Đã xác nhận'
   ).length;
-  const onTimeDays = myAttendance.filter((a) => a.conclusion === 'Đúng giờ').length;
-  const lateDays = myAttendance.filter((a) => a.conclusion === 'Trễ').length;
+  const onTimeDays = myAttendance.filter((a) => a.checkInStatus === 'Đã xác nhận' && a.checkOutStatus === 'Đã xác nhận' && a.conclusion === 'Đúng giờ').length;
+  const lateDays = myAttendance.filter((a) => a.checkInStatus === 'Đã xác nhận' && a.checkOutStatus === 'Đã xác nhận' && a.conclusion === 'Trễ').length;
   const totalLateMinutes = myAttendance.reduce((acc, a) => acc + (a.lateMinutes || 0), 0);
   const pendingDays = myAttendance.filter(
     (a) => a.checkInStatus === 'Chờ duyệt' || a.checkOutStatus === 'Chờ duyệt'
@@ -308,8 +308,9 @@ export function computeLearnerResults(state: LmsStoreState, learnerId: string) {
   };
 }
 
-export function deriveCalendarEvents(state: LmsStoreState, learnerId: string): CalendarEvent[] {
-  const enrolledCourses = state.courses.filter((c) => c.enrolledUserIds.includes(learnerId));
+export function deriveCalendarEvents(state: LmsStoreState, learnerId: string, staffView = false): CalendarEvent[] {
+  // Staff receive only the courses and journals authorized by the workspace API.
+  const enrolledCourses = state.courses.filter((c) => staffView || c.enrolledUserIds.includes(learnerId));
   const events: CalendarEvent[] = [];
 
   for (const c of enrolledCourses) {
@@ -353,12 +354,13 @@ export function deriveCalendarEvents(state: LmsStoreState, learnerId: string): C
         timeLabel: vn.time,
         type: 'Buổi đào tạo',
         targetTab: 'training',
+        targetItemId: s.id,
       });
     }
   }
 
   for (const j of state.weeklyJournals) {
-    if (j.learnerId !== learnerId) continue;
+    if (!staffView && j.learnerId !== learnerId) continue;
     const c = enrolledCourses.find((x) => x.id === j.courseId);
     if (!c) continue;
     const vn = getVnNow(new Date(j.dueAt));
@@ -366,7 +368,7 @@ export function deriveCalendarEvents(state: LmsStoreState, learnerId: string): C
       id: `cal-j-${j.id}`,
       courseId: c.id,
       courseName: c.name,
-      title: `Nhật ký KPI · ${j.periodLabel}`,
+      title: `Nhật ký KPI · ${j.periodLabel}${staffView ? ` · ${state.users.find(u => u.id === j.learnerId)?.name || 'Học viên'}` : ''}`,
       date: vn.date,
       timeLabel: vn.time,
       type: 'Nhật ký KPI',

@@ -1,3 +1,4 @@
+import { MetricCard, PanelTitle } from '../v4/Primitives';
 import React, { useMemo, useState } from 'react';
 import { Archive, CheckSquare, History, Plus, RotateCcw, ShieldAlert } from 'lucide-react';
 import { DEFAULT_SHIFT_CONFIG } from '../../../shared/time';
@@ -32,6 +33,8 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
   const [toDate, setToDate] = useState(`${monthPrefix}-31`);
   const [personFilter, setPersonFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'active' | 'pending' | 'archived'>('active');
+
+  const [correctionTarget, setCorrectionTarget] = useState<AttendanceRecord | null>(null);
 
   // Verify / Edit modal
   const [verifyTarget, setVerifyTarget] = useState<AttendanceRecord | null>(null);
@@ -189,21 +192,25 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
     );
   };
 
+  const [section, setSection] = useState<"records"|"schedule"|"exception">("records");
   const canMutateAttendance = actor.role === 'admin' || actor.role === 'mentor';
 
+  const periodRecords=state.attendance.filter(rec=>scopedIds.has(rec.userId)&&!rec.archived&&(!fromDate||rec.date>=fromDate)&&(!toDate||rec.date<=toDate)&&(personFilter==="all"||rec.userId===personFilter));
+  const pending=periodRecords.filter(rec=>rec.checkInStatus==="Chờ duyệt"||rec.checkOutStatus==="Chờ duyệt"||rec.adjustmentRequest?.status==="Chờ xử lý");
+  const verified=periodRecords.filter(rec=>rec.checkInStatus==="Đã xác nhận"&&rec.checkOutStatus==="Đã xác nhận");
   const previewScheduleLate = verifyTarget
     ? calculateLateMinutes(vInTime || verifyTarget.selfClockIn, verifyTarget.lateThreshold)
     : 0;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="v4-page-stack">
+      <div className="v4-page-head v4-strict-head">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
-            Bảng công &amp; Xác nhận chấm công
+            Bảng công &amp; xác nhận
           </h1>
           <p className="text-sm text-[#5B6B84] mt-1">
-            Xác nhận riêng giờ vào/ra theo giờ Việt Nam (UTC+7), khóa chống ghi đè đồng thời theo revision và lưu vết audit đầy đủ.
+            Xác nhận giờ vào / ra · UTC+7
           </p>
         </div>
 
@@ -228,9 +235,21 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
         )}
       </div>
 
-      {/* Filters */}
-      <WorkSchedulePanel state={state} actor={actor} onRunMutation={onRunMutation}/>
-      <WorkExceptionPanel state={state} actor={actor} onRunMutation={onRunMutation}/>
+      <div className="v4-strict-grid4">
+        <MetricCard label="Chờ xác nhận" value={pending.length} detail="Bản ghi cần xử lý" icon={<History size={18}/>}/>
+        <MetricCard label="Đã xác nhận" value={verified.length} detail="Đã đủ xác nhận vào và ra" icon={<CheckSquare size={18}/>}/>
+        <MetricCard label="Đi trễ" value={verified.filter(r=>r.conclusion==='Trễ').length} detail="Công đã xác nhận" icon={<ShieldAlert size={18}/>}/>
+        <MetricCard label="Thiếu giờ ra" value={periodRecords.filter(r=>!r.selfClockOut&&!r.verifiedClockOut).length} detail="Chưa có giờ kết thúc" icon={<History size={18}/>}/>
+      </div>
+      <div className="ssi-v4-directory-tabs" role="group" aria-label="Phân mục bảng công">
+        <button type="button" aria-pressed={section==='records'&&statusFilter==='active'} onClick={()=>{setSection('records');setStatusFilter('active')}}>Bảng công</button>
+        <button type="button" aria-pressed={section==='records'&&statusFilter==='pending'} onClick={()=>{setSection('records');setStatusFilter('pending')}}>Chờ xác nhận</button>
+        {([['schedule','Lịch đi làm'],['exception','Ngoại lệ']] as const).map(([key,label])=><button key={key} type="button" aria-pressed={section===key} onClick={()=>setSection(key)}>{label}</button>)}
+        <button type="button" aria-pressed={section==='records'&&statusFilter==='archived'} onClick={()=>{setSection('records');setStatusFilter('archived')}}>Lưu trữ</button>
+      </div>
+      <div hidden={section!=='schedule'}><WorkSchedulePanel state={state} actor={actor} onRunMutation={onRunMutation}/></div>
+      <div hidden={section!=='exception'}><WorkExceptionPanel state={state} actor={actor} onRunMutation={onRunMutation}/></div>
+      <div className="v4-page-stack" style={section==='records'?undefined:{display:'none'}}>
       <Panel className="p-4 flex flex-wrap items-end gap-4">
         <div>
           <label htmlFor="att-from-date" className="block text-[11px] font-semibold text-[#5B6B84] mb-1">
@@ -279,32 +298,12 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
             )}
           </select>
         </div>
-        <div className="flex items-center gap-1 p-1 bg-[#F5F6FA] rounded-xl ml-auto">
-          {(
-            [
-              { k: 'active', label: 'Đang hoạt động' },
-              { k: 'pending', label: 'Chờ xác nhận' },
-              { k: 'archived', label: 'Đã lưu trữ (Archive)' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.k}
-              type="button"
-              onClick={() => setStatusFilter(tab.k)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap ${
-                statusFilter === tab.k
-                  ? 'bg-white text-[#24334B] shadow-sm font-semibold'
-                  : 'text-[#5B6B84] hover:text-[#24334B]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <button type="button" className="v4-btn" onClick={()=>{setFromDate(monthPrefix+'-01');setToDate(vnToday);setPersonFilter('all');setStatusFilter('active')}}>Đặt lại</button>
       </Panel>
 
       {/* Attendance Admin Table */}
       <Panel className="overflow-hidden">
+        <PanelTitle title={statusFilter==='archived'?'Công đã lưu trữ':'Bảng xác nhận chấm công'} actions={<span className="v4-muted">{filteredRecords.length} bản ghi</span>}/>
         {filteredRecords.length === 0 ? (
           <div className="p-6">
             <EmptyState
@@ -406,8 +405,11 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
                                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#24334B] text-white text-xs font-medium hover:bg-[#192436]"
                               >
                                 <CheckSquare className="w-3.5 h-3.5" />
-                                Xác nhận / Sửa
+                                Xác nhận giờ công
                               </button>
+                              {actor.role === 'admin' && (
+                                <button type="button" className="v4-link" onClick={()=>setCorrectionTarget(rec)}>Sửa bản khai</button>
+                              )}
                               {actor.role === 'admin' && (
                                 <button
                                   type="button"
@@ -444,6 +446,8 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
         )}
       </Panel>
 
+      </div>
+      {correctionTarget && <CorrectAttendanceModal target={correctionTarget} onClose={()=>setCorrectionTarget(null)} onRunMutation={onRunMutation}/>}
       {/* VERIFY / EDIT ATTENDANCE MODAL */}
       <Modal
         open={Boolean(verifyTarget)}
@@ -872,3 +876,24 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
     </div>
   );
 };
+
+
+function CorrectAttendanceModal({target,onClose,onRunMutation}:{target:AttendanceRecord;onClose:()=>void;onRunMutation:AdminAttendanceProps['onRunMutation']}) {
+  const [clockIn,setClockIn]=useState(target.selfClockIn||''), [clockOut,setClockOut]=useState(target.selfClockOut||''), [reason,setReason]=useState(''), [error,setError]=useState(''), [saving,setSaving]=useState(false);
+  return <Modal open title="Sửa bản khai chấm công" subtitle={target.userName+' · '+formatVnDate(target.date)} onClose={()=>{if(!saving)onClose()}}>
+    <form className="v4-attendance-form" onSubmit={async e=>{
+      e.preventDefault();if(saving)return;
+      const invalid=validateVietnamAttendanceTimes({date:target.date,clockIn,clockOut,requireClockIn:true});
+      if(invalid||reason.trim().length<3){setError(invalid||'Vui lòng nhập lý do điều chỉnh (ít nhất 3 ký tự).');return;}
+      setError('');setSaving(true);
+      try{if(await onRunMutation(()=>apiClient.correctAttendance(target.id,{expectedRevision:target.revision,clockIn,clockOut:clockOut||null,reason:reason.trim()}),'Đã sửa bản khai. Bản ghi cần được xác nhận lại.'))onClose();else setError('Chưa lưu được thay đổi. Kiểm tra thông báo hoặc tải lại bản ghi.');}finally{setSaving(false)}
+    }}>
+      <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">Sửa giờ tự khai sẽ hủy kết quả xác nhận cũ và đưa bản ghi về trạng thái chờ duyệt. Thay đổi được ghi vào lịch sử audit.</div>
+      <label>Giờ vào tự khai<input type="time" required value={clockIn} onChange={e=>setClockIn(e.target.value)}/></label>
+      <label>Giờ ra tự khai (không bắt buộc)<input type="time" value={clockOut} onChange={e=>setClockOut(e.target.value)}/></label>
+      <label>Lý do điều chỉnh<textarea required minLength={3} rows={3} value={reason} onChange={e=>setReason(e.target.value)}/></label>
+      {error&&<p className="text-sm text-red-700" role="alert">{error}</p>}
+      <div className="v4-attendance-form-footer"><button className="v4-btn" type="button" disabled={saving} onClick={onClose}>Hủy</button><button className="v4-btn primary" type="submit" disabled={saving}>{saving?'Đang lưu…':'Lưu bản khai'}</button></div>
+    </form>
+  </Modal>;
+}

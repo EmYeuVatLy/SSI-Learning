@@ -1,3 +1,5 @@
+import { AdminSupportInbox } from './AdminSupportInbox';
+import {MetricCard} from '../v4/Primitives';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -11,7 +13,7 @@ import {
 } from 'lucide-react';
 import type { AdminNavKey, LmsStoreState, UserProfile } from '../../types/lms';
 import { apiClient } from '../../services/apiClient';
-import { computeCourseProgress, getVisibleUsersForActor } from '../../utils/lmsHelpers';
+import { computeCourseProgress, getVisibleUsersForActor, formatVnDateTime } from '../../utils/lmsHelpers';
 import {
   InteractiveStatusChart,
   InteractiveWeeklyKpiChart,
@@ -24,6 +26,7 @@ interface AdminDashboardProps {
   state: LmsStoreState;
   actor: UserProfile;
   onNavigate: (nav: AdminNavKey) => void;
+  onRunMutation:(fn:()=>Promise<unknown>,message?:string)=>Promise<boolean>;
 }
 
 interface ReportSummaryRow {
@@ -38,7 +41,11 @@ interface ReportSummaryRow {
   avgPublishedKpiPercent: number | null;
 }
 
-export const AdminDashboard: React.FC<AdminDashboardProps> = ({ state, actor, onNavigate }) => {
+export const AdminDashboard: React.FC<AdminDashboardProps> = ({ state, actor, onNavigate, onRunMutation }) => {
+  const [dashboardTab,setDashboardTab]=useState<"overview"|"support">(()=>typeof window!=="undefined"&&window.location.hash==="#ho-tro"?"support":"overview");
+  useEffect(()=>{const update=()=>setDashboardTab(window.location.hash==="#ho-tro"?"support":"overview");window.addEventListener("hashchange",update);return()=>window.removeEventListener("hashchange",update)},[]);
+  const selectDashboardTab=(key:"overview"|"support")=>{setDashboardTab(key);window.history.replaceState(window.history.state,"",window.location.pathname+window.location.search+(key==="support"?"#ho-tro":""));};
+  const [cohortFilter,setCohortFilter]=useState('all');
   const [selectedStatusBucket, setSelectedStatusBucket] = useState<string | null>(null);
   const [selectedWeekKey, setSelectedWeekKey] = useState<string | null>(null);
   const [showDetailedTable, setShowDetailedTable] = useState(true);
@@ -67,16 +74,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ state, actor, on
     };
   }, [isManager, state.cohorts.length]);
 
-  const visibleLearners = useMemo(() => getVisibleUsersForActor(state, actor), [state, actor]);
+  const visibleLearners = useMemo(() => getVisibleUsersForActor(state, actor).filter(u=>cohortFilter==="all"||u.cohortId===cohortFilter||(u.cohortIds||[]).includes(cohortFilter)), [state, actor,cohortFilter]);
   const visibleIds = useMemo(() => new Set(visibleLearners.map((u) => u.id)), [visibleLearners]);
 
   const visibleCourses = useMemo(() => {
     if (actor.role === 'mentor') {
       const assigned = new Set(actor.assignedCohortIds || []);
-      return state.courses.filter((c) => assigned.has(c.cohortId));
+      return state.courses.filter((c) => assigned.has(c.cohortId)&&(cohortFilter==="all"||c.cohortId===cohortFilter));
     }
-    return state.courses;
-  }, [state.courses, actor]);
+    return state.courses.filter(c=>cohortFilter==="all"||c.cohortId===cohortFilter);
+  }, [state.courses, actor,cohortFilter]);
 
   const totalEnrollments = useMemo(
     () =>
@@ -350,19 +357,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ state, actor, on
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="v4-page-stack">
+      <div className="v4-page-head v4-strict-head">
         <div>
+          <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
+            Tổng quan quản trị
+          </h1>
           <p className="text-xs font-medium text-[#5B6B84]">
             {actor.role === 'mentor'
               ? `Phạm vi Mentor: ${actor.cohortName}`
               : 'Phạm vi Quản trị Đào tạo Chi nhánh'}
           </p>
-          <h1 className="text-[28px] font-bold tracking-tight text-[#24334B] mt-1">
-            Tổng quan quản trị đào tạo
-          </h1>
         </div>
-        <div className="flex items-center gap-2.5">
+        {!(actor.role==='admin'&&dashboardTab==='support')&&<div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => onNavigate('attendance')}
@@ -377,61 +384,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ state, actor, on
           >
             Duyệt nhật ký / KPI ({pendingApprovals.length})
           </button>
-        </div>
+        </div>}
       </div>
 
-      {/* Compact Metrics + Action Queue */}
-      <div className="grid grid-cols-12 gap-5 items-stretch">
-        <div className="col-span-12 grid grid-cols-4 gap-4">
-          <Panel className="p-5 flex flex-col justify-between">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#5B6B84]">
-              <BookOpen className="w-4 h-4 text-[#D7193F]" />
-              Khóa học trong phạm vi
-            </div>
-            <div className="text-3xl font-bold font-mono-num text-[#24334B] mt-3">
-              {visibleCourses.length}
-            </div>
-            <div className="text-xs text-[#5B6B84] mt-2">
-              {state.cohorts.filter((c) => c.status === 'Đang diễn ra').length} đợt đang diễn ra
-            </div>
-          </Panel>
-
-          <Panel className="p-5 flex flex-col justify-between">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#5B6B84]">
-              <Users className="w-4 h-4 text-[#24334B]" />
-              Lượt ghi danh
-            </div>
-            <div className="text-3xl font-bold font-mono-num text-[#24334B] mt-3">
-              {totalEnrollments}
-            </div>
-            <div className="text-xs text-[#5B6B84] mt-2">
-              Trên {visibleLearners.length} học viên trong phạm vi
-            </div>
-          </Panel>
-
-          <Panel className="p-5 flex flex-col justify-between">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#5B6B84]">
-              <ClipboardCheck className="w-4 h-4 text-[#D7193F]" />
-              Hoàn thành trung bình
-            </div>
-            <div className="text-3xl font-bold font-mono-num text-[#24334B] mt-3">
-              {completionRate !== null ? `${completionRate}%` : 'Chưa có'}
-            </div>
-            <div className="text-xs text-[#5B6B84] mt-2">
-              Tính theo học liệu &amp; bài nộp thực tế
-            </div>
-          </Panel>
-          <Panel className="p-5 flex flex-col justify-between">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#5B6B84]"><ClipboardCheck className="w-4 h-4 text-[#D7193F]" />Việc cần xử lý</div>
-            <div className="text-3xl font-bold font-mono-num text-[#24334B] mt-3">{pendingClockCount + pendingApprovals.length}</div>
-            <div className="text-xs text-[#5B6B84] mt-2">Chấm công và hồ sơ chờ duyệt</div>
-          </Panel>
-        </div>
-
+      {actor.role==='admin'&&<div className="ssi-v4-directory-tabs" role="group" aria-label="Phân mục tổng quan quản trị"><button type="button" aria-pressed={dashboardTab==='overview'} onClick={()=>selectDashboardTab('overview')}>Tổng quan</button><button type="button" aria-pressed={dashboardTab==='support'} onClick={()=>selectDashboardTab('support')}>Yêu cầu hỗ trợ ({state.supportTickets.filter(t=>t.status!=='Đã đóng').length})</button></div>}
+      {actor.role==='admin'&&dashboardTab==='support'?<AdminSupportInbox tickets={state.supportTickets} onRunMutation={onRunMutation}/>:<>
+      <div className="v4-strict-toolbar"><select className="v4-btn" aria-label="Lọc tổng quan theo đợt" value={cohortFilter} onChange={e=>{setCohortFilter(e.target.value);setSelectedStatusBucket(null);setSelectedWeekKey(null)}}><option value="all">Tất cả các đợt</option>{state.cohorts.filter(c=>actor.role!=='mentor'||(actor.assignedCohortIds||[]).includes(c.id)).map(c=><option key={c.id} value={c.id}>{c.code}</option>)}</select><button className="v4-btn" type="button" onClick={()=>{setCohortFilter('all');setSelectedStatusBucket(null);setSelectedWeekKey(null)}}>Đặt lại</button></div>
+      <div className="v4-strict-grid4">
+        <MetricCard label="Khóa học đang mở" value={visibleCourses.filter(c=>c.status==='Đang mở').length} detail="Trong phạm vi" icon={<BookOpen size={18}/>}/>
+        <MetricCard label="Học viên đã ghi danh" value={visibleLearners.filter(u=>visibleCourses.some(c=>c.enrolledUserIds.includes(u.id))).length} detail={totalEnrollments+' lượt ghi danh'} icon={<Users size={18}/>}/>
+        <MetricCard label="Tiến độ trung bình" value={completionRate==null?'—':completionRate+'%'} detail="Học liệu & bài nộp" icon={<ClipboardCheck size={18}/>}/>
+        <MetricCard label="Việc cần xử lý" value={pendingClockCount+pendingApprovals.length} detail="Chấm công và hồ sơ" icon={<Clock size={18}/>}/>
+      </div>
+      <div className="v4-strict-grid2">
         {/* Action Queue */}
-        <Panel className="col-span-12 p-5 flex flex-col justify-between">
+        <Panel className="v4-card v4-dashboard-queue">
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-sm font-semibold text-[#24334B]">Hàng đợi chờ xử lý</h2>
+            <h2 className="text-sm font-semibold text-[#24334B]">Việc cần xử lý</h2>
             <span className="text-xs font-mono-num text-[#D7193F] font-semibold">
               {pendingClockCount + pendingApprovals.length} mục
             </span>
@@ -465,67 +434,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ state, actor, on
             </button>
           </div>
         </Panel>
-      </div>
-
-      {/* Interactive Charts */}
-      <div className="grid grid-cols-2 gap-6">
-        <Panel className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-base font-semibold text-[#24334B]">
-                Tiến độ &amp; Trạng thái thực tập sinh
-              </h2>
-              <p className="text-xs text-[#5B6B84] mt-0.5">
-                Rê chuột để xem chi tiết, bấm vào thanh trạng thái để lọc danh sách bên dưới.
-              </p>
-            </div>
-            {selectedStatusBucket && (
-              <button
-                type="button"
-                onClick={() => setSelectedStatusBucket(null)}
-                className="text-xs font-medium text-[#D7193F] hover:underline"
-              >
-                Bỏ lọc
-              </button>
-            )}
-          </div>
-          <InteractiveStatusChart
-            buckets={statusBuckets}
-            activeKey={selectedStatusBucket}
-            onSelectBucket={setSelectedStatusBucket}
-          />
-        </Panel>
-
-        <Panel className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-base font-semibold text-[#24334B]">
-                KPI &amp; Hồ sơ thực hành theo tuần / giai đoạn
-              </h2>
-              <p className="text-xs text-[#5B6B84] mt-0.5">
-                Tổng hợp từ nhật ký, checklist và đầu việc kèm cặp theo tuần.
-              </p>
-            </div>
-            {selectedWeekKey && (
-              <button
-                type="button"
-                onClick={() => setSelectedWeekKey(null)}
-                className="text-xs font-medium text-[#D7193F] hover:underline"
-              >
-                Bỏ lọc tuần
-              </button>
-            )}
-          </div>
-          <InteractiveWeeklyKpiChart
-            bars={weeklyBars}
-            activeWeekKey={selectedWeekKey}
-            onSelectWeek={setSelectedWeekKey}
-          />
+        <Panel className="v4-card">
+          <div className="v4-card-head"><h2>Sắp diễn ra</h2><button className="v4-link" onClick={() => onNavigate('calendar')}>Xem lịch</button></div>
+          {state.trainingSessions.filter(t => visibleCourses.some(c => c.id === t.courseId) && Date.parse(t.scheduledStart) >= Date.parse(state.serverVnNow.isoUtc)).sort((a,b) => Date.parse(a.scheduledStart)-Date.parse(b.scheduledStart)).slice(0,4).map(t => (
+            <button type="button" className="v4-list-row" key={t.id} onClick={() => onNavigate('calendar')}><i><Clock size={18}/></i><span><strong>{t.title}</strong><small>{formatVnDateTime(t.scheduledStart)}</small></span><ArrowRight size={16}/></button>
+          ))}
+          {!state.trainingSessions.some(t => visibleCourses.some(c => c.id === t.courseId) && Date.parse(t.scheduledStart)>=Date.parse(state.serverVnNow.isoUtc)) && <p className="v4-muted">Chưa có lịch sắp tới.</p>}
         </Panel>
       </div>
 
       {/* Filtered Detail Table */}
-      <Panel className="overflow-hidden">
+      <Panel className="overflow-hidden" id="v4-admin-learners">
         <div className="px-6 py-4 border-b border-[#E4E8F0] flex items-center justify-between">
           <div>
             <h2 className="text-base font-semibold text-[#24334B]">
@@ -610,6 +529,64 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ state, actor, on
           </div>
         )}
       </Panel>
+      {/* Interactive Charts */}
+      <div className="grid grid-cols-2 gap-6">
+        <Panel className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-base font-semibold text-[#24334B]">
+                Tiến độ &amp; Trạng thái thực tập sinh
+              </h2>
+              <p className="text-xs text-[#5B6B84] mt-0.5">
+                Rê chuột để xem chi tiết, bấm vào thanh trạng thái để lọc danh sách bên dưới.
+              </p>
+            </div>
+            {selectedStatusBucket && (
+              <button
+                type="button"
+                onClick={() => setSelectedStatusBucket(null)}
+                className="text-xs font-medium text-[#D7193F] hover:underline"
+              >
+                Bỏ lọc
+              </button>
+            )}
+          </div>
+          <InteractiveStatusChart
+            buckets={statusBuckets}
+            activeKey={selectedStatusBucket}
+            onSelectBucket={key=>{setSelectedStatusBucket(key);document.getElementById("v4-admin-learners")?.scrollIntoView({block:"start",behavior:"smooth"});}}
+          />
+        </Panel>
+
+        <Panel className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-base font-semibold text-[#24334B]">
+                KPI &amp; Hồ sơ thực hành theo tuần / giai đoạn
+              </h2>
+              <p className="text-xs text-[#5B6B84] mt-0.5">
+                Tổng hợp từ nhật ký, checklist và đầu việc kèm cặp theo tuần.
+              </p>
+            </div>
+            {selectedWeekKey && (
+              <button
+                type="button"
+                onClick={() => setSelectedWeekKey(null)}
+                className="text-xs font-medium text-[#D7193F] hover:underline"
+              >
+                Bỏ lọc tuần
+              </button>
+            )}
+          </div>
+          <InteractiveWeeklyKpiChart
+            bars={weeklyBars}
+            activeWeekKey={selectedWeekKey}
+            onSelectWeek={key=>{setSelectedWeekKey(key);document.getElementById("v4-admin-learners")?.scrollIntoView({block:"start",behavior:"smooth"});}}
+          />
+        </Panel>
+      </div>
+
+      </>}
     </div>
   );
 };

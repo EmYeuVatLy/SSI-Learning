@@ -429,3 +429,43 @@ practiceRoutes.post('/mentoring/mentor-work/:id/review',requireRoles('admin'),as
   if(error)return c.json({error:'MENTOR_TASK_REVIEW_FAILED',message:error.message},400);
   return c.json({task:data});
 });
+
+function supplementalError(message:string) {
+  const status=message.includes('CONFLICT_REVISION')?409:message.includes('FORBIDDEN')?403:message.includes('NOT_FOUND')?404:400;
+  return {status:status as 400|403|404|409,body:{error:status===409?'CONFLICT_REVISION':'SUPPLEMENTAL_FAILED',message:status===409?'Mục đã thay đổi. Hãy tải lại trước khi tiếp tục.':status===403?'Bạn không có quyền thao tác.':status===404?'Không tìm thấy mục.':message.includes('INVALID_FILE')?'Tệp không thuộc mục checklist hoặc chưa tải lên hoàn chỉnh.':'Kiểm tra học viên, trạng thái và nội dung checklist.'}};
+}
+practiceRoutes.get('/courses/:courseId/supplemental-checklist',requireRoles('admin','mentor','learner'),async c=>{
+  const id=z.string().uuid().safeParse(c.req.param('courseId'));
+  if(!id.success)return c.json({error:'VALIDATION_ERROR',message:'Khóa học không hợp lệ.'},400);
+  const db=createUserClient(c.get('env'),c.get('user').accessToken);
+  const r=await db.rpc('rpc_list_supplemental_checklist',{p_course:id.data});
+  if(r.error){const e=supplementalError(r.error.message);return c.json(e.body,e.status);}
+  return c.json(r.data);
+});
+practiceRoutes.post('/courses/:courseId/supplemental-checklist',requireRoles('admin','mentor'),async c=>{
+  const id=z.string().uuid().safeParse(c.req.param('courseId'));
+  const v=z.object({learnerIds:z.array(z.string().uuid()).max(200),autoAssign:z.boolean().default(false),title:z.string().trim().min(2).max(160),instructions:z.string().trim().max(3000),dueOn:z.iso.date().nullable()}).refine(d=>d.autoAssign?d.learnerIds.length===0:d.learnerIds.length>0).safeParse(await c.req.json().catch(()=>null));
+  if(!id.success||!v.success)return c.json({error:'VALIDATION_ERROR',message:'Kiểm tra tên, học viên và hạn hoàn thành.'},400);
+  const db=createUserClient(c.get('env'),c.get('user').accessToken),d=v.data;
+  const r=await db.rpc('rpc_create_supplemental_checklist',{p_course:id.data,p_learners:d.learnerIds,p_title:d.title,p_instructions:d.instructions,p_due_on:d.dueOn,p_auto_assign:d.autoAssign});
+  if(r.error){const e=supplementalError(r.error.message);return c.json(e.body,e.status);}
+  return c.json({items:r.data},201);
+});
+practiceRoutes.post('/supplemental-checklist/:id/transition',requireRoles('admin','mentor','learner'),async c=>{
+  const id=z.string().uuid().safeParse(c.req.param('id'));
+  const v=z.object({expectedRevision:z.number().int().positive(),action:z.enum(['submit','approve','return','cancel']),note:z.string().trim().max(3000),evidenceFileId:z.string().uuid().nullable().optional()}).refine(d=>d.action==='submit'?(d.note.length>=3||!!d.evidenceFileId):d.note.length>=3&&!d.evidenceFileId).safeParse(await c.req.json().catch(()=>null));
+  if(!id.success||!v.success)return c.json({error:'VALIDATION_ERROR',message:'Cần trạng thái, phiên bản và nội dung hợp lệ.'},400);
+  const d=v.data;
+  if((c.get('user').role==='learner')!==(d.action==='submit'))return c.json({error:'FORBIDDEN',message:'Bạn không có quyền thực hiện thao tác.'},403);
+  const r=await createUserClient(c.get('env'),c.get('user').accessToken).rpc('rpc_transition_supplemental_checklist',{p_id:id.data,p_expected:d.expectedRevision,p_action:d.action,p_note:d.note,p_file_id:d.evidenceFileId??null});
+  if(r.error){const e=supplementalError(r.error.message);return c.json(e.body,e.status);}
+  return c.json({item:r.data});
+});
+
+practiceRoutes.post('/supplemental-rules/:id/stop',requireRoles('admin','mentor'),async c=>{
+  const id=z.string().uuid().safeParse(c.req.param('id'));
+  if(!id.success)return c.json({error:'VALIDATION_ERROR',message:'Quy tắc không hợp lệ.'},400);
+  const r=await createUserClient(c.get('env'),c.get('user').accessToken).rpc('rpc_stop_supplemental_rule',{p_id:id.data});
+  if(r.error){const e=supplementalError(r.error.message);return c.json(e.body,e.status);}
+  return c.json({rule:r.data});
+});

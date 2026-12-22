@@ -90,12 +90,13 @@ export function ShelfActions({ item, run, onDone }: { item: ShelfItem; run: Run;
     </>
   );
 }
-export function TrainingShelf({ items, run }: { items: ShelfItem[]; run: Run }) {
-  const [tab, setTab] = useState<ShelfState | null>(null);
+export function TrainingShelf({ items, run, selected, hideControls = false }: { items: ShelfItem[]; run: Run; selected?: 'archive' | 'trash'; hideControls?: boolean }) {
+  const [localTab, setTab] = useState<ShelfState | null>(null);
+  const tab = selected ?? localTab;
   const rows = items.filter((x) => x.state === tab);
   return (
     <Panel className="p-3 space-y-3">
-      <div className="flex gap-2 flex-wrap">
+      {!hideControls && <div className="flex gap-2 flex-wrap">
         {(['archive', 'trash'] as const).map((k) => (
           <button
             key={k}
@@ -106,7 +107,8 @@ export function TrainingShelf({ items, run }: { items: ShelfItem[]; run: Run }) 
             {k === 'archive' ? 'Kho lưu trữ' : 'Thùng rác'} ({items.filter((x) => x.state === k).length})
           </button>
         ))}
-      </div>
+      </div>}
+      {hideControls && <h2 className="ssi-v4-section-title">{tab==='archive'?'Kho lưu trữ':'Thùng rác'}</h2>}
       {tab && (
         <div className="divide-y border-t">
           {!rows.length && <p className="p-3 text-sm text-slate-600">Chưa có mục nào.</p>}

@@ -1,8 +1,9 @@
-import React, { useMemo } from 'react';
-import { Award, BookOpen, Clock, Info, Lock, TrendingUp } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Award, BookOpen, Check, Clock, Download, Lock, NotebookText, TrendingUp } from 'lucide-react';
 import { LmsStoreState, UserProfile } from '../../types/lms';
 import { computeLearnerResults } from '../../utils/lmsHelpers';
 import { Panel, StatusTag, mapWorkflowTone } from '../common/UiPrimitives';
+import { PageHeader, PanelTitle } from '../v4/Primitives';
 
 interface LearnerResultsProps {
   state: LmsStoreState;
@@ -10,247 +11,135 @@ interface LearnerResultsProps {
   onOpenCourse: (courseId: string) => void;
 }
 
-export const LearnerResults: React.FC<LearnerResultsProps> = ({
-  state,
-  actor,
-  onOpenCourse,
-}) => {
+function ResultStat({ label, icon, value, detail, progress }: {
+  label: string; icon: React.ReactNode; value: React.ReactNode; detail: React.ReactNode; progress?: number;
+}) {
+  return <Panel className="v4-metric v4-strict-metric v4-results-stat">
+    <div><span>{label}</span><i aria-hidden="true">{icon}</i></div>
+    <strong>{value}</strong>
+    {progress != null && <progress aria-label={label} max={100} value={Math.min(100, Math.max(0, progress))}/>}
+    <div className="v4-results-stat-detail">{detail}</div>
+  </Panel>;
+}
+
+function ResultListRow({ icon, tone, title, detail, status }: {
+  icon: React.ReactNode; tone: 'green' | 'red' | 'blue' | 'neutral'; title: string; detail: string; status?: React.ReactNode;
+}) {
+  return <div className="v4-results-list-row">
+    <span className={'v4-results-icon ' + tone} aria-hidden="true">{icon}</span>
+    <div className="v4-results-list-text"><strong>{title}</strong><span>{detail}</span></div>
+    {status}
+  </div>;
+}
+
+function formatDeadline(value: string) {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return 'Chưa có hạn nộp';
+  const timeZone = 'Asia/Ho_Chi_Minh';
+  return 'Hạn ' + date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone }) +
+    ' · ' + date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone });
+}
+
+export const LearnerResults: React.FC<LearnerResultsProps> = ({ state, actor, onOpenCourse }) => {
   const summary = useMemo(() => computeLearnerResults(state, actor.id), [state, actor.id]);
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
-          Kết quả học tập &amp; Đánh giá
-        </h1>
-        <p className="text-sm text-[#5B6B84] mt-1">
-          Bốn nhóm kết quả được tách biệt rõ ràng: Điểm học tập, Tham gia đào tạo, KPI thực hành (công bố sau duyệt) và Chấm công chuyên cần.
-        </p>
+  const [courseFilter, setCourseFilter] = useState('all');
+  const courseCards = summary.courseSummaries.filter(cs => cs.rows.length > 0);
+  // Use compact module labels only when unambiguous; keep canonical names in CSV.
+  const shortModuleName = (name: string) => name.match(/^(Module\s+\d+)\s*[–—-]\s+/i)?.[1] || name;
+  const courseDisplayName = (name: string) => {
+    const short = shortModuleName(name);
+    return courseCards.filter(cs => shortModuleName(cs.courseName) === short).length === 1 ? short : name;
+  };
+  const courses = courseCards.filter(cs => courseFilter === 'all' || cs.courseId === courseFilter);
+  const rows = courses.flatMap(cs => [...cs.rows].sort((a,b) =>
+    Number(b.score != null && !b.isHidden) - Number(a.score != null && !a.isHidden)
+  ).map(row => ({ cs, row })));
+  const journalItems = [...summary.kpiResult.items].sort((a,b) => a.periodCode.localeCompare(b.periodCode) || a.dueAt.localeCompare(b.dueAt));
+  const publishedKpis = journalItems.filter(j => j.status === 'Đã duyệt' && j.kpiPublished);
+  const latestKpi = publishedKpis[publishedKpis.length - 1];
+  const attendance = summary.attendanceResult;
+  const gradeStatus = (row: (typeof rows)[number]['row']) =>
+    row.isHidden ? 'Đang ẩn' : row.score == null ? 'Chưa có điểm' : 'Đã công bố';
+  const gradeText = (row: (typeof rows)[number]['row']) =>
+    row.isHidden ? 'Đang ẩn' : row.score == null ? '—' : row.score + '/' + row.maxScore;
+  const exportGrades = () => {
+    const quote = (v: unknown) => {
+      const value = String(v ?? '');
+      return '"' + (/^[=+@\-\t\r\n]/.test(value) ? "'" + value : value).replaceAll('"', '""') + '"';
+    };
+    const csv = [['Thành phần','Khóa học','Loại','Tỷ trọng','Ngưỡng đạt','Điểm','Trạng thái'],
+      ...rows.map(({cs,row}) => [row.title,cs.courseName,row.kind,row.weight+'%',row.passThreshold+'/'+row.maxScore,gradeText(row),gradeStatus(row)])
+    ].map(row => row.map(quote).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\uFEFF',csv], {type:'text/csv;charset=utf-8'}));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'SSI-Bang-diem.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return <div className="v4-page-stack v4-results">
+    <PageHeader title="Kết quả học tập" actions={<button className="v4-btn" type="button" onClick={exportGrades}><Download size={17}/> Xuất bảng điểm</button>}/>
+    <div className="v4-strict-grid4 v4-results-summary">
+      <ResultStat label="Điểm học tập" value={summary.provisionalAverage == null ? '—' : <>{summary.provisionalAverage}<small> / 100</small></>}
+        detail={summary.gradedCoursesCount+' khóa đã có điểm'} icon={<Award size={17}/>}/>
+      <ResultStat label="Tham gia đào tạo" value={<>{summary.trainingParticipation.percent}<small>%</small></>}
+        detail={summary.trainingParticipation.completedMaterials+'/'+summary.trainingParticipation.totalMaterials+' học liệu'} icon={<BookOpen size={17}/>}
+        progress={summary.trainingParticipation.percent}/>
+      <ResultStat label="KPI thực hành" value={latestKpi?.overallPercent == null ? '—' : <>{latestKpi.overallPercent}<small> / 100</small></>}
+        detail={publishedKpis.length ? <StatusTag label={publishedKpis.length+' tuần công bố'} tone="success"/> : 'Chưa công bố'} icon={<TrendingUp size={17}/>}/>
+      <ResultStat label="Chuyên cần" value={<>{attendance.verifiedDays}<small> ngày</small></>}
+        detail={attendance.onTimeDays+' đúng giờ · '+attendance.lateDays+' trễ'} icon={<Clock size={17}/>}/>
+    </div>
+    {courseCards.length > 0 && <div className="v4-strict-grid2 v4-results-courses">
+      {courseCards.map(cs => <Panel className="v4-card v4-grade-card" key={cs.courseId}>
+        <div className="v4-card-head"><h2 title={cs.courseName}>{courseDisplayName(cs.courseName)} · Kết quả học tập</h2><button type="button" className="v4-link shrink-0" onClick={() => onOpenCourse(cs.courseId)}>Chi tiết</button></div>
+        <div className="v4-grade-overview">
+          <strong>{cs.provisionalAverage ?? '—'}{cs.provisionalAverage != null && <small>/100</small>}</strong>
+          <StatusTag label={cs.provisionalAverage == null ? 'Chưa công bố' : cs.provisionalAverage >= cs.passScore ? 'Đạt ngưỡng khóa' : 'Dưới ngưỡng khóa'}
+            tone={cs.provisionalAverage == null ? 'neutral' : cs.provisionalAverage >= cs.passScore ? 'success' : 'warning'}/>
+        </div>
+        <div className="v4-grade-meter">
+          <progress value={Math.min(100,Math.max(0,cs.provisionalAverage ?? 0))} max={100} aria-label={'Điểm '+cs.courseName}/>
+          <div className="v4-results-target" data-edge={cs.passScore <= 7 ? "start" : cs.passScore >= 93 ? "end" : undefined} style={{left:Math.min(100,Math.max(0,cs.passScore))+'%'}}><span/><small>Mục tiêu {cs.passScore}</small></div>
+        </div>
+        <p className="v4-muted">{cs.gradedVisibleWeight}/{cs.totalWeight}% tỷ trọng đã công bố · {cs.provisionalLabel === 'Tạm tính' ? 'Điểm tạm tính' : cs.provisionalLabel || 'Điểm tạm tính'}</p>
+      </Panel>)}
+    </div>}
+    <Panel className="v4-results-table overflow-hidden">
+      <PanelTitle title="Bảng điểm thành phần" actions={<select className="v4-btn" data-report-filter aria-label="Lọc bảng điểm theo khóa" value={courseFilter}
+        onChange={e => setCourseFilter(e.target.value)}><option value="all">Tất cả khóa học</option>{courseCards.map(cs => <option value={cs.courseId} key={cs.courseId}>{courseDisplayName(cs.courseName)}</option>)}</select>}/>
+      {summary.hasHiddenComponents && <p className="v4-strict-note px-5 py-3"><Lock className="inline" size={15}/> Có đầu điểm đang ẩn theo cấu hình khóa.</p>}
+      <div className="overflow-x-auto">
+        <table className="ssi-grades w-full text-left border-collapse">
+          <thead><tr><th>Thành phần</th><th>Khóa học</th><th>Loại</th><th>Tỷ trọng</th><th>Ngưỡng đạt</th><th>Điểm</th><th>Trạng thái</th></tr></thead>
+          <tbody>{rows.map(({cs,row}) => <tr key={cs.courseId+'-'+row.id}>
+            <td data-label="Thành phần"><strong>{row.title}</strong>{row.feedback && !row.isHidden && <div className="v4-muted">{row.feedback}</div>}</td>
+            <td data-label="Khóa học"><button type="button" className="v4-results-course-link" title={cs.courseName} onClick={() => onOpenCourse(cs.courseId)}>{courseDisplayName(cs.courseName)}</button></td>
+            <td data-label="Loại">{row.kind}</td><td data-label="Tỷ trọng">{row.weight}%</td>
+            <td data-label="Ngưỡng đạt">{row.passThreshold}/{row.maxScore}</td>
+            <td data-label="Điểm">{row.score != null && !row.isHidden ? <strong>{gradeText(row)}</strong> : gradeText(row)}</td>
+            <td data-label="Trạng thái"><StatusTag label={gradeStatus(row)} tone={row.isHidden ? 'neutral' : row.score == null ? 'neutral' : 'success'}/></td>
+          </tr>)}</tbody>
+        </table>
+        {!rows.length && <p className="p-5 v4-muted">Chưa có đầu điểm thành phần.</p>}
       </div>
-
-      {/* 4 Separated Result Cards */}
-      <div className="grid grid-cols-4 gap-4">
-        <Panel className="p-5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#5B6B84]">
-            <Award className="w-4 h-4 text-[#D7193F]" />
-            1. Điểm học tập (chung)
-          </div>
-          <div className="mt-2.5 text-2xl font-bold font-mono-num text-[#24334B]">
-            {summary.provisionalAverage !== null ? `${summary.provisionalAverage}/100` : 'Chưa có'}
-          </div>
-          <div className="mt-1.5 text-xs text-[#5B6B84] leading-relaxed">
-            {summary.provisionalAverage !== null
-              ? `Trung bình không trọng số của ${summary.gradedCoursesCount}/${summary.coursesWithComponentsCount} khóa đã có điểm công bố (bỏ qua điểm ẩn & chưa chấm).`
-              : 'Chưa có đầu điểm nào được chấm và công bố.'}
-          </div>
-        </Panel>
-
-        <Panel className="p-5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#5B6B84]">
-            <BookOpen className="w-4 h-4 text-[#24334B]" />
-            2. Tham gia đào tạo
-          </div>
-          <div className="mt-2.5 text-2xl font-bold font-mono-num text-[#24334B]">
-            {summary.trainingParticipation.percent}%
-          </div>
-          <div className="mt-1.5 text-xs text-[#5B6B84] font-mono-num">
-            {summary.trainingParticipation.completedMaterials}/
-            {summary.trainingParticipation.totalMaterials} học liệu ·{' '}
-            {summary.trainingParticipation.attendedSessions}/
-            {summary.trainingParticipation.totalSessions} buổi học
-          </div>
-        </Panel>
-
-        <Panel className="p-5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#5B6B84]">
-            <TrendingUp className="w-4 h-4 text-[#D7193F]" />
-            3. KPI thực hành
-          </div>
-          <div className="mt-2.5 text-xl font-bold font-mono-num text-[#24334B]">
-            {summary.kpiResult.publishedRangeLabel || 'Chờ công bố sau duyệt'}
-          </div>
-          <div className="mt-1.5 text-xs text-[#5B6B84]">
-            {summary.kpiResult.approvedCount} tuần đã duyệt · {summary.kpiResult.pendingCount} tuần chờ duyệt
-          </div>
-        </Panel>
-
-        <Panel className="p-5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#5B6B84]">
-            <Clock className="w-4 h-4 text-[#24334B]" />
-            4. Chấm công chuyên cần
-          </div>
-          <div className="mt-2.5 text-2xl font-bold font-mono-num text-[#24334B]">
-            {summary.attendanceResult.verifiedDays} ngày
-          </div>
-          <div className="mt-1.5 text-xs text-[#5B6B84]">
-            Đúng giờ: {summary.attendanceResult.onTimeDays} · Trễ: {summary.attendanceResult.lateDays} ({summary.attendanceResult.totalLateMinutes}p)
-          </div>
-        </Panel>
-      </div>
-
-      {/* Component Grades Per Course */}
-      <Panel className="overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E4E8F0] flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-[#24334B]">
-              Bảng điểm thành phần theo từng khóa học
-            </h2>
-            <p className="text-xs text-[#5B6B84] mt-0.5">
-              Mỗi khóa tính độc lập trên tổng trọng số riêng; phân biệt &quot;Chưa chấm&quot; với điểm 0 và loại trừ điểm đang ẩn.
-            </p>
-          </div>
-          {summary.hasHiddenComponents && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#24334B] bg-[#F5F6FA] border border-[#E4E8F0] px-3 py-1.5 rounded-lg">
-              <Lock className="w-3.5 h-3.5 text-[#D7193F]" />
-              Có đầu điểm đang ẩn theo cấu hình khóa
-            </span>
-          )}
-        </div>
-
-        <div className="divide-y divide-[#E4E8F0]">
-          {summary.courseSummaries.map((cs) => (
-            <div key={cs.courseId}>
-              <div className="px-6 py-3.5 bg-[#FAFBFD] border-b border-[#EEF1F6] flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-mono-num font-semibold text-[#5B6B84] bg-white border border-[#E4E8F0] px-2 py-0.5 rounded">
-                      {cs.courseCode}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onOpenCourse(cs.courseId)}
-                      className="text-sm font-semibold text-[#24334B] hover:text-[#D7193F] hover:underline text-left"
-                    >
-                      {cs.courseName}
-                    </button>
-                  </div>
-                  <div className="text-xs text-[#5B6B84] mt-1">
-                    Ngưỡng đạt khóa: <strong className="font-mono-num text-[#24334B]">{cs.passScore}/100</strong> · Tổng tỷ trọng khóa:{' '}
-                    <strong className="font-mono-num text-[#24334B]">{cs.totalWeight}%</strong>
-                  </div>
-                </div>
-
-                <div className="text-right">
-                  <div className="text-xs text-[#5B6B84]">{cs.provisionalLabel || 'Tổng tạm tính khóa'}</div>
-                  <div className="text-sm font-bold font-mono-num text-[#24334B]">
-                    {cs.provisionalAverage !== null ? (
-                      <>
-                        {cs.provisionalAverage}/100{' '}
-                        <span className="text-xs font-normal text-[#5B6B84]">
-                          (trên {cs.gradedVisibleWeight}/{cs.totalWeight}% đã công bố)
-                        </span>
-                      </>
-                    ) : (
-                      <span className="text-xs font-normal text-[#5B6B84]">
-                        Chưa có điểm công bố (0/{cs.totalWeight}%)
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {cs.rows.length === 0 ? (
-                <div className="px-6 py-4 text-xs text-[#5B6B84]">
-                  Khóa học này tập trung đào tạo học liệu &amp; thực hành, chưa có đầu điểm thành phần.
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="ssi-grades w-full text-left border-collapse text-sm">
-                    <thead>
-                      <tr className="border-b border-[#EEF1F6] text-xs font-semibold text-[#5B6B84]">
-                        <th className="py-2.5 px-6">Thành phần</th>
-                        <th className="py-2.5 px-4">Loại</th>
-                        <th className="py-2.5 px-4 text-right">Tỷ trọng trong khóa</th>
-                        <th className="py-2.5 px-4 text-right">Ngưỡng đạt</th>
-                        <th className="py-2.5 px-4 text-right">Điểm / Thang</th>
-                        <th className="py-2.5 px-6">Trạng thái</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#EEF1F6]">
-                      {cs.rows.map((row) => (
-                        <tr key={row.id} className="hover:bg-[#FAFBFD]">
-                          <td className="py-3 px-6 font-medium text-[#24334B]">
-                            <div>{row.title}</div>
-                            {row.feedback && !row.isHidden && (
-                              <div className="text-xs text-[#5B6B84] font-normal mt-0.5">
-                                Phản hồi: {row.feedback}
-                              </div>
-                            )}
-                          </td>
-                          <td data-label="Loại" className="py-3 px-4 text-xs text-[#5B6B84]">{row.kind}</td>
-                          <td data-label="Tỷ trọng trong khóa" className="py-3 px-4 text-right font-mono-num">{row.weight}%</td>
-                          <td data-label="Ngưỡng đạt" className="py-3 px-4 text-right font-mono-num">
-                            {String(row.passThreshold)+"/"+row.maxScore}
-                          </td>
-                          <td data-label="Điểm / Thang" className="py-3 px-4 text-right font-mono-num font-semibold text-[#24334B]">
-                            {row.isHidden ? (
-                              <span className="text-xs font-normal text-[#5B6B84]">Đang ẩn</span>
-                            ) : row.score === null ? (
-                              <span className="text-xs font-normal text-[#5B6B84]">
-                                {row.status}
-                              </span>
-                            ) : (
-                              <span>
-                                {row.score} / {row.maxScore}
-                              </span>
-                            )}
-                          </td>
-                          <td data-label="Trạng thái" className="py-3 px-6">
-                            <StatusTag label={row.status} tone={mapWorkflowTone(row.status)} />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <div className="px-6 py-3.5 bg-[#FAFBFD] border-t border-[#E4E8F0] flex flex-wrap items-center justify-between gap-2 text-xs text-[#5B6B84]">
-          <div className="flex items-center gap-2">
-            <Info className="w-4 h-4 text-[#24334B] shrink-0" />
-            <span>
-              Cách tính: Tổng tạm tính từng khóa chuẩn hóa về thang 100 chỉ trên các thành phần đã chấm và công bố (mục chưa chấm không tính là 0).
-            </span>
-          </div>
-          <span>Không gộp điểm học tập với chuyên cần hoặc KPI.</span>
-        </div>
+      <p className="v4-results-table-footer">{rows.length} thành phần đánh giá</p>
+    </Panel>
+    <div className="v4-strict-grid2 v4-results-bottom">
+      <Panel className="v4-card">
+        <div className="v4-card-head"><h2>KPI thực hành</h2><a href="/hoc-vien/hieu-suat" className="v4-link">Dashboard</a></div>
+        {journalItems.length ? journalItems.map(item => {
+          const published = item.kpiPublished && item.status === 'Đã duyệt';
+          return <ResultListRow key={item.id} icon={<NotebookText size={17}/>} tone={published ? 'green' : 'neutral'} title={'Nhật ký KPI · '+item.periodLabel}
+            detail={formatDeadline(item.dueAt)} status={<StatusTag label={published ? 'Đã công bố' : item.status === 'Đã duyệt' ? 'Chờ công bố' : item.status}
+              tone={published ? 'success' : mapWorkflowTone(item.status)}/>}/>;
+        }) : <p className="v4-muted">Chưa có nhật ký KPI.</p>}
       </Panel>
-
-      {/* KPI Publication Status */}
-      <Panel className="p-6">
-        <h2 className="text-base font-semibold text-[#24334B] mb-3">
-          Chi tiết KPI thực hành (Chỉ công bố sau khi duyệt)
-        </h2>
-        {summary.kpiResult.items.length === 0 ? (
-          <p className="text-xs text-[#5B6B84]">Chưa có nhật ký KPI nào được tạo.</p>
-        ) : (
-          <div className="divide-y divide-[#EEF1F6]">
-            {summary.kpiResult.items.map((item) => (
-              <div key={item.id} className="py-3 flex items-center justify-between gap-4 text-sm">
-                <div>
-                  <div className="font-semibold text-[#24334B]">
-                    {item.periodLabel} · {item.roadmapPhase}
-                  </div>
-                  <div className="text-xs text-[#5B6B84]">{item.periodCode}</div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <span className="font-mono-num text-xs font-semibold text-[#24334B]">
-                    {item.kpiPublished
-                      ? item.overallPercent !== null
-                        ? `${item.overallPercent}% · ${item.classification}`
-                        : item.classification
-                      : 'Chờ công bố sau duyệt'}
-                  </span>
-                  <StatusTag label={item.status} tone={mapWorkflowTone(item.status)} />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+      <Panel className="v4-card">
+        <div className="v4-card-head"><h2>Chuyên cần</h2><a href="/hoc-vien/cham-cong" className="v4-link">Chấm công</a></div>
+        <ResultListRow icon={<Check size={17}/>} tone="green" title="Đúng giờ" detail={attendance.onTimeDays+' ngày đã xác nhận'}/>
+        <ResultListRow icon={<Clock size={17}/>} tone="red" title="Đi trễ" detail={attendance.lateDays+' ngày đã xác nhận'}/>
+        <ResultListRow icon={<Clock size={17}/>} tone="blue" title="Chờ duyệt" detail={attendance.pendingDays+' ngày chưa tính công'}/>
       </Panel>
     </div>
-  );
+    <details className="v4-strict-note"><summary>Cách tính điểm</summary><p>Điểm tạm tính chuẩn hóa về thang 100 trên tỷ trọng đã chấm và công bố. Không đưa điểm ẩn hoặc chưa chấm vào mẫu số, không gộp KPI hay chuyên cần vào điểm học tập.</p></details>
+  </div>;
 };

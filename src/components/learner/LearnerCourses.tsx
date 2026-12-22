@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Search } from 'lucide-react';
+import { BookOpen, Search, CalendarDays, Check, Clock, UserRound } from 'lucide-react';
 import { CourseTabKey, LmsStoreState, UserProfile } from '../../types/lms';
-import { computeCourseProgress, formatVnDate } from '../../utils/lmsHelpers';
+import { computeCourseProgress, formatVnDate, formatVnDateTime } from '../../utils/lmsHelpers';
 import { EmptyState, Panel } from '../common/UiPrimitives';
 
 interface LearnerCoursesProps {
@@ -39,24 +39,24 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
   }, [enrolledCourses, query, progressFilter, actor.id]);
 
   return (
-    <div className="space-y-6 ssi-v4-course-directory">
-      <div className="ssi-v4-course-summary" aria-label="Tổng hợp khóa học đã ghi danh">
-        {[
-          ['Khóa học', enrolledCourses.length, 'Đã ghi danh'],
-          ['Đang học', enrolledCourses.filter(c => computeCourseProgress(c, actor.id) < 100).length, 'Đang tham gia'],
-          ['Hoàn thành', enrolledCourses.filter(c => computeCourseProgress(c, actor.id) >= 100).length, 'Đã hoàn thành nội dung'],
-        ].map(([label, value, note]) => <Panel key={label} className="ssi-v4-course-stat"><span>{label}</span><strong>{value}</strong><small>{note}</small></Panel>)}
-      </div>
+    <div className="ssi-v4-course-directory">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
             Khóa học &amp; thực tập
           </h1>
           <p className="text-sm text-[#5B6B84] mt-1">
-            Danh sách học phần thuộc {actor.cohortName || 'chi nhánh'}. Bấm vào thẻ khóa để mở học liệu, bài tập và nhật ký KPI.
+            {actor.cohortName || 'Chi nhánh SSI'}
           </p>
         </div>
 
+      </div>
+      <div className="ssi-v4-course-summary" aria-label="Tổng hợp khóa học đã ghi danh">
+        {[
+          {label:'Khóa học', value:enrolledCourses.length, note:'Đã ghi danh', Icon:BookOpen},
+          {label:'Đang học', value:enrolledCourses.filter(c => computeCourseProgress(c, actor.id) < 100).length, note:'Đang tham gia', Icon:Clock},
+          {label:'Hoàn thành', value:enrolledCourses.filter(c => computeCourseProgress(c, actor.id) >= 100).length, note:'Đã hoàn thành nội dung', Icon:Check},
+        ].map(({label, value, note, Icon}) => <Panel key={label} className="ssi-v4-course-stat"><span className="ssi-v4-stat-head">{label}<i><Icon size={17}/></i></span><strong>{value}</strong><small>{note}</small></Panel>)}
       </div>
       <div className="ssi-v4-course-toolbar flex items-center justify-between gap-3">
           <div className="relative w-64">
@@ -70,7 +70,7 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
               className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E4E8F0] bg-white text-sm"
             />
           </div>
-          <div className="flex items-center gap-1 p-1 bg-white border border-[#E4E8F0] rounded-xl">
+          <div className="ssi-v4-segmented flex items-center gap-1 p-1 bg-white border border-[#E4E8F0] rounded-xl">
             {(
               [
                 { key: 'all', label: 'Tất cả' },
@@ -81,6 +81,7 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
               <button
                 key={opt.key}
                 type="button"
+                aria-pressed={progressFilter === opt.key}
                 onClick={() => setProgressFilter(opt.key)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
                   progressFilter === opt.key
@@ -108,11 +109,14 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
         <div className="grid grid-cols-3 gap-5">
           {filtered.map((course) => {
             const pct = computeCourseProgress(course, actor.id);
+            const materialDone = course.materials.filter(m => m.completedByLearnerIds.includes(actor.id)).length;
+            const nextSession = state.trainingSessions.filter(s => s.courseId === course.id && Date.parse(s.scheduledStart) >= Date.parse(state.serverVnNow.isoUtc))
+              .sort((a,b)=>Date.parse(a.scheduledStart)-Date.parse(b.scheduledStart))[0];
             return (
               <Panel
                 key={course.id}
                 data-course-id={course.id}
-                className="overflow-hidden flex flex-col justify-between hover:border-[#C9D2E3] transition-colors"
+                className="ssi-v4-learning-card overflow-hidden flex flex-col justify-between hover:border-[#C9D2E3] transition-colors"
               >
                 <div
                   role="button"
@@ -124,35 +128,29 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
                       onOpenCourse(course.id);
                     }
                   }}
-                  className="text-left cursor-pointer focus:outline-none"
+                  className="ssi-v4-learning-card-body text-left cursor-pointer focus:outline-none"
                 >
-                  <div className="ssi-v4-course-badge-row"><span className="ssi-v4-course-badge">{course.code.match(/\d+/)?.[0]?.slice(-2) || 'SSI'}</span><span>{pct >= 100 ? 'Hoàn thành' : 'Đang học'}</span></div>
+                  <div className="ssi-v4-course-badge-row"><span className="ssi-v4-course-badge" data-complete={pct>=100}>{course.code.match(/\d+/)?.[0]?.slice(-2) || 'SSI'}</span><span data-complete={pct>=100}>{pct >= 100 ? 'Hoàn thành' : 'Đang học'}</span></div>
                   <div className="p-5">
-                    <div className="flex items-center gap-1.5 text-xs text-[#5B6B84] mb-1.5">
-                      <BookOpen className="w-3.5 h-3.5 text-[#D7193F] shrink-0" />
-                      <span className="truncate">{course.cohortName}</span>
-                    </div>
+                    <p className="ssi-v4-course-code">{course.code}</p>
                     <h2 className="text-[16px] font-semibold text-[#24334B] leading-snug line-clamp-2 hover:text-[#D7193F] transition-colors">
                       {course.name}
                     </h2>
-                    <p className="text-xs text-[#5B6B84] mt-2 line-clamp-2 leading-relaxed">
-                      {course.description}
-                    </p>
-                    <div className="mt-3 text-[11px] font-mono-num text-[#56657A]">
-                      {formatVnDate(course.startDate)} – {formatVnDate(course.endDate)} · Ngưỡng đạt {course.passScore}/100
-                    </div>
+                    <div className="ssi-v4-course-meta"><UserRound size={16}/>{course.mentorName}</div>
+                    <div className="ssi-v4-course-meta"><CalendarDays size={16}/>{formatVnDate(course.startDate)} – {formatVnDate(course.endDate)}</div>
+                    <div className="ssi-v4-course-next">{nextSession ? <>{nextSession.title} · {formatVnDateTime(nextSession.scheduledStart)}</> : pct>=100 ? 'Đã hoàn thành nội dung' : 'Chưa có lịch học sắp tới'}</div>
                   </div>
                 </div>
 
                 <div className="px-5 pb-5 pt-3 border-t border-[#F0F3F8] flex items-center justify-between gap-4">
                   <div className="flex-1">
                     <div className="flex items-center justify-between text-xs mb-1.5">
-                      <span className="text-[#5B6B84]">Tiến độ hoàn thành</span>
+                      <span className="text-[#5B6B84]">{materialDone}/{course.materials.length} học liệu</span>
                       <span className="font-mono-num font-semibold text-[#24334B]">{pct}%</span>
                     </div>
                     <div className="h-2 rounded-full bg-[#EEF1F6] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#D7193F] transition-all"
+                        className={'h-full rounded-full transition-all '+(pct>=100?'bg-emerald-700':'bg-[#D7193F]')}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -160,9 +158,9 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenCourse(course.id)}
-                    className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-xs font-semibold hover:bg-[#B91335] transition-colors whitespace-nowrap shrink-0"
+                    className={`ssi-v4-course-button px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 ${pct>=100?'border bg-white text-[#24334B]':'bg-[#D7193F] text-white hover:bg-[#B91335]'}`}
                   >
-                    Vào học
+                    <BookOpen size={16}/> {pct>=100?'Xem lại':'Vào học'}
                   </button>
                 </div>
               </Panel>

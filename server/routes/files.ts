@@ -29,6 +29,7 @@ const uploadIntentSchema = z.object({
     'assignment_prompt',
     'assignment_submission',
     'checklist_evidence',
+    'supplemental_evidence',
     'journal_evidence',
     'task_evidence',
     'roadmap_evidence',

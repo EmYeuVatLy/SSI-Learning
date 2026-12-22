@@ -19,7 +19,7 @@
 .perf-chart-scroll { overflow-x:auto; max-width:100%; }
 .perf-chart-scroll:focus-visible { outline:2px solid #2563a5; outline-offset:2px; }
 .perf-chart svg { display:block; width:100%; height:250px; }
-.perf-chart svg text { font:12px 'Be Vietnam Pro',sans-serif; fill:#52637a; }
+.perf-chart svg text { font:12px 'Segoe UI',Arial,sans-serif; fill:#52637a; }
 .perf-chart svg .perf-chart-value { fill:#182f4a; font-weight:650; font-size:13px; }
 .perf-chart-legend { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin:12px 0 6px; font-size:12px; color:#52637a; }
 .perf-chart-legend span { display:flex; align-items:center; gap:6px; }
@@ -37,9 +37,7 @@
 .performance-dashboard[data-role="learner"] .perf-tabs { display:none; }
 .performance-dashboard[data-role="learner"] .perf-detail-heading h2 { display:none; }
 .performance-dashboard[data-role="learner"] .perf-detail-heading p { margin:0; }
-.ssi-v4-course-directory > .ssi-v4-course-summary { order:1; }
-.ssi-v4-course-directory > .ssi-v4-course-toolbar { order:2; padding:12px; background:white; border:1px solid #dfe5ec; border-radius:10px; flex-wrap:wrap; }
-.ssi-v4-course-directory > .grid,.ssi-v4-course-directory > .ssi-panel { order:2; }
+.ssi-v4-course-directory > .ssi-v4-course-toolbar { padding:12px; background:white; border:1px solid #dfe5ec; border-radius:10px; flex-wrap:wrap; }
 .ssi-v4-course-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
 .ssi-v4-course-stat { display:flex; flex-direction:column; gap:12px; padding:18px; }
 .ssi-v4-course-stat span { font-size:14px; color:#536278; }
@@ -69,7 +67,7 @@
   --ssi-v4-muted: #475569;
   background: var(--ssi-v4-bg);
   color: var(--ssi-v4-text);
-  font-family: 'Be Vietnam Pro', sans-serif;
+  font-family: 'Segoe UI', Arial, sans-serif;
 }
 .ssi-v4 :is(.ssi-sidebar, .ssi-topbar, .ssi-panel, .perf-panel, .perf-stat, .perf-filters) {
   border-color: var(--ssi-v4-border);

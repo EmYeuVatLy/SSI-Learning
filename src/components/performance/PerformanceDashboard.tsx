@@ -1,3 +1,4 @@
+import { KPI_DEFINITIONS } from '../../../shared/kpi';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   LoaderCircle,
@@ -11,6 +12,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Info,
+  CalendarDays,
 } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
 import { nativeIsForeground } from '../../services/native';
@@ -29,9 +31,10 @@ import {
 } from '../../../shared/performance';
 import { performanceCsv } from '../../../shared/performanceCsv';
 import { exportReportCsv, printReport, isReportExportActive } from '../../services/reportExport';
-import type { UserProfile } from '../../types/lms';
+import type { UserProfile, LmsStoreState, CourseTabKey, LearnerNavKey } from '../../types/lms';
 import './performance.css';
 import { KpiChart } from './KpiChart';
+import { LearnerPerformanceDetail } from './LearnerPerformanceDetail';
 const number = (n: number | null | undefined, unit = '') =>
   n == null ? '—' : new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(n) + unit;
 const percent = (a: number, b: number) => number(safePercent(a, b), '%');
@@ -69,22 +72,26 @@ function Stat({
   value,
   note,
   icon: Icon,
+  href, footer, progress, tone = "red",
 }: {
   label: string;
   value: React.ReactNode;
   note: string;
   icon: typeof Users;
+  href?: string; footer?: string; progress?: number | null; tone?: string;
 }) {
   return (
-    <Panel className="perf-stat">
+    <Panel className="perf-stat v4-performance-stat" data-tone={tone}>
       <div className="perf-stat-label">
         <span>{label}</span>
-        <Icon size={17} aria-hidden="true" />
+        <i><Icon size={17} aria-hidden="true" /></i>
       </div>
       <div className="perf-value" title={note}>
         {value}
       </div>
       <p>{note}</p>
+      {progress != null && <progress aria-label={label} value={Math.max(0,Math.min(progress,100))} max={100}/>}
+      {href && <a className="v4-perf-stat-footer" href={href} onClick={e => {if(href.startsWith("#")){ e.preventDefault(); document.getElementById(href.slice(1))?.scrollIntoView({block:"start",behavior:"smooth"});}}}>{footer ?? "Xem chi tiết"}<ArrowRight size={16}/></a>}
     </Panel>
   );
 }
@@ -252,7 +259,7 @@ function PersonalKpiTrend({ detail }: { detail: NonNullable<PerformanceReport['d
 function PersonalProgress({ person: p }: { person: PerformanceLearner }) {
   const rate = safePercent(p.checklist_done, p.checklist_total);
   return (
-    <Panel className="perf-panel perf-personal-progress">
+    <Panel className="perf-panel perf-personal-progress" id="v4-progress">
       <h2>Tiến độ thực tập</h2>
       <strong>{rate === null ? '—' : number(rate, '%')}</strong>
       <div className="perf-personal-progress-row"><span>Checklist đã duyệt</span><b>{p.checklist_done} / {p.checklist_total}</b></div>
@@ -305,7 +312,11 @@ function ScoreChart({ detail: d }: { detail: NonNullable<PerformanceReport['deta
     </Panel>
   );
 }
-export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync: string }) {
+export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLearnerCourse, onLearnerNavigate }: {
+  actor: UserProfile; sync: string; learnerWorkspace?: LmsStoreState;
+  onOpenLearnerCourse?: (courseId: string, tab?: CourseTabKey, itemId?: string) => void;
+  onLearnerNavigate?: (nav: LearnerNavKey) => void;
+}) {
   const today = vnDate();
   const [filters, setFilters] = useState<PerformanceFilters>({
     ...performancePeriod(today, 'month'),
@@ -367,14 +378,14 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
                 ? 'Hiệu suất nhóm phụ trách'
                 : 'Dashboard hiệu suất'}
           </h1>
-          <p>{actor.role === 'learner' ? actor.name + ' · ' + actor.code : 'KPI, tiến độ học tập và kết quả hướng dẫn'}</p>
+          <p>{actor.role === 'learner' ? [actor.name, actor.code, learnerWorkspace?.cohorts.find(c => c.id === actor.cohortId)?.code || actor.cohortName].filter(Boolean).join(' · ') : 'KPI, tiến độ học tập và kết quả hướng dẫn'}</p>
         </div>
         <div className="perf-tools">
           <button className={button} onClick={() => setRevision((n) => n + 1)} disabled={loading}>
             <RefreshCw size={16} />
             Tải lại
           </button>
-          <button aria-label="CSV trang này" className={button + " perf-export"} onClick={() => void download()} disabled={!data || loading || exporting}>
+          <details className="v4-export-menu"><summary className={button+" perf-export"}><Download size={16}/> Xuất báo cáo</summary><div className="v4-export-options">          <button aria-label="CSV trang này" className={button + " perf-export"} onClick={() => void download()} disabled={!data || loading || exporting}>
             <Download size={16} />
             Xuất CSV
           </button>
@@ -386,6 +397,7 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
             <Printer size={16} />
             In / lưu PDF
           </button>
+          </div></details>
         </div>
       </header>
       <nav aria-label="Chế độ dashboard" className="perf-tabs">
@@ -433,6 +445,7 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
             </button>
           );
         })}
+        <button type="button" className={button} onClick={()=>document.querySelector<HTMLInputElement>('[data-report-filter] input[type=date]')?.focus()}>{actor.role === 'learner' && <CalendarDays size={16} aria-hidden="true"/>} Khoảng tùy chỉnh</button>
       </div>
       <form
         className="perf-filters"
@@ -507,21 +520,6 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
         )}
       </form>
       </div>
-      <details className="perf-period-note">
-        <summary className="cursor-pointer">Phạm vi và cách chọn kỳ báo cáo</summary>
-      <p className="perf-scope">
-        <Info size={15} aria-hidden="true" />
-        {actor.role === 'admin'
-          ? 'Admin · Toàn bộ dữ liệu trong bộ lọc'
-          : actor.role === 'mentor'
-            ? 'Mentor · Chỉ các đợt đang được admin phân công'
-            : 'Chỉ dữ liệu của bạn'}{' '}
-        · UTC+7 · {dateLabel(filters.from)} – {dateLabel(filters.to)}
-      </p>
-        KPI và nhật ký được chọn theo{' '}
-        <strong>tuần báo cáo</strong> giao khoảng ngày trên, kể cả khi hạn nộp ở tuần sau. Công theo ngày làm; bài
-        tập theo hạn nộp; bài kiểm tra theo ngày nộp.
-      </details>
       {exportError && (
         <p role="alert" className="perf-error">
           {exportError}
@@ -576,7 +574,9 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
               )}
               {tab === 'personal' ? (
                 data.detail ? (
-                  <LearnerDetail detail={data.detail} onPeriod={latestPeriod} />
+                   learnerWorkspace && onOpenLearnerCourse && onLearnerNavigate ? (
+                     <LearnerPerformanceDetail detail={data.detail} workspace={learnerWorkspace} courses={data.courses} filterCourseId={filters.courseId} onPeriod={latestPeriod} onOpenCourse={onOpenLearnerCourse} onNavigate={onLearnerNavigate} />
+                   ) : <LearnerDetail detail={data.detail} onPeriod={latestPeriod} />
                 ) : (
                   <Panel className="perf-empty">
                     <p>Chưa có hồ sơ thực tập trong khoảng ngày đã chọn.</p>
@@ -697,7 +697,7 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
               )}
             </>
           )}
-          <details className="perf-method">
+          {actor.role !== 'learner' && <><details className="perf-method">
             <summary>Cách tính và giới hạn dữ liệu</summary>
             <ul>
               <li>
@@ -733,7 +733,7 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
           <footer className="perf-footer">
             Chốt số liệu: {new Date(data.asOf).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} UTC+7 ·
             Nguồn: dữ liệu được phép đọc tại SSI Training
-          </footer>
+          </footer></>}
         </>
       )}
       {selected && (
@@ -794,6 +794,19 @@ export function PerformanceDashboard({ actor, sync }: { actor: UserProfile; sync
           </div>
         </Modal>
       )}
+      {actor.role !== 'learner' && <details className="perf-period-note">
+        <summary className="cursor-pointer">Phạm vi và cách chọn kỳ báo cáo</summary>
+      <p className="perf-scope">
+        <Info size={15} aria-hidden="true" />
+        {actor.role === 'admin'
+          ? 'Admin · Toàn bộ dữ liệu trong bộ lọc'
+          : 'Mentor · Chỉ các đợt đang được admin phân công'}{' '}
+        · UTC+7 · {dateLabel(filters.from)} – {dateLabel(filters.to)}
+      </p>
+        KPI và nhật ký được chọn theo{' '}
+        <strong>tuần báo cáo</strong> giao khoảng ngày trên, kể cả khi hạn nộp ở tuần sau. Công theo ngày làm; bài
+        tập theo hạn nộp; bài kiểm tra theo ngày nộp.
+      </details>}
     </section>
   );
 }
@@ -824,12 +837,13 @@ function LearnerDetail({
   detail: NonNullable<PerformanceReport['detail']>;
   onPeriod: (start: string) => void;
 }) {
+  const [activityTab, setActivityTab] = useState<"all"|"todo"|"submitted"|"feedback">("all");
   const p = d.learner,
     applied = d.kpi?.metrics?.filter((m) => m.target != null) ?? [],
     unused = d.kpi?.metrics?.filter((m) => m.target == null) ?? [];
   return (
     <div className="perf-detail">
-      <div className="perf-detail-heading">
+      <div className="perf-detail-heading" hidden={location.pathname.startsWith("/hoc-vien")}>
         <div>
           <h2>{p.name}</h2>
           <p>
@@ -848,6 +862,7 @@ function LearnerDetail({
         <div className="perf-notice" role="status">
           <strong>Chưa có KPI công bố trong kỳ đã chọn</strong>
           <p>{missingKpiReason(d)}</p>
+          <a className={button} href="#v4-journals">Xem nhật ký</a>
           {d.outsidePeriod?.latestStart && (
             <button className={button} onClick={() => onPeriod(d.outsidePeriod!.latestStart!)}>
               Xem kỳ KPI gần nhất
@@ -857,33 +872,37 @@ function LearnerDetail({
       )}
       <div className="perf-stats">
         <Stat
-          label="KPI đã công bố"
+          label="KPI cá nhân"
+          href="#v4-kpi-metrics" footer="Xem KPI" tone="red"
           value={p.kpi == null ? <span aria-label="Chưa công bố">—</span> : number(p.kpi, '%')}
-          note={d.period ?? 'Điểm 0 và chưa có điểm là hai trạng thái khác nhau'}
+          note={d.period ?? 'Chưa công bố'}
           icon={BarChart3}
         />
         <Stat
-          label="Bài nộp đúng hạn / đã đến hạn"
+          label="Bài nộp đúng hạn"
+          href="#v4-activities" footer="Xem bài tập" tone="blue" progress={safePercent(p.assignments_on_time,p.assignments_due)}
           value={p.assignments_due ? `${p.assignments_on_time}/${p.assignments_due}` : <span aria-label="Chưa có bài đến hạn">—</span>}
           note={
             p.assignments_due
-              ? percent(p.assignments_on_time, p.assignments_due) + ' · nộp muộn vẫn được ghi nhận'
+              ? percent(p.assignments_on_time, p.assignments_due) + ' bài đúng hạn'
               : 'Chưa có bài đến hạn trong kỳ'
           }
           icon={ClipboardCheck}
         />
         <Stat
           label="Công đã xác nhận"
-          value={p.attendance_confirmed}
+          value={<>{p.attendance_confirmed}<small> ngày</small></>}
+          href="#v4-progress" footer="Xem chuyên cần" tone="purple"
           note={
             p.attendance_pending
               ? `${p.attendance_pending} bản ghi chờ xác nhận`
-              : 'Không có bản ghi chờ; số 0 không đồng nghĩa vắng'
+              : 'Không có bản ghi chờ'
           }
           icon={Clock}
         />
         <Stat
           label="Checklist được duyệt"
+          href="#v4-progress" footer="Xem tiến độ" tone="teal" progress={safePercent(p.checklist_done,p.checklist_total)}
           value={`${p.checklist_done}/${p.checklist_total}`}
           note={
             p.checklist_total
@@ -893,100 +912,33 @@ function LearnerDetail({
           icon={ClipboardCheck}
         />
       </div>
-      <p className="perf-caption">
+      <p className="perf-caption v4-pending-caption">
         Đang chờ: {p.submissions_pending} bài tập, {p.quizzes_pending ?? 0} bài kiểm tra, {p.journals_pending} nhật
         ký. Lịch: {p.schedules_pending}; ngoại lệ: {p.exceptions_pending}.
       </p>
       <div className="perf-columns perf-v4-overview">
         <PersonalKpiTrend detail={d} />
-        <PersonalProgress person={p} />
-      </div>
-      <ScoreChart detail={d} />
-      <div className="perf-columns">
-        <Panel className="perf-panel">
-          <h2>KPI 11 chỉ số · thực tế / mục tiêu</h2>
-          {d.kpi ? (
-            <>
-              <p className="perf-caption">
-                {d.courseName ?? 'Khóa học trong phạm vi'} · {d.periodCode ?? d.period}
-                {d.periodStart && d.periodEnd
-                  ? ' · ' + dateLabel(d.periodStart) + ' – ' + dateLabel(d.periodEnd)
-                  : ''}
-                . Chỉ tính các mục tiêu áp dụng cho giai đoạn này.
-              </p>
-              {applied.map((m) => (
-                <div className="perf-kpi-metric" key={m.key}>
-                  <div className="perf-kpi">
-                    <div>
-                      <strong>{m.label}</strong>
-                      <p>
-                        {number(m.rawValue)} / {number(m.target)} {m.unit}
-                      </p>
-                      <small>
-                        {m.status}
-                        {m.note ? ' · ' + m.note : ''}
-                      </small>
-                    </div>
-                    <span>{number(m.rawPercent, '%')}</span>
-                  </div>
-                  {m.rawPercent != null && (
-                    <div
-                      className="perf-track"
-                      role="meter"
-                      aria-label={m.label}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={Math.min(100, Math.max(0, m.rawPercent))}
-                      aria-valuetext={number(m.rawPercent, '%')}
-                    >
-                      <div style={{ width: Math.min(100, Math.max(0, m.rawPercent)) + '%' }} />
-                    </div>
-                  )}
-                </div>
-              ))}
-              {unused.length > 0 && (
-                <details className="perf-method">
-                  <summary>{unused.length} chỉ số không áp dụng cho giai đoạn này</summary>
-                  <ul>
-                    {unused.map((m) => (
-                      <li key={m.key}>
-                        {m.label} · {m.note ?? 'Chưa có mục tiêu trong giai đoạn'}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </>
-          ) : (
-            <p className="text-sm text-slate-600 mt-3">Chưa có KPI công bố.</p>
-          )}
-          {d.courseId && (
-            <a className={button} href={courseHref(d.courseId)}>
-              Mở khóa học và nhật ký
-            </a>
-          )}
-        </Panel>
         <div className="perf-detail-stack">
-          <Panel className="perf-panel">
-            <h2>Nhật ký theo tuần báo cáo</h2>
-            {d.journals.map((j) => (
-              <div className="perf-kpi" key={j.id}>
-                <div>
-                  <strong>{j.period_label}</strong>
-                  <p>
-                    {j.status} · {j.kpi_published ? 'Đã công bố' : 'Chưa công bố'}
-                  </p>
-                  <small>
-                    Hạn nộp: {new Date(j.due_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
-                  </small>
-                </div>
-              </div>
-            ))}
-            {!d.journals.length && <p>Chưa có nhật ký cho các tuần trong khoảng ngày này.</p>}
+          <PersonalProgress person={p} />
+          <Panel className="perf-panel"><div className="perf-panel-heading"><h2>Sắp đến hạn</h2><a className="v4-link" href="#v4-activities">Xem tất cả</a></div>
+            {d.todo.slice(0,3).map(t => <div className="v4-list-row" key={t.id}><i><Clock size={17}/></i><span><strong>{t.title}</strong><small>{t.kind} · {new Date(t.due_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</small></span>{t.course_id && <a className="v4-link" href={courseHref(t.course_id)}>Mở</a>}</div>)}
+            {!d.todo.length && <p className="v4-muted">Không có nhiệm vụ chưa nộp trong kỳ.</p>}
           </Panel>
         </div>
       </div>
-      <div className="perf-columns">
+      <Panel className="perf-panel" id="v4-journals">
+        <div className="perf-panel-heading"><h2>Nhật ký theo tuần báo cáo</h2>{d.courseId && <a className="v4-link" href={courseHref(d.courseId)}>Mở nhật ký</a>}</div>
+        <div className="perf-table"><table><thead><tr><th>Tuần báo cáo</th><th>Hạn nộp</th><th>Trạng thái</th><th>KPI</th></tr></thead><tbody>
+        {d.journals.map(j => <tr key={j.id}><td><strong>{j.period_label}</strong></td><td>{new Date(j.due_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td><td>{j.status}</td><td>{j.kpi_published ? 'Đã công bố' : 'Chưa công bố'}</td></tr>)}
+        {!d.journals.length && <tr><td colSpan={4} className="perf-empty">Chưa có nhật ký trong kỳ.</td></tr>}
+        </tbody></table></div>
+      </Panel>
+      <Panel className="perf-panel v4-activity-panel" id="v4-activities">
+        <h2>Hoạt động học tập</h2>
+        <div className="ssi-v4-directory-tabs" role="group" aria-label="Lọc hoạt động">
+          {([['all','Tất cả'],['todo','Cần hoàn thành'],['submitted','Đã nộp'],['feedback','Điểm & phản hồi']] as const).map(([key,label]) => <button type="button" key={key} aria-pressed={activityTab===key} onClick={() => setActivityTab(key)}>{label}</button>)}
+        </div>
+      {(activityTab === "all" || activityTab === "submitted") && <div className="perf-columns">
         <Panel className="perf-panel">
           <h2>Bài tập và phản hồi</h2>
           {d.assignments
@@ -1050,8 +1002,8 @@ function LearnerDetail({
           ))}
           {!d.quizzes.length && <p>Không có bài kiểm tra đã nộp trong khoảng ngày này.</p>}
         </Panel>
-      </div>
-      <Panel className="perf-panel">
+      </div>}
+      {(activityTab === "all" || activityTab === "todo") && <Panel className="perf-panel">
         <h2>Việc cần hoàn thành trong kỳ</h2>
         {d.todo.map((t) => (
           <div className="perf-kpi" key={t.id}>
@@ -1071,7 +1023,45 @@ function LearnerDetail({
         {!d.todo.length && (
           <p>Không có bài/nhiệm vụ chưa nộp trong kỳ. Bài đã nộp chờ chấm được liệt kê ở trên.</p>
         )}
+      </Panel>}
+      {(activityTab === "all" || activityTab === "feedback") && <><ScoreChart detail={d} />{activityTab === "feedback" && d.feedback.map((f,i) => <div className="perf-kpi" key={i}><div><strong>{f.title} · {number(f.score)}/{f.max_score}</strong><p>{f.feedback || 'Chưa có nhận xét.'}</p></div></div>)}</>}
       </Panel>
+        <Panel className="perf-panel" id="v4-kpi-metrics">
+          <h2>KPI thực hành · 11 chỉ số</h2>
+          {d.kpi ? (
+            <>
+              <p className="perf-caption">
+                {d.courseName ?? 'Khóa học trong phạm vi'} · {d.periodCode ?? d.period}
+                {d.periodStart && d.periodEnd
+                  ? ' · ' + dateLabel(d.periodStart) + ' – ' + dateLabel(d.periodEnd)
+                  : ''}
+                . Chỉ tính các mục tiêu áp dụng cho giai đoạn này.
+              </p>
+              <div className="perf-table"><table><thead><tr><th>Chỉ số</th><th>Thực tế</th><th>Mục tiêu</th><th>Tiến độ</th><th>Trạng thái</th></tr></thead><tbody>
+                {applied.map(m => <tr key={m.key}><td><strong>{m.label}</strong>{m.note && <small>{m.note}</small>}</td><td>{number(m.rawValue)} {m.unit}</td><td>{number(m.target)} {m.unit}</td><td><strong>{number(m.rawPercent,'%')}</strong>{m.rawPercent != null && <progress max={100} aria-label={m.label} value={Math.max(0,Math.min(100,m.rawPercent))}/>}</td><td>{m.status}</td></tr>)}
+              </tbody></table></div>
+              {unused.length > 0 && (
+                <details className="perf-method">
+                  <summary>{unused.length} chỉ số không áp dụng cho giai đoạn này</summary>
+                  <ul>
+                    {unused.map((m) => (
+                      <li key={m.key}>
+                        {m.label} · {m.note ?? 'Chưa có mục tiêu trong giai đoạn'}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </>
+          ) : (
+            <><div className="perf-table"><table><thead><tr><th>Chỉ số</th><th>Thực tế</th><th>Mục tiêu</th><th>Tiến độ</th><th>Trạng thái</th></tr></thead><tbody>{KPI_DEFINITIONS.map(m=><tr key={m.key}><td><strong>{m.label}</strong></td><td>—</td><td>—</td><td>—</td><td><StatusTag label="Chưa công bố" tone="neutral"/></td></tr>)}</tbody></table></div><p className="perf-caption">Điểm và mục tiêu của kỳ chỉ hiển thị khi có dữ liệu công bố hợp lệ.</p></>
+          )}
+          {d.courseId && (
+            <a className={button} href={courseHref(d.courseId)}>
+              Mở khóa học và nhật ký
+            </a>
+          )}
+        </Panel>
     </div>
   );
 }

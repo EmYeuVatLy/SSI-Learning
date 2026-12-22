@@ -37,6 +37,7 @@ test("phone learner requests a holiday exception and assigned mentor approves th
     await expect(
       learner.getByRole("button", { name: "Bắt đầu ca", exact: true }),
     ).toBeDisabled();
+    await learner.getByRole("button", { name: "Đề xuất ngoại lệ", exact: true }).click();
     await learner
       .getByLabel("Ngày đi làm ngoại lệ", { exact: true })
       .fill(today);
@@ -44,7 +45,7 @@ test("phone learner requests a holiday exception and assigned mentor approves th
       .getByLabel("Lý do đi làm ngoại lệ", { exact: true })
       .fill("QA hỗ trợ sự kiện ngày nghỉ tại chi nhánh");
     await learner
-      .getByRole("button", { name: "Gửi đề xuất ngoại lệ", exact: true })
+      .getByRole("button", { name: "Gửi đề xuất", exact: true })
       .click();
     await expect(
       learner.getByRole("button", { name: "Rút ngoại lệ", exact: true }),
@@ -53,6 +54,7 @@ test("phone learner requests a holiday exception and assigned mentor approves th
       learner.getByRole("button", { name: "Bắt đầu ca", exact: true }),
     ).toBeDisabled();
     await mentor.goto("/quan-tri/cham-cong");
+    await mentor.getByRole("group",{name:"Phân mục bảng công"}).getByRole("button",{name:"Ngoại lệ",exact:true}).click();
     await mentor
       .getByRole("row")
       .filter({ hasText: f.learner.username })
@@ -78,7 +80,7 @@ test("phone learner requests a holiday exception and assigned mentor approves th
       .click();
     await expect(
       learner.getByRole("button", { name: "Bắt đầu ca", exact: true }),
-    ).toBeDisabled();
+    ).toHaveCount(0);
   } finally {
     await lc.close();
     await mc.close();

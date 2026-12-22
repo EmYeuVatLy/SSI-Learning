@@ -1,0 +1,72 @@
+/* Learning results — V4 reference, scoped to the results route. */
+.ssi-v4 .ssi-main .v4-results { gap: 17px; }
+.ssi-v4 .v4-results .v4-results-summary { align-items: stretch; }
+.ssi-v4 .v4-results .v4-results-stat { padding: 18px; min-height: 164px; gap: 10px; min-width: 0; }
+.ssi-v4 .v4-results .v4-results-stat > div:first-child { font-size: 14px; font-weight: 600; gap: 7px; }
+.ssi-v4 .v4-results .v4-results-stat i { width: 29px; height: 29px; border-radius: 6px; flex: none; }
+.ssi-v4 .v4-results .v4-results-stat > strong { font: 700 32px/1.2 var(--v4-font); letter-spacing: -.6px; }
+.ssi-v4 .v4-results .v4-results-stat > strong small { font: 500 14px/1.2 var(--v4-font); letter-spacing: 0; }
+.ssi-v4 .v4-results .v4-results-stat .v4-results-stat-detail { display: block; font: 400 13px/1.45 var(--v4-font); color: var(--v4-muted); }
+.ssi-v4 .v4-results progress { display: block; width: 100%; appearance: none; border: 0; border-radius: 99px; background: #e8ebee; overflow: hidden; }
+.ssi-v4 .v4-results progress::-webkit-progress-bar { background: #e8ebee; border-radius: 99px; }
+.ssi-v4 .v4-results progress::-webkit-progress-value { background: var(--v4-red); border-radius: 99px; }
+.ssi-v4 .v4-results progress::-moz-progress-bar { background: var(--v4-red); border-radius: 99px; }
+.ssi-v4 .v4-results .v4-results-stat progress { height: 7px; margin: 2px 0 4px; }
+.ssi-v4 .v4-results .v4-results-courses,.ssi-v4 .v4-results .v4-results-bottom { align-items: stretch; }
+.ssi-v4 .ssi-main .v4-results .v4-card { padding: 20px 19px; min-width: 0; }
+.ssi-v4 .v4-results .v4-card-head { margin: 0; min-height: 27px; gap: 10px; align-items: center; }
+.ssi-v4 .v4-results .v4-card-head h2 { font: 700 17px/1.4 var(--v4-font); letter-spacing: -.2px; }
+.ssi-v4 .v4-results .v4-link { font-size: 14px; font-weight: 600; color: var(--v4-red); }
+.ssi-v4 .v4-results .v4-grade-card { min-height: 221px; }
+.ssi-v4 .v4-results .v4-grade-overview { margin: 28px 0 17px; gap: 16px; flex-wrap: wrap; }
+.ssi-v4 .v4-results .v4-grade-overview > strong { font: 700 42px/1.1 var(--v4-font); letter-spacing: -1px; }
+.ssi-v4 .v4-results .v4-grade-overview > strong small { font: 600 12px/1.2 var(--v4-font); letter-spacing: 0; }
+.ssi-v4 .v4-results .v4-grade-meter { margin: 0 0 26px; }
+.ssi-v4 .v4-results .v4-grade-meter progress { height: 11px; }
+.ssi-v4 .v4-results .v4-results-target { position: absolute; top: -7px; width: 0; height: 24px; pointer-events: none; }
+.ssi-v4 .v4-results .v4-results-target span { position: absolute; top: 0; left: -1px; width: 2px; height: 24px; background: var(--v4-navy); }
+.ssi-v4 .v4-results .v4-results-target small { position: absolute; top: 21px; left: 0; transform: translateX(-50%); margin: 0; white-space: nowrap; font: 400 11px/1.4 var(--v4-font); }
+.ssi-v4 .v4-results .v4-results-target[data-edge="start"] small { transform: none; }
+.ssi-v4 .v4-results .v4-results-target[data-edge="end"] small { transform: translateX(-100%); }
+.ssi-v4 .v4-results .v4-grade-card > p { margin: 0; font-size: 13px; color: var(--v4-muted); }
+.ssi-v4 .v4-results .v4-results-table .v4-strict-panel-title { min-height: 73px; padding: 17px 19px; }
+.ssi-v4 .v4-results .v4-results-table select { background: #fff; min-height: 40px; width: auto; min-width: 158px; font-weight: 400; }
+.ssi-v4 .v4-results .v4-results-table table { min-width: 740px; table-layout: auto; margin: 0; }
+.ssi-v4 .v4-results .v4-results-table thead th { font: 700 13px/1.4 var(--v4-font); color: var(--v4-muted); padding: 12px 14px; height: 42px; background: #f6f8fa; }
+.ssi-v4 .v4-results .v4-results-table tbody td { font: 400 14px/1.4 var(--v4-font); padding: 14px; height: 52px; border-bottom: 1px solid #e9edf1; vertical-align: middle; }
+.ssi-v4 .v4-results .v4-results-table tbody tr:last-child td { border-bottom: 0; }
+.ssi-v4 .v4-results .v4-results-table th:first-child { width: 27%; }
+.ssi-v4 .v4-results .v4-results-table strong { font-weight: 700; }
+.ssi-v4 .v4-results .v4-results-course-link { color: var(--v4-navy); font-weight: 400; background: none; padding: 0; text-align: left; }
+.ssi-v4 .v4-results .v4-results-course-link:hover { color: var(--v4-red); text-decoration: underline; }
+.ssi-v4 .v4-results .v4-results-table-footer { padding: 13px 16px; margin: 0; font-size: 13px; min-height: 45px; border-top: 1px solid var(--v4-line); color: var(--v4-muted); }
+.ssi-v4 .v4-results .v4-results-bottom > .v4-card { min-height: 272px; }
+.ssi-v4 .v4-results .v4-results-bottom .v4-card-head { margin-bottom: 12px; }
+.ssi-v4 .v4-results .v4-results-list-row { display: flex; gap: 10px; align-items: flex-start; min-height: 64px; padding: 12px 0; border-bottom: 1px solid #e9edf1; }
+.ssi-v4 .v4-results .v4-results-list-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.ssi-v4 .v4-results .v4-results-list-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ssi-v4 .v4-results .v4-results-list-text strong { font-size: 14px; font-weight: 700; color: var(--v4-navy); }
+.ssi-v4 .v4-results .v4-results-list-text span { font: 400 13px/1.4 var(--v4-font); color: var(--v4-muted); }
+.ssi-v4 .v4-results .v4-results-icon { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 7px; flex: none; }
+.ssi-v4 .v4-results .v4-results-icon.green { color: #16704d; background: #e8f6ed; }
+.ssi-v4 .v4-results .v4-results-icon.red { color: var(--v4-red); background: #fceff2; }
+.ssi-v4 .v4-results .v4-results-icon.blue { color: #2865b3; background: #e9f1fd; }
+.ssi-v4 .v4-results .v4-results-icon.neutral { color: var(--v4-muted); background: #edf1f6; }
+@media(max-width:760px) {
+  .ssi-v4 .v4-results .v4-results-stat { min-height: 144px; padding: 13px; }
+  .ssi-v4 .v4-results .v4-results-stat > strong { font-size: 27px; }
+  .ssi-v4 .v4-results .v4-results-bottom > .v4-card { min-height: auto; }
+  .ssi-v4 .v4-results .v4-results-table table { min-width: 0; }
+  .ssi-v4 .v4-results .v4-results-table tbody td { height: auto; padding: 8px 12px; }
+  .ssi-v4 .v4-results .v4-results-table .v4-strict-panel-title { flex-wrap: wrap; min-height: 62px; }
+  .ssi-v4 .v4-results .v4-grade-overview { margin-top: 23px; }
+}
+@media(max-width:1023px) {
+  .ssi-v4 .v4-results .v4-results-table table { min-width: 0; }
+  .ssi-v4 .v4-results .v4-results-table tbody tr { border-bottom: 1px solid var(--v4-line); }
+  .ssi-v4 .v4-results .v4-results-table tbody tr:last-child { border-bottom: 0; }
+  .ssi-v4 .v4-results .v4-results-table tbody td { height: auto; padding: 9px 0; }
+  .ssi-v4 .v4-results .v4-results-table tbody td:first-child { font-size: 15px; padding-bottom: 13px; }
+  .ssi-v4 .v4-results .v4-results-table tbody td:first-child::before { content: none; }
+  .ssi-v4 .v4-results .v4-results-table tbody td:last-child { border-bottom: 0; }
+}
