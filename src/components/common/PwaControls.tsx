@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { Download, X } from 'lucide-react';
 import { requestPwaUpdate, hasPwaUpdate } from '../../services/pwa';
 import { canReload } from '../../services/activity';
-import { androidRelease, apkUrl, newerAndroid } from '../../../shared/mobile-release';
+import { androidRelease, androidUpdatePage, apkUrl, newerAndroid } from '../../../shared/mobile-release';
 import { apiClient } from '../../services/apiClient';
 
 type InstallEvent = Event & { prompt: () => Promise<void> };
@@ -128,6 +128,35 @@ export function MobileDownload({ release }: ReleaseProps) {
   );
 }
 
+export function AndroidDownloadPage() {
+  const [version, setVersion] = useState(androidRelease.version);
+  useEffect(() => {
+    document.title = 'Tải SSI Training cho Android';
+    void apiClient.getHealth().then(({ androidRelease: latest }) => {
+      const newer = newerAndroid(latest, androidRelease.build);
+      if (newer) setVersion(newer);
+    }).catch(() => {
+      // The release bundled with this web build remains available.
+    });
+  }, []);
+  return (
+    <main className="min-h-dvh grid place-items-center bg-[#F5F6FA] p-4 text-[#24334B]">
+      <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+        <p className="font-extrabold text-[#B91335]">SSI Training</p>
+        <h1 className="mt-4 text-2xl font-bold">Cập nhật ứng dụng Android</h1>
+        <p className="mt-3 text-sm leading-6">Nếu đã cài SSI Training, hãy giữ ứng dụng trên máy. Bạn có thể cài bản mới trực tiếp lên bản cũ.</p>
+        <a href={apkUrl(version)!} target="_blank" rel="noopener noreferrer"
+          className="my-5 flex items-center justify-center gap-2 rounded-xl bg-[#B91335] p-3 font-semibold text-white">
+          <Download size={20} aria-hidden="true" /> Tải APK {version}
+        </a>
+        <p className="text-sm leading-6">Mở <strong className="break-all">SSI-Training-{version}-android.apk</strong> trong thư mục <strong>Tải xuống</strong> và chọn <strong>Cập nhật</strong>.</p>
+        <p className="mt-3 text-sm leading-6 text-slate-600">Nếu tải bị dừng, mở trang này trong Chrome và bấm tải lại.</p>
+        <a href="/" className="mt-5 inline-block text-sm font-semibold underline">Mở SSI Training trên web</a>
+      </section>
+    </main>
+  );
+}
+
 export function InstallBanner() {
   const { install } = useContext(controls);
   const [hidden, setHidden] = useState(false);
@@ -193,7 +222,7 @@ export function UpdatePrompt({ release }: ReleaseProps) {
     >
       {version ? (
         <a
-          href={apkUrl(version)!}
+          href={androidUpdatePage(version)!}
           className="font-semibold text-[#B91335] underline"
           onClick={(e) => {
             if (!canReload()) {

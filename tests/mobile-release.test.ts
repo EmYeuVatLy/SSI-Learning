@@ -1,7 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { androidRelease, apkUrl, newerAndroid } from '../shared/mobile-release.ts';
+import { androidRelease, androidUpdatePage, apkUrl, newerAndroid } from '../shared/mobile-release.ts';
+
+test('Custom Tabs open the SSI download page before requesting an APK', () => {
+  assert.equal(androidUpdatePage('0.3.19'), 'https://ssi-training.vercel.app/android?v=0.3.19');
+  assert.equal(androidUpdatePage('0.3.19&url=other'), null);
+});
 
 test('Android updates target a newer build and only the SSI GitHub release', () => {
   const gradle = readFileSync('android/app/build.gradle', 'utf8');

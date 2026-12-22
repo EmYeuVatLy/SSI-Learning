@@ -1,5 +1,11 @@
 export const androidRelease = { version: '0.3.19', build: 21 };
 
+// Start a Custom Tab on a page with a user-initiated link. Opening the APK
+// directly can leave Chrome waiting for a confirmation it never displays.
+export function androidUpdatePage(version: string) {
+  return apkUrl(version) ? 'https://ssi-training.vercel.app/android?v=' + version : null;
+}
+
 export function apkUrl(version: string) {
   if (typeof version !== 'string' || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version)) return null;
   return (

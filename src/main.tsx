@@ -21,9 +21,14 @@ import './design-system/calendar.css';
 import './design-system/attendance.css';
 import './design-system/learner-performance.css';
 import {setupPwa} from './services/pwa';
-import {PwaControls} from './components/common/PwaControls';
+import {AndroidDownloadPage, PwaControls} from './components/common/PwaControls';
 import {setupNative} from './services/native';
 
-createRoot(document.getElementById('root')!).render(<PwaControls><App /></PwaControls>);
-void setupPwa().catch(()=>{});
-void setupNative().catch(()=>{});
+const root = createRoot(document.getElementById('root')!);
+if (import.meta.env.MODE !== 'native' && /^\/android\/?$/.test(location.pathname)) {
+  root.render(<AndroidDownloadPage />);
+} else {
+  root.render(<PwaControls><App /></PwaControls>);
+  void setupPwa().catch(()=>{});
+  void setupNative().catch(()=>{});
+}

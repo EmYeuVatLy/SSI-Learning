@@ -1,5 +1,7 @@
 # Android thử nghiệm SSI Training
 
+Nếu bản 0.3.18 mở thông báo cập nhật nhưng Chrome dừng ở 100%, hãy mở [trang tải Android](https://ssi-training.vercel.app/android?download=1) trong Chrome, chọn **Tải APK**, rồi mở tệp từ **Tải xuống** và chọn **Cập nhật**. Giữ nguyên ứng dụng cũ. Các APK đã phát hành đến 0.3.19 mở trực tiếp tệp GitHub trong Chrome Custom Tabs. Các bản biên dịch từ mã mới mở trang tải trước để Chrome hiển thị bước xác nhận khi người dùng nhấn nút.
+
 ### 0.3.19 · Xuất bảng điểm và báo cáo
 
 VersionCode 21 dùng hộp chia sẻ Android cho bảng điểm và báo cáo tổng hợp theo đợt. Báo cáo sử dụng phiên đăng nhập của ứng dụng và bộ lọc đang chọn. Nút **In / PDF** mở dịch vụ in Android. Web vẫn tải tệp CSV trực tiếp. Không cần migration mới.
