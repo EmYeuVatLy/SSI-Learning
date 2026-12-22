@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
-import {pwaBuild} from './scripts/pwa-build';
+import {pwaBuild} from './scripts/pwa-build.ts';
 
 export default defineConfig(() => {
   return {
