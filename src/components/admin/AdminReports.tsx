@@ -184,7 +184,7 @@ export const AdminReports: React.FC<AdminReportsProps> = ({
   const confirmed=hasAttendance?validRows.reduce((sum,r)=>sum+(r.attendanceConfirmedOnTime??0)+(r.attendanceConfirmedLate??0),0):null;
 
   return (
-    <div className="v4-page-stack">
+    <div className="v4-page-stack ssi-summary-report">
       <div className="v4-page-head v4-strict-head">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">

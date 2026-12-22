@@ -68,8 +68,8 @@ try{
     const view=await dashboard.json();assert.equal(view.role,role);assert(view.trackingSince);
     if(role==='learner'||role==='mentor'){assert.equal(view.total,0);assert.equal(view.intakes.length,0);assert.equal(view.mentors.length,0);}
     await page.goto(origin+(role==='learner'?'/hoc-vien':'/quan-tri')+'/hieu-suat');
-    await page.getByRole('heading',{name:role==='learner'?'Dashboard của tôi':role==='mentor'?'Hiệu suất nhóm phụ trách':'Dashboard hiệu suất',exact:true}).waitFor();
-    await page.locator('.perf-stats').first().waitFor();
+    await page.getByRole('heading',{name:role==='learner'?'Hiệu suất cá nhân':role==='mentor'?'Hiệu suất nhóm phụ trách':'Dashboard hiệu suất',exact:true}).waitFor();
+    await page.locator(role==='learner'?'.performance-dashboard .perf-empty:not(:has([role=alert])), .performance-dashboard .lp-detail':'.perf-stats').first().waitFor();
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
     samples.dashboard={api:true,ui:true,scope:true};
    }

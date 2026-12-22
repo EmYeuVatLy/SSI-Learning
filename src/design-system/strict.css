@@ -153,3 +153,13 @@
 .v4-workflow-upload input[type=file]{min-width:0;max-width:100%;font-size:13px}
 .v4-workflow-upload input::file-selector-button{border:1px solid #e0e4e9;background:#f6f8fb;border-radius:6px;padding:6px 10px;margin-right:8px;color:#183047;cursor:pointer}
 @media(max-width:600px){.v4-workflow-rules{padding:16px}.v4-workflow-rule .v4-link{overflow-wrap:anywhere}}
+
+@media print {
+  body:has(.ssi-summary-report) .ssi-shell { display: block !important; }
+  body:has(.ssi-summary-report) :is(.ssi-sidebar, .ssi-topbar, .v4-strict-actions, .v4-strict-report-filters, [role="dialog"], .ssi-summary-report button) { display: none !important; }
+  body:has(.ssi-summary-report) .ssi-main { padding: 0 !important; margin: 0 !important; }
+  .ssi-summary-report :is(.overflow-x-auto, .overflow-hidden) { overflow: visible !important; }
+  .ssi-summary-report table { min-width: 0 !important; table-layout: fixed; font-size: 9pt !important; }
+  .ssi-summary-report :is(td, th) { padding: 3pt !important; overflow-wrap: anywhere; white-space: normal !important; }
+  .ssi-summary-report tr { break-inside: avoid; }
+}

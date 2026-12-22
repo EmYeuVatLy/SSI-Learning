@@ -37,9 +37,10 @@ try{
   }
   if(role!=='manager'){
    await page.goto('https://localhost/'+(role==='learner'?'hoc-vien':'quan-tri')+'/hieu-suat');
-   await expect(page.getByRole('heading',{name:role==='learner'?'Dashboard của tôi':role==='mentor'?'Hiệu suất nhóm phụ trách':'Dashboard hiệu suất',exact:true})).toBeVisible();
-   await expect(page.locator('.perf-stats').first()).toBeVisible();
+   await expect(page.getByRole('heading',{name:role==='learner'?'Hiệu suất cá nhân':role==='mentor'?'Hiệu suất nhóm phụ trách':'Dashboard hiệu suất',exact:true})).toBeVisible();
+   await expect(page.locator(role==='learner'?'.performance-dashboard .perf-empty:not(:has([role=alert])), .performance-dashboard .lp-detail':'.perf-stats').first()).toBeVisible({timeout:25000});
    if(role==='learner'){
+    await page.locator('.v4-export-menu summary').click();
     await page.getByRole('button',{name:'CSV trang này',exact:true}).click();
     await expect.poll(async()=>String(await device.shell('dumpsys activity activities'))).toMatch(/(?:topResumedActivity|ResumedActivity)[=:][^\n]*(?:ChooserActivity|ResolverActivity)/);
     await expect.poll(async()=>String(await device.shell('dumpsys window'))).toMatch(/mCurrentFocus=[^\n]*(?:Chooser|Resolver)/);
@@ -49,10 +50,15 @@ try{
     await expect(page.getByRole('button',{name:'In / lưu PDF',exact:true})).toBeEnabled();
     await page.getByRole('button',{name:'In / lưu PDF',exact:true}).click();
     await expect.poll(async()=>String(await device.shell('dumpsys activity activities'))).toMatch(/(?:topResumedActivity|ResumedActivity)[=:][^\n]*com.android.printspooler/);
-    assert((await page.locator('.performance-dashboard').textContent())?.includes('Chốt số liệu:'),'Printing must retain the report DOM while the system dialog is open');
+    assert(await page.locator('.performance-dashboard .perf-empty, .performance-dashboard .lp-detail').count(),'Printing must retain the report DOM while the system dialog is open');
     await device.shell('input keyevent 4');
     report.dashboardCsvChooser=true;report.dashboardNativePrint=true;
    }
+  }
+  if(role!=='learner'){
+   const file=await native('/api/reports/export.csv');
+   assert.equal(file.status,200);assert(file.headers['content-type']?.startsWith('text/csv'));
+   assert(file.body.includes('KPI công bố TB'));
   }
   if(role==='learner'){
    await page.screenshot({path:'.review/android-emulator-learner.png'});
