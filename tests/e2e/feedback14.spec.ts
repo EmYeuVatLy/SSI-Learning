@@ -38,8 +38,8 @@ test('notification bounds, menu, responsive grades, month picker and logout',asy
   }
   await page.goto('/hoc-vien/lich-hoc');
   await page.getByRole('button',{name:'Chọn tháng và năm',exact:true}).click();
-  await page.getByLabel('Chọn năm').selectOption('2027');
-  await page.getByLabel('Chọn tháng').selectOption('0');
+  await page.getByLabel('Chọn năm',{exact:true}).selectOption('2027');
+  await page.getByLabel('Chọn tháng',{exact:true}).selectOption('0');
   await page.getByRole('button',{name:'Xong',exact:true}).click();
   const day=page.getByRole('button',{name:'01/01/2027 · Tết dương lịch',exact:true});
   await expect(day).toBeVisible();

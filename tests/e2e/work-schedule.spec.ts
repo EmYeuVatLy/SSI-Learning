@@ -146,6 +146,8 @@ test("learner votes a weekly schedule; admin approves, mentor rejects a change a
     await learner
       .getByRole("button", { name: "Rút đề xuất lịch", exact: true })
       .click();
+    await expect(learner.locator("#v4-work-schedule")
+      .getByText("Đã rút", { exact: true })).toBeVisible();
     await expect(
       learner.getByRole("button", { name: "Đăng ký lịch", exact: true }),
     ).toBeEnabled();
@@ -154,9 +156,13 @@ test("learner votes a weekly schedule; admin approves, mentor rejects a change a
       fullPage: true,
     });
     await admin.reload();
+    await admin.getByRole("group", { name: "Phân mục bảng công" })
+      .getByRole("button", { name: "Lịch đi làm", exact: true }).click();
     await admin
       .getByLabel("Trạng thái lịch", { exact: true })
       .selectOption("all");
+    await expect(admin.getByRole("row").filter({hasText:f.learner.username})
+      .filter({hasText:"Đã rút"})).toBeVisible();
     await admin.screenshot({
       path: ".review/work-schedule-admin.png",
       fullPage: true,
