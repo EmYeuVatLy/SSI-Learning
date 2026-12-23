@@ -2,6 +2,12 @@
 
 Nếu bản 0.3.18 mở thông báo cập nhật nhưng Chrome dừng ở 100%, hãy mở [trang tải Android](https://ssi-training.vercel.app/android?download=1) trong Chrome, chọn **Tải APK**, rồi mở tệp từ **Tải xuống** và chọn **Cập nhật**. Giữ nguyên ứng dụng cũ. Các APK đã phát hành đến 0.3.19 mở trực tiếp tệp GitHub trong Chrome Custom Tabs. Các bản biên dịch từ mã mới mở trang tải trước để Chrome hiển thị bước xác nhận khi người dùng nhấn nút.
 
+### 0.3.20 · Ghi danh theo đợt và quyền học liệu
+
+VersionCode 22 hỗ trợ ghi danh một hoặc nhiều học viên vào nhiều khóa cùng lúc. Mở tên đợt để chọn từng khóa hoặc đánh dấu cả nhóm. Có thể dán danh sách mã hoặc nhập CSV/TXT. Các lượt đã có được giữ nguyên.
+
+Người đăng và quản trị viên có thể sửa quyền tệp trong phần Đào tạo. Học viên xem từng trang PDF, ảnh hoặc bản văn bản của DOCX, XLSX, CSV và TXT. Tệp DOC cũ chỉ hỗ trợ tải xuống hoặc tạm ẩn. Chế độ chỉ xem không ngăn chụp màn hình. Các bản cập nhật tiếp theo mở trang tải trước khi tải APK. Máy chủ cần các migration 0076 và 0077.
+
 ### 0.3.19 · Xuất bảng điểm và báo cáo
 
 VersionCode 21 dùng hộp chia sẻ Android cho bảng điểm và báo cáo tổng hợp theo đợt. Báo cáo sử dụng phiên đăng nhập của ứng dụng và bộ lọc đang chọn. Nút **In / PDF** mở dịch vụ in Android. Web vẫn tải tệp CSV trực tiếp. Không cần migration mới.
