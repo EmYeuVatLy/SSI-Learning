@@ -116,6 +116,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
   const rawAudits = (raw.auditLogs as Array<DbRow<'audit_logs'>>) || [];
   const rawSettingsArr = (raw.systemSettings as Array<DbRow<'system_settings'>>) || [];
   const rawFiles = (raw.fileObjects as Array<DbRow<'file_objects'>>) || [];
+  const materialFiles = new Map(rawFiles.filter(f => f.entity_type === 'material').map(f => [f.id, f]));
 
   const systemSettings: Record<string, Record<string, unknown>> = {};
   for (const s of rawSettingsArr) {
@@ -248,6 +249,9 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
       .sort((a,b)=>a.sort_order-b.sort_order || Date.parse(a.updated_at)-Date.parse(b.updated_at) || a.id.localeCompare(b.id))
       .map((m) => {
         const mid = String(m.id);
+        const file = m.file_object_id ? materialFiles.get(m.file_object_id) : undefined;
+        const fileAccess = !file || file.material_access === 'hidden' ? 'hidden' as const
+          : file.material_access === 'view' ? 'view' as const : 'download' as const;
         const completedBy = rawMaterialProgress
           .filter((mp) => String(mp.material_id) === mid)
           .map((mp) => String(mp.user_id));
@@ -263,6 +267,9 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
           summary: String(m.content_markdown || ''),
           externalUrl: m.external_url ? String(m.external_url) : null,
           fileId: m.file_object_id ? String(m.file_object_id) : null,
+          fileAccess,
+          fileMime: file?.mime_type,
+          canEditFileAccess: !!file && (cur.role === 'admin' || (cur.role === 'mentor' && cur.id === file.owner_id)),
         };
       });
 

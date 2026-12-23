@@ -1,3 +1,4 @@
+import { MaterialFile } from '../common/MaterialFile';
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, BookOpen, CalendarDays, ClipboardCheck, FileText, Plus, Users } from 'lucide-react';
 import type { Course, CourseTabKey, LmsStoreState, UserProfile } from '../../types/lms';
@@ -42,13 +43,13 @@ export function AdminCourseOverview({course,state,onManage,selectTab}:Context & 
   </div>;
 }
 
-export function AdminTrainingContent({course,state,onManage,download,initialItemId}:Context & {download:(id?:string|null,name?:string)=>Promise<void>;initialItemId?:string}) {
+export function AdminTrainingContent({course,state,onManage,download,initialItemId,onRunMutation}:Context & {onRunMutation:(fn:()=>Promise<unknown>,successMessage?:string)=>Promise<boolean>;download:(id?:string|null,name?:string)=>Promise<void>;initialItemId?:string}) {
   const sessions=state.trainingSessions.filter(s=>s.courseId===course.id).sort((a,b)=>a.sessionOrder-b.sessionOrder);
   const head=(label:string,actions:React.ReactNode)=><div className="v4-card-head v4-course-section-head"><h2>{label}</h2><div className="v4-actions">{actions}</div></div>;
   return <>
     <Panel className="v4-card v4-course-admin-table">
       {head('Học liệu & bài giảng',<Action primary run={()=>onManage('material')}><Plus size={16}/> Thêm học liệu</Action>)}
-      {course.materials.length?<div className="overflow-x-auto"><table><thead><tr><th>Học liệu</th><th>Loại</th><th>Thời lượng</th><th>Đã học</th><th>Thao tác</th></tr></thead><tbody>{course.materials.map(m=><tr key={m.id}><td><strong>{m.title}</strong>{m.summary&&<small>{m.summary}</small>}</td><td>{m.type}</td><td>{m.durationLabel}</td><td>{m.completedByLearnerIds.filter(id=>course.enrolledUserIds.includes(id)).length}/{course.enrolledUserIds.length}</td><td>{m.fileId&&<button className="v4-link" onClick={()=>void download(m.fileId,m.title)}>Tải tài liệu</button>}{m.externalUrl&&<a className="v4-link" href={m.externalUrl} target="_blank" rel="noopener noreferrer">Mở liên kết</a>}{!m.fileId&&!m.externalUrl&&'—'}</td></tr>)}</tbody></table></div>:<Empty label="Chưa có học liệu"/>}
+      {course.materials.length?<div className="overflow-x-auto"><table><thead><tr><th>Học liệu</th><th>Loại</th><th>Thời lượng</th><th>Đã học</th><th>Thao tác</th></tr></thead><tbody>{course.materials.map(m=><tr key={m.id}><td><strong>{m.title}</strong>{m.summary&&<small>{m.summary}</small>}</td><td>{m.type}</td><td>{m.durationLabel}</td><td>{m.completedByLearnerIds.filter(id=>course.enrolledUserIds.includes(id)).length}/{course.enrolledUserIds.length}</td><td>{m.fileId && <MaterialFile material={m} download={download} manage={onRunMutation}/>}{m.externalUrl&&<a className="v4-link" href={m.externalUrl} target="_blank" rel="noopener noreferrer">Mở liên kết</a>}{!m.fileId&&!m.externalUrl&&'—'}</td></tr>)}</tbody></table></div>:<Empty label="Chưa có học liệu"/>}
     </Panel>
     <Panel className="v4-card v4-course-admin-table">
       {head('Bài tập nộp trực tuyến',<><Action run={()=>onManage('submissions')}>Chấm bài</Action><Action primary run={()=>onManage('assignment')}><Plus size={16}/> Tạo bài tập</Action></>)}

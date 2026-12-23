@@ -7,6 +7,50 @@ import {resolveEnv} from '../server/env.ts';
 let f:Awaited<ReturnType<typeof createFixture>>;
 before(async()=>{f=await createFixture();});
 after(async()=>{if(f)await f.cleanup();});
+test('material access is enforced for previews, signed downloads and private storage',async()=>{
+ const bytes=Buffer.from('Nội dung thử nghiệm');
+ const intent=await api(f.mentor,'/files/upload-url','POST',{
+   originalName:'qa.txt',mimeType:'text/plain',sizeBytes:bytes.length,entityType:'material',
+   entityId:f.courseId,courseId:f.courseId,materialAccess:'view',
+ });
+ const data=await intent.json();
+ assert.equal(intent.status,200,JSON.stringify(data));
+ const {id,storage_path:path}=data.file;
+ f.storagePaths.push(path);
+ const url='/files/'+id;
+ assert.ok((await fetch(data.signedUrl,{method:'PUT',headers:{'content-type':'text/plain'},body:bytes})).ok);
+ assert.equal((await api(f.mentor,url+'/complete','POST')).status,200);
+ assert.equal((await api(f.learner,url+'/preview')).status,403);
+ const created=await api(f.mentor,'/courses/'+f.courseId+'/materials','POST',{title:'Tệp nội bộ',fileId:id});
+ assert.equal(created.status,201,JSON.stringify(await created.json()));
+ const workspace=async()=> (await (await api(f.learner,'/workspace')).json()).fileObjects.find((x:{id:string})=>x.id===id);
+ assert.equal((await workspace()).material_access,'view');
+ const preview=await api(f.learner,url+'/preview?page=1');
+ const body=await preview.json();
+ assert.equal(preview.status,200,JSON.stringify(body));
+ assert.deepEqual(body,{kind:'text',text:bytes.toString(),page:1,pages:1});
+ assert.equal((await api(f.manager,url+'/preview')).status,403);
+ const original=()=>f.learner.db.storage.from('ssi-private-files').download(path);
+ assert.ok((await original()).error);
+ assert.equal((await api(f.learner,url+'/download-url')).status,403);
+ const change=(actor:typeof f.admin,expected:string,access:string)=>api(actor,url+'/access','PATCH',{expected,access});
+ assert.equal((await change(f.learner,'view','download')).status,403);
+ assert.equal((await change(f.mentor,'view','download')).status,200);
+ const link=await api(f.learner,url+'/download-url');
+ assert.equal(link.status,200);
+ assert.equal(await (await fetch((await link.json()).downloadUrl)).text(),bytes.toString());
+ assert.equal(await (await original()).data?.text(),bytes.toString());
+ assert.equal((await change(f.admin,'view','hidden')).status,409);
+ assert.equal((await change(f.admin,'download','hidden')).status,200);
+ assert.equal(await workspace(),undefined);
+ assert.equal((await api(f.learner,url+'/preview')).status,403);
+ assert.equal((await api(f.learner,url+'/download-url')).status,403);
+ assert.ok((await original()).error);
+ assert.equal((await api(f.mentor,url+'/preview')).status,200);
+ assert.equal((await change(f.mentor,'hidden','view')).status,200);
+ assert.equal((await api(f.learner,url+'/preview')).status,200);
+});
+
 test('Workspace reads beyond the PostgREST 1000-row cap without losing checklist entries',async()=>{
  const extra=Array.from({length:1005},(_,i)=>({membership_id:f.memberships[0].id,course_id:f.courseId,learner_id:f.learner.id,item_order:i+100,title:'QA pagination '+i,phase_label:'QA',due_week_label:'QA',status:'Nháp'}));
  const inserted=await rootDb.from('checklist_items').insert(extra);assert.equal(inserted.error,null);

@@ -1,3 +1,4 @@
+import { MaterialFile } from '../common/MaterialFile';
 import { SupplementalChecklistPanel } from '../common/SupplementalChecklistPanel';
 import {useQuizFullscreen} from '../../services/useQuizFullscreen';
 import {buildLearnerPath,buildQuizRoomPath,parseQuizRoomPath} from '../../utils/router';
@@ -1252,7 +1253,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       )}
 
       {/* TAB 2: Đào tạo */}
-      {activeTab === 'training' && staff && onManage && <div className="space-y-6"><AdminTrainingContent course={course} state={state} onManage={onManage} download={handleDownloadFile} initialItemId={initialItemId}/><CourseForum key={course.id} state={state} course={course} onRunMutation={onRunMutation} download={handleDownloadFile}/></div>}
+      {activeTab === 'training' && staff && onManage && <div className="space-y-6"><AdminTrainingContent onRunMutation={onRunMutation} course={course} state={state} onManage={onManage} download={handleDownloadFile} initialItemId={initialItemId}/><CourseForum key={course.id} state={state} course={course} onRunMutation={onRunMutation} download={handleDownloadFile}/></div>}
       {activeTab === 'training' && !staff && (
         <div className="space-y-6">
           {/* Materials */}
@@ -1290,15 +1291,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                         <div className="text-[15px] font-semibold text-[#24334B]">{mat.title}</div>
                         <p className="text-xs text-[#5B6B84] max-w-2xl">{mat.summary}</p>
                         <div className="flex items-center gap-3 pt-1">
-                          {mat.fileId && (
-                            <button
-                              type="button"
-                              onClick={() => void handleDownloadFile(mat.fileId, mat.title)}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-[#D7193F] hover:underline"
-                            >
-                              <Download className="w-3.5 h-3.5" /> Tải tài liệu
-                            </button>
-                          )}
+                          {mat.fileId && <MaterialFile material={mat} download={handleDownloadFile} />}
                           {mat.externalUrl && (
                             <a
                               href={mat.externalUrl}

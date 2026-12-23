@@ -1,5 +1,6 @@
 import type { SupplementalItem, SupplementalChecklist, SupplementalCreate, SupplementalRule, SupplementalTransition, SupportDetail, SupportTransition, SupportTicketRecord } from '../../shared/supplemental-workflows';
 import {uploadMime} from '../../shared/upload-file';
+import type { MaterialAccess, MaterialPreview } from '../../shared/material-access';
 import {performanceQuery,type PerformanceFilters,type PerformanceReport} from '../../shared/performance';
 import type { KpiMetricsInput } from '../../shared/kpi';
 import {reportQuery,type ReportFilters,type ReportSummary} from '../../shared/reports';
@@ -195,6 +196,7 @@ export const apiClient = {
         | 'roadmap_evidence';
       entityId: string;
       courseId?: string | null;
+      materialAccess?: MaterialAccess;
     }
   ) => {
     const mimeType=uploadMime(file.name,file.type);
@@ -211,6 +213,7 @@ export const apiClient = {
         entityType: params.entityType,
         entityId: params.entityId,
         courseId: params.courseId ?? null,
+        materialAccess: params.materialAccess,
       }),
     });
 
@@ -233,6 +236,14 @@ export const apiClient = {
       name: intent.file.original_name,
     };
   },
+
+  previewMaterial: (fileId: string, page: number, signal: AbortSignal) =>
+    apiFetch<MaterialPreview>(`/api/files/${fileId}/preview?page=${page}`, { signal }),
+
+  setMaterialAccess: (fileId: string, access: MaterialAccess, expected: MaterialAccess) =>
+    apiFetch<{ok:boolean}>(`/api/files/${fileId}/access`, {
+      method:'PATCH', body:JSON.stringify({access, expected}),
+    }),
 
   getFileDownloadUrl: (fileId: string) =>
     apiFetch<{ downloadUrl: string; originalName: string; mimeType: string }>(

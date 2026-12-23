@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { requireAuth, requireConfiguredBackend, verifyOriginAndCsrf, type AppHonoEnv } from '../middleware/auth.ts';
 import { createAdminClient, createUserClient } from '../supabase.ts';
+import { materialModes } from '../../shared/material-access.ts';
 
 export const fileRoutes = new Hono<AppHonoEnv>();
 
@@ -37,6 +38,7 @@ const uploadIntentSchema = z.object({
   ]),
   entityId: z.string().uuid(),
   courseId: z.string().uuid().optional().nullable(),
+  materialAccess: z.enum(materialModes).default('download'),
 });
 
 fileRoutes.post('/upload-url', async (c) => {
@@ -52,6 +54,12 @@ fileRoutes.post('/upload-url', async (c) => {
     return c.json({ error: 'INVALID_MIME', message: parsed.data.entityType==='discussion'?'Định dạng không được hỗ trợ. Chọn tài liệu, PNG, JPG, MP3, M4A, WAV, WebM, MP4 hoặc MOV.':'Định dạng tệp không được phép (chỉ nhận PDF, Word, Excel, TXT, CSV, PNG, JPG).' }, 400);
   }
 
+  if (parsed.data.materialAccess !== 'download' && parsed.data.entityType !== 'material') {
+    return c.json({error:'INVALID_ACCESS',message:'Quyền này chỉ áp dụng cho học liệu.'},400);
+  }
+  if (parsed.data.materialAccess === 'view' && parsed.data.mimeType === 'application/msword') {
+    return c.json({error:'INVALID_ACCESS',message:'Hãy chuyển tệp DOC sang PDF hoặc DOCX để chỉ cho xem.'},400);
+  }
   const safeName = parsed.data.originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
   const storagePath = `${actor.id}/${parsed.data.entityType}/${crypto.randomUUID()}-${safeName}`;
   const admin = createAdminClient(env);
@@ -79,6 +87,7 @@ fileRoutes.post('/upload-url', async (c) => {
       entity_id: parsed.data.entityId,
       course_id: parsed.data.courseId ?? null,
       owner_id: actor.id,
+      material_access: parsed.data.materialAccess,
     })
     .select()
     .single();
@@ -111,6 +120,41 @@ fileRoutes.post('/:fileId/complete', async c => {
   return c.json({ok:true});
 });
 
+fileRoutes.patch('/:fileId/access', async c => {
+  const parsed = z.object({access:z.enum(materialModes), expected:z.enum(materialModes)}).strict()
+    .safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({error:'VALIDATION_ERROR',message:'Quyền tệp không hợp lệ.'},400);
+  const db = createUserClient(c.get('env'),c.get('user').accessToken);
+  const {error} = await db.rpc('rpc_set_material_access',{
+    p_file:c.req.param('fileId'), p_access:parsed.data.access, p_expected:parsed.data.expected,
+  });
+  if (error) return c.json({error:'ACCESS_UPDATE_FAILED',message:error.message},
+    error.code==='42501' ? 403 : error.code==='40001' ? 409 : 400);
+  return c.json({ok:true});
+});
+
+fileRoutes.get('/:fileId/preview', async c => {
+  c.header('Cache-Control','private, no-store');
+  const page = Number(c.req.query('page') ?? '1');
+  if (!Number.isSafeInteger(page) || page<1) return c.json({error:'INVALID_PAGE',message:'Trang không hợp lệ.'},400);
+  const db = createUserClient(c.get('env'),c.get('user').accessToken);
+  // RLS checks the current enrollment, publication and visibility on each page.
+  const {data:file} = await db.from('file_objects').select('storage_path, mime_type, size_bytes')
+    .eq('id',c.req.param('fileId')).eq('bucket_name','ssi-private-files').eq('entity_type','material')
+    .not('uploaded_at','is',null).maybeSingle();
+  if (!file) return c.json({error:'FILE_ACCESS_DENIED',message:'Bạn không có quyền xem tệp này.'},403);
+  const {data:blob} = await createAdminClient(c.get('env')).storage.from('ssi-private-files').download(file.storage_path);
+  if (!blob || blob.size > MAX_BYTES || blob.size !== Number(file.size_bytes)) {
+    return c.json({error:'PREVIEW_UNAVAILABLE',message:'Không đọc được tệp học liệu.'},422);
+  }
+  try {
+    const {renderMaterial} = await import('../material-preview.ts');
+    return c.json(await renderMaterial(Buffer.from(await blob.arrayBuffer()),file.mime_type,page));
+  } catch {
+    return c.json({error:'PREVIEW_UNAVAILABLE',message:'Không thể hiển thị trang này. Hãy liên hệ người đăng để nhận bản PDF.'},422);
+  }
+});
+
 fileRoutes.get('/:fileId/download-url', async (c) => {
   const env = c.get('env');
   const actor = c.get('user');
@@ -128,11 +172,15 @@ fileRoutes.get('/:fileId/download-url', async (c) => {
     return c.json({ error: 'FILE_ACCESS_DENIED', message: 'Không tìm thấy tệp hoặc bạn không có quyền tải tệp này.' }, 403);
   }
   if(!fileObj.uploaded_at)return c.json({error:'UPLOAD_INCOMPLETE',message:'Tệp chưa tải lên hoàn chỉnh.'},409);
+  if (fileObj.entity_type==='material' && fileObj.material_access!=='download') {
+    const review = fileObj.course_id && await db.rpc('app_can_review_course',{target_course_id:fileObj.course_id});
+    if (!review || !review.data) return c.json({error:'VIEW_ONLY',message:'Học liệu chỉ cho phép xem. Hãy mở khóa học trên web để xem tài liệu.'},403);
+  }
 
   const admin = createAdminClient(env);
   const { data: signed, error: signErr } = await admin.storage
     .from(fileObj.bucket_name)
-    .createSignedUrl(fileObj.storage_path, 60 * 5, { download: fileObj.original_name });
+    .createSignedUrl(fileObj.storage_path, fileObj.entity_type==='material' ? 60 : 60 * 5, { download: fileObj.original_name });
 
   if (signErr || !signed) {
     return c.json({ error: 'SIGN_DOWNLOAD_FAILED', message: 'Không tạo được liên kết tải tệp.' }, 500);

@@ -146,6 +146,9 @@ export interface LearningMaterial {
   summary: string;
   externalUrl?: string | null;
   fileId?: string | null;
+  fileAccess?: import('../../shared/material-access').MaterialAccess;
+  fileMime?: string;
+  canEditFileAccess?: boolean;
 }
 
 export interface AssignmentSubmission {

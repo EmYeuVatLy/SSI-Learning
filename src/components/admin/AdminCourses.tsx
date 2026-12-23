@@ -1,5 +1,8 @@
 import {ShelfActions,TrainingShelf} from './TrainingShelf';
 import {CourseLearnersDialog} from './CourseLearnersDialog';
+import { MaterialAccessSelect } from '../common/MaterialFile';
+import { uploadMime } from '../../../shared/upload-file';
+import type { MaterialAccess } from '../../../shared/material-access';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
@@ -124,6 +127,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
   const [matDuration, setMatDuration] = useState('20 phút đọc');
   const [matUrl, setMatUrl] = useState('');
   const [matFile, setMatFile] = useState<File | null>(null);
+  const [matAccess, setMatAccess] = useState<MaterialAccess>('download');
   const [itemDesc, setItemDesc] = useState('');
   const [itemDueAt, setItemDueAt] = useState(`${new Date(Date.parse(state.serverVnNow.date)+7*86400000).toISOString().slice(0,10)}T17:30`);
   const [quizOpensAt,setQuizOpensAt]=useState(`${state.serverVnNow.date}T00:00`);
@@ -420,6 +424,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
         if (matFile) {
           const uploaded = await apiClient.uploadPrivateFile(matFile, {
             entityType: 'material',
+            materialAccess: matAccess,
             entityId: contentCourse.id,
             courseId: contentCourse.id,
           });
@@ -798,6 +803,11 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                           onClick={() => {
                             setContentCourse(course);
                             setContentKind('material');
+                            setMatFile(null);
+                            setMatAccess('download');
+                            setMatUrl('');
+                            setItemTitle('');
+                            setItemDesc('');
                             setContentError(null);
                             setItemDueAt(`${new Date(Date.parse(state.serverVnNow.date)+7*86400000).toISOString().slice(0,10)}T17:30`);
                           }}
@@ -1168,7 +1178,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
         open={Boolean(contentCourse)}
         onClose={() => setContentCourse(null)}
         title={`${contentKind==='material'?'Thêm học liệu':contentKind==='assignment'?'Tạo bài nộp tệp':'Tạo kỳ kiểm tra / tự luận'}: ${contentCourse?.code || ''}`}
-        subtitle={contentKind==='quiz'?'Tạo đề có câu hỏi, thời lượng và lượt làm riêng.':'Học viên nộp nội dung hoặc tệp và nhận phản hồi từ người phụ trách.'}
+        subtitle={contentKind==='quiz'?'Tạo đề có câu hỏi, thời lượng và lượt làm riêng.':contentKind==='material'?'Đính kèm tệp để chọn quyền xem và tải xuống của học viên.':'Học viên nộp nội dung hoặc tệp và nhận phản hồi từ người phụ trách.'}
         maxWidth="max-w-2xl"
       >
         <div className="space-y-4">
@@ -1257,9 +1267,10 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                   <input
                     type="file"
                     className="hidden"
-                    onChange={(e) => setMatFile(e.target.files?.[0] || null)}
+                    onChange={(e) => { setMatFile(e.target.files?.[0] || null); setMatAccess('download'); }}
                   />
                 </label>
+                {matFile && <MaterialAccessSelect value={matAccess} change={setMatAccess} mime={uploadMime(matFile.name,matFile.type)} />}
               </div>
             </div>
           ) : (

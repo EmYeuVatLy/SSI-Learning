@@ -576,14 +576,14 @@ isOneToOne: false
                   ]
                 },"file_objects": {
                   Row: {
-                    "bucket_name": string,"course_id": string | null,"created_at": string,"entity_id": string,"entity_type": string,"id": string,"mime_type": string,"original_name": string,"owner_id": string,"size_bytes": number,"storage_path": string,"uploaded_at": string | null
+                    "bucket_name": string,"course_id": string | null,"created_at": string,"entity_id": string,"entity_type": string,"id": string,"material_access": string,"mime_type": string,"original_name": string,"owner_id": string,"size_bytes": number,"storage_path": string,"uploaded_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "bucket_name"?: string,"course_id"?: string | null,"created_at"?: string,"entity_id": string,"entity_type": string,"id"?: string,"mime_type": string,"original_name": string,"owner_id": string,"size_bytes": number,"storage_path": string,"uploaded_at"?: string | null
+                    "bucket_name"?: string,"course_id"?: string | null,"created_at"?: string,"entity_id": string,"entity_type": string,"id"?: string,"material_access"?: string,"mime_type": string,"original_name": string,"owner_id": string,"size_bytes": number,"storage_path": string,"uploaded_at"?: string | null
                   }
                   Update: {
-                    "bucket_name"?: string,"course_id"?: string | null,"created_at"?: string,"entity_id"?: string,"entity_type"?: string,"id"?: string,"mime_type"?: string,"original_name"?: string,"owner_id"?: string,"size_bytes"?: number,"storage_path"?: string,"uploaded_at"?: string | null
+                    "bucket_name"?: string,"course_id"?: string | null,"created_at"?: string,"entity_id"?: string,"entity_type"?: string,"id"?: string,"material_access"?: string,"mime_type"?: string,"original_name"?: string,"owner_id"?: string,"size_bytes"?: number,"storage_path"?: string,"uploaded_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -2421,6 +2421,7 @@ isOneToOne: false
 "rpc_delete_archived_user":
 { Args: { "p_code": string | null,"p_reason": string | null,"p_target": string | null }; Returns: string
                            },
+"rpc_set_material_access": { Args: { p_file: string; p_access: string; p_expected: string }; Returns: string },
 "rpc_enroll_courses":
 { Args: { "p_course_ids": (string)[],"p_user_ids": (string)[] }; Returns: {
               "course_id": string,"enrolled_count": number,"skipped_count": number
