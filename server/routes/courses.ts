@@ -146,7 +146,26 @@ courseRoutes.patch('/courses/:id', requireRoles('admin'), async (c) => {
   return c.json({ course: updated });
 });
 
-// Atomic all-or-nothing bulk enrollment (by userIds or CSV/text tokens)
+// The client resolves the import preview to IDs. The database rechecks every
+// learner and course and commits all courses in one transaction.
+courseRoutes.post('/courses/enroll-bulk', requireRoles('admin'), async (c) => {
+  const parsed = z.object({
+    courseIds: z.array(z.string().uuid()).min(1),
+    userIds: z.array(z.string().uuid()).min(1).max(500),
+  }).strict().safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: 'VALIDATION_ERROR', message: 'Chọn ít nhất một khóa học và từ 1 đến 500 học viên.' }, 400);
+  }
+  const db = createUserClient(c.get('env'), c.get('user').accessToken);
+  const { data, error } = await db.rpc('rpc_enroll_courses', {
+    p_course_ids: parsed.data.courseIds,
+    p_user_ids: parsed.data.userIds,
+  });
+  if (error) return c.json({ error: 'ENROLL_FAILED', message: error.message }, 400);
+  return c.json({ ok: true, result: data });
+});
+
+// Single-course clients, including already installed Android builds.
 courseRoutes.post('/courses/:id/enroll-bulk', requireRoles('admin'), async (c) => {
   const env = c.get('env');
   const actor = c.get('user');

@@ -88,6 +88,18 @@ export function createSupplementalWorkflowsPreview({courses,enrollments,profiles
    if(e.status==='suspended')return fail('Học viên đã được gỡ khỏi khóa.',409);
    e.status='suspended';return ok({ok:true},200,true);
   }
+  if(path==='/api/courses/enroll-bulk'&&method==='POST'){
+   if(role!=='admin')return fail('Chỉ quản trị được ghi danh.',403);
+   if(!Array.isArray(d.courseIds)||!d.courseIds.length||d.courseIds.some(cid=>!courses.some(c=>c.id===cid)))return fail('Khóa học không hợp lệ.');
+   const result=[];
+   for(const cid of new Set(d.courseIds)){
+    const response=handle(role,id,'/api/courses/'+cid+'/enroll-bulk',method,d);
+    if(response.status!==200)return response;
+    const count=response.body.result.enrolled_count;
+    result.push({course_id:cid,enrolled_count:count,skipped_count:new Set(d.userIds).size-count});
+   }
+   return ok({ok:true,result},200,result.some(r=>r.enrolled_count>0));
+  }
   if(enroll&&method==='POST'){
    if(role!=='admin')return fail('Chỉ quản trị được ghi danh.',403);
    const c=courses.find(c=>c.id===enroll[1]);if(!c||!Array.isArray(d.userIds)||!d.userIds.length||d.userIds.length>500)return fail('Danh sách ghi danh không hợp lệ.');

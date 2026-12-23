@@ -2421,6 +2421,11 @@ isOneToOne: false
 "rpc_delete_archived_user":
 { Args: { "p_code": string | null,"p_reason": string | null,"p_target": string | null }; Returns: string
                            },
+"rpc_enroll_courses":
+{ Args: { "p_course_ids": (string)[],"p_user_ids": (string)[] }; Returns: {
+              "course_id": string,"enrolled_count": number,"skipped_count": number
+            }[]
+                           },
 "rpc_finalize_expired_quizzes":
 { Args: Record<PropertyKey, never>; Returns: number
                            },

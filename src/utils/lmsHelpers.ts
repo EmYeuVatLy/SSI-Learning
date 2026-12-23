@@ -448,78 +448,27 @@ export interface BulkImportValidationLine {
   error?: string;
 }
 
-export function validateBulkEnrollmentInput(
-  raw: string,
-  targetCourse: Course,
-  allUsers: UserProfile[]
-): BulkImportValidationLine[] {
-  const parsed = parseBulkEnrollmentTokens(raw);
-  const rawLines = raw
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0);
-
-  return rawLines.map((line, idx) => {
-    const lineNum = idx + 1;
-    const invalidHit = parsed.invalidEntries.find((inv) => inv.line === lineNum);
-    if (invalidHit) {
-      return {
-        lineNumber: lineNum,
-        raw: line,
-        identifier: line,
-        error: invalidHit.reason,
-      };
+export function validateBulkEnrollmentInput(raw: string, allUsers: UserProfile[]): BulkImportValidationLine[] {
+  const { entries, invalidEntries } = parseBulkEnrollmentTokens(raw);
+  const directory = new Map<string, UserProfile | null>();
+  for (const user of allUsers) {
+    for (const key of [user.code, user.username]) {
+      if (!key) continue;
+      const token = key.toLowerCase();
+      const previous = directory.get(token);
+      directory.set(token, previous === undefined || previous?.id === user.id ? user : null);
     }
-
-    const token = line.split(/[,\t;]/)[0]?.trim().toLowerCase() ?? '';
-    const matched = allUsers.find(
-      (u) =>
-        u.username.toLowerCase() === token ||
-        u.code.toLowerCase() === token ||
-        u.email.toLowerCase() === token
-    );
-
-    if (!matched) {
-      return {
-        lineNumber: lineNum,
-        raw: line,
-        identifier: token,
-        error: 'Không tìm thấy trong danh bạ nhân sự.',
-      };
-    }
-    if (matched.role !== 'learner') {
-      return {
-        lineNumber: lineNum,
-        raw: line,
-        identifier: token,
-        matchedUser: matched,
-        error: `Tài khoản có vai trò "${matched.roleLabel}", không phải Thực tập sinh.`,
-      };
-    }
-    if (matched.accountStatus === 'locked') {
-      return {
-        lineNumber: lineNum,
-        raw: line,
-        identifier: token,
-        matchedUser: matched,
-        error: 'Tài khoản đang bị khóa.',
-      };
-    }
-    if (targetCourse.enrolledUserIds.includes(matched.id)) {
-      return {
-        lineNumber: lineNum,
-        raw: line,
-        identifier: token,
-        matchedUser: matched,
-        error: 'Đã ghi danh trong khóa học này.',
-      };
-    }
-
-    return {
-      lineNumber: lineNum,
-      raw: line,
-      identifier: token,
-      matchedUser: matched,
-    };
-  });
+  }
+  const lines: BulkImportValidationLine[] = invalidEntries.map(({line, value, reason}) =>
+    ({ lineNumber: line, raw: value, identifier: value, error: reason }));
+  for (const { line, value } of entries) {
+    const user = directory.get(value);
+    const error = user === null ? 'Mã trùng với tên đăng nhập của người khác. Hãy chọn từ danh sách.'
+      : !user ? 'Không tìm thấy học viên.'
+      : user.role !== 'learner' ? 'Tài khoản không phải học viên.'
+      : user.archivedAt || user.accountStatus !== 'active' ? 'Tài khoản đã ẩn hoặc bị khóa.'
+      : undefined;
+    lines.push({ lineNumber: line, raw: value, identifier: value, matchedUser: user ?? undefined, error });
+  }
+  return lines.sort((a, b) => a.lineNumber - b.lineNumber);
 }

@@ -1,9 +1,7 @@
+import { EnrollmentDialog } from './EnrollmentDialog';
 import { MetricCard, PanelTitle } from '../v4/Primitives';
 import React, { useMemo, useState } from 'react';
 import {
-  AlertCircle,
-  CheckCircle2,
-  FileUp,
   History,
   KeyRound,
   Lock,
@@ -23,7 +21,6 @@ import {
   canViewPrivateProfile,
   formatVnDate,
   getVisibleUsersForActor,
-  validateBulkEnrollmentInput,
 } from '../../utils/lmsHelpers';
 import { EmptyState, Modal, Panel, StatusTag, mapWorkflowTone } from '../common/UiPrimitives';
 import { PasswordInput } from '../common/PasswordInput';
@@ -73,13 +70,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
   const [cohortFilter, setCohortFilter] = useState('all');
   const [lfTargetIntake, setLfTargetIntake] = useState('');
 
-  // Enroll Modal state
-  const [enrollModalOpen, setEnrollModalOpen] = useState(false);
-  const [enrollTab, setEnrollTab] = useState<'select' | 'bulk'>('select');
-  const [targetCourseId, setTargetCourseId] = useState(state.courses[0]?.id || '');
-  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
-  const [bulkText, setBulkText] = useState('');
-  const [isDragging, setIsDragging] = useState(false);
+  const [enrollment, setEnrollment] = useState<{ learnerId?: string } | null>(null);
 
   // Create User Modal
   const [createUserOpen, setCreateUserOpen] = useState(false);
@@ -157,21 +148,6 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
     });
   }, [visibleLearners, cohortFilter, query, showArchived,roleFilter]);
 
-  const targetCourse = useMemo(
-    () => state.courses.find((c) => c.id === targetCourseId) || state.courses[0],
-    [state.courses, targetCourseId]
-  );
-
-  const parsedBulkLines = useMemo(() => {
-    if (!targetCourse || !bulkText.trim()) return [];
-    return validateBulkEnrollmentInput(bulkText, targetCourse, state.users);
-  }, [bulkText, targetCourse, state.users]);
-
-  const bulkHasErrors = parsedBulkLines.some((l) => Boolean(l.error));
-  const bulkValidIds = parsedBulkLines
-    .filter((l) => !l.error && l.matchedUser)
-    .map((l) => l.matchedUser!.id);
-
   if (actor.role === 'manager') {
     return (
       <div className="p-6 rounded-2xl bg-[#FAFBFD] border border-[#E4E8F0] flex items-center gap-3 text-sm text-[#24334B]">
@@ -182,16 +158,6 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
       </div>
     );
   }
-
-  const handleFileRead = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setBulkText(reader.result);
-      }
-    };
-    reader.readAsText(file, 'utf-8');
-  };
 
   const openLifecycleEditor = (user: UserProfile) => {
     setLifecycleUser(user);
@@ -281,11 +247,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
             </button>
             <button
               type="button"
-              onClick={() => {
-                setSelectedUserIds([]);
-                setBulkText('');
-                setEnrollModalOpen(true);
-              }}
+              onClick={() => setEnrollment({})}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] whitespace-nowrap"
             >
               <UserPlus className="w-4 h-4" />
@@ -470,6 +432,11 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                           </button>
                           {actor.role === 'admin' && (
                             <>
+                              {!u.archivedAt && u.role === 'learner' && u.accountStatus === 'active' && (
+                                <button type="button" onClick={() => setEnrollment({ learnerId: u.id })}>
+                                  <UserPlus className="w-4 h-4" /> Ghi danh khóa học
+                                </button>
+                              )}
                               {!u.archivedAt&&<button type="button" onClick={()=>{setRoleUser(u);setNextRole('mentor');setRoleReason('');}} aria-label="Đổi vai trò" title="Đổi vai trò" className="px-2.5 py-1.5 rounded-lg border text-xs">Vai trò</button>}
                               {u.membershipId && (
                                 <button
@@ -764,249 +731,10 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
         </div>}
       </Modal>
 
-      {/* BULK ENROLLMENT MODAL */}
-      <Modal
-        open={enrollModalOpen}
-        onClose={() => setEnrollModalOpen(false)}
-        title="Ghi danh nhân sự vào khóa học"
-        subtitle="Import có dòng sai bị từ chối toàn bộ lô (nguyên tử), tuyệt đối không ghi một phần."
-        maxWidth="max-w-3xl"
-      >
-        <div className="space-y-4">
-          <div>
-            <label htmlFor="enroll-target-course" className="block text-xs font-semibold text-[#24334B] mb-1">
-              Chọn khóa học đích
-            </label>
-            <select
-              id="enroll-target-course"
-              value={targetCourseId}
-              onChange={(e) => setTargetCourseId(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-[#E4E8F0] text-sm bg-white"
-            >
-              {state.courses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.code} · {c.name} ({c.enrolledUserIds.length} đang học)
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-2 border-b border-[#E4E8F0] pb-2">
-            <button
-              type="button"
-              onClick={() => setEnrollTab('select')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${
-                enrollTab === 'select' ? 'bg-[#24334B] text-white' : 'text-[#5B6B84] hover:bg-[#F5F6FA]'
-              }`}
-            >
-              Chọn nhiều từ danh sách
-            </button>
-            <button
-              type="button"
-              onClick={() => setEnrollTab('bulk')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${
-                enrollTab === 'bulk' ? 'bg-[#24334B] text-white' : 'text-[#5B6B84] hover:bg-[#F5F6FA]'
-              }`}
-            >
-              Dán mã / username hoặc kéo-thả CSV/TXT
-            </button>
-          </div>
-
-          {enrollTab === 'select' && targetCourse && (
-            <div className="space-y-3">
-              <div className="max-h-64 overflow-y-auto border border-[#E4E8F0] rounded-xl divide-y divide-[#EEF1F6]">
-                {state.users
-                  .filter((u) => u.role === 'learner' && u.accountStatus === 'active' && !u.archivedAt)
-                  .map((u) => {
-                    const already = targetCourse.enrolledUserIds.includes(u.id);
-                    const checked = selectedUserIds.includes(u.id);
-                    return (
-                      <label
-                        key={u.id}
-                        className={`flex items-center justify-between px-4 py-2.5 text-xs ${
-                          already ? 'bg-[#FAFBFD] opacity-60' : 'hover:bg-[#F5F6FA]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <input
-                            type="checkbox"
-                            disabled={already}
-                            checked={checked}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setSelectedUserIds([...selectedUserIds, u.id]);
-                              } else {
-                                setSelectedUserIds(selectedUserIds.filter((id) => id !== u.id));
-                              }
-                            }}
-                            className="accent-[#D7193F]"
-                          />
-                          <div>
-                            <span className="font-semibold text-[#24334B]">{u.name}</span>{' '}
-                            <span className="font-mono-num text-[#5B6B84]">({u.code})</span>
-                          </div>
-                        </div>
-                        <span className="text-[#5B6B84]">
-                          {already ? 'Đã ghi danh' : u.cohortName}
-                        </span>
-                      </label>
-                    );
-                  })}
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setEnrollModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E4E8F0] text-sm font-medium"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="button"
-                  disabled={selectedUserIds.length === 0}
-                  onClick={() => {
-                    void onRunMutation(
-                      () => apiClient.enrollBulk(targetCourse.id, { userIds: selectedUserIds }),
-                      `Đã ghi danh ${selectedUserIds.length} học viên vào khóa học.`
-                    ).then((ok) => {
-                      if (ok) setEnrollModalOpen(false);
-                    });
-                  }}
-                  className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:opacity-50"
-                >
-                  Xác nhận ghi danh ({selectedUserIds.length} người)
-                </button>
-              </div>
-            </div>
-          )}
-
-          {enrollTab === 'bulk' && targetCourse && (
-            <div className="space-y-3">
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragging(true);
-                }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setIsDragging(false);
-                  const file = e.dataTransfer.files?.[0];
-                  if (file) handleFileRead(file);
-                }}
-                className={`p-4 rounded-xl border-2 border-dashed transition-colors ${
-                  isDragging ? 'border-[#D7193F] bg-[#FDF2F4]/50' : 'border-[#D6DCE8] bg-[#FAFBFD]'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-medium text-[#24334B] flex items-center gap-1.5">
-                    <FileUp className="w-4 h-4 text-[#D7193F]" />
-                    Dán mỗi dòng 01 mã nhân sự hoặc username, hoặc kéo-thả tệp .CSV / .TXT
-                  </span>
-                  <label className="text-[11px] font-semibold text-[#24334B] underline cursor-pointer">
-                    Chọn tệp
-                    <input
-                      type="file"
-                      accept=".csv,.txt"
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) handleFileRead(f);
-                      }}
-                    />
-                  </label>
-                </div>
-                <textarea
-                  rows={4}
-                  value={bulkText}
-                  onChange={(e) => setBulkText(e.target.value)}
-                  aria-label="Dán danh sách mã hoặc username để ghi danh hàng loạt"
-                  placeholder={'hocvien.qa@example.invalid\nSSI-TTS-002'}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E4E8F0] bg-white text-xs font-mono-num"
-                />
-              </div>
-
-              {parsedBulkLines.length > 0 && (
-                <div className="border border-[#E4E8F0] rounded-xl overflow-hidden">
-                  <div className="px-4 py-2 bg-[#FAFBFD] border-b border-[#E4E8F0] flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#24334B]">
-                      Kiểm tra trước ({parsedBulkLines.length} dòng)
-                    </span>
-                    {bulkHasErrors ? (
-                      <span className="text-[#D7193F] font-semibold">
-                        Có lỗi — máy chủ sẽ từ chối cả lô
-                      </span>
-                    ) : (
-                      <span className="text-emerald-700 font-semibold">
-                        Hợp lệ ({bulkValidIds.length} người sẵn sàng)
-                      </span>
-                    )}
-                  </div>
-                  <div className="max-h-44 overflow-y-auto divide-y divide-[#EEF1F6] text-xs">
-                    {parsedBulkLines.map((line) => (
-                      <div
-                        key={`${line.lineNumber}-${line.raw}`}
-                        className={`px-4 py-2 flex items-center justify-between gap-3 ${
-                          line.error ? 'bg-rose-50/70' : 'bg-white'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="font-mono-num text-[#56657A]">#{line.lineNumber}</span>
-                          <span className="font-mono-num font-medium text-[#24334B] truncate">
-                            {line.identifier || line.raw}
-                          </span>
-                          {line.matchedUser && (
-                            <span className="text-[#5B6B84] truncate">
-                              → {line.matchedUser.name}
-                            </span>
-                          )}
-                        </div>
-                        {line.error ? (
-                          <span className="inline-flex items-center gap-1 text-rose-700 font-medium shrink-0">
-                            <AlertCircle className="w-3.5 h-3.5" />
-                            {line.error}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-emerald-700 font-medium shrink-0">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            Hợp lệ
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setEnrollModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E4E8F0] text-sm font-medium"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="button"
-                  disabled={!bulkText.trim()}
-                  onClick={() => {
-                    void onRunMutation(
-                      () => apiClient.enrollBulk(targetCourse.id, { importText: bulkText }),
-                      'Đã ghi danh thành công toàn bộ danh sách import.'
-                    ).then((ok) => {
-                      if (ok) setEnrollModalOpen(false);
-                    });
-                  }}
-                  className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:opacity-50"
-                >
-                  Gửi máy chủ ghi danh hàng loạt
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </Modal>
+      {enrollment && actor.role === 'admin' && (
+        <EnrollmentDialog state={state} learnerId={enrollment.learnerId}
+          onRunMutation={onRunMutation} onClose={() => setEnrollment(null)} />
+      )}
 
       {/* LIFECYCLE / 4 DATES MODAL */}
       <Modal

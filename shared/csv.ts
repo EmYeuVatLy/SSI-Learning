@@ -23,6 +23,7 @@ export function buildSafeCsv(headers: string[], rows: Array<Array<unknown>>): st
 
 export interface BulkEnrollParseResult {
   identifiers: string[];
+  entries: Array<{ line: number; value: string }>;
   invalidEntries: Array<{ line: number; value: string; reason: string }>;
 }
 
@@ -37,12 +38,13 @@ export function parseBulkEnrollmentTokens(rawInput: string): BulkEnrollParseResu
     .filter((entry) => entry.raw.length > 0);
 
   const identifiers: string[] = [];
+  const entries: BulkEnrollParseResult['entries'] = [];
   const invalidEntries: Array<{ line: number; value: string; reason: string }> = [];
   const seen = new Set<string>();
 
   for (const entry of lines) {
     // Allow comma or semicolon separated columns, take first column as identifier
-    const firstCol = entry.raw.split(/[;,]/)[0].trim();
+    const firstCol = entry.raw.split(/[;,\t]/)[0].trim().replace(/^"([^"]*)"$/, '$1');
     if (!firstCol) {
       invalidEntries.push({ line: entry.lineNumber, value: entry.raw, reason: 'Dòng trống mã/tên đăng nhập' });
       continue;
@@ -70,7 +72,8 @@ export function parseBulkEnrollmentTokens(rawInput: string): BulkEnrollParseResu
     }
     seen.add(normalized);
     identifiers.push(normalized);
+    entries.push({ line: entry.lineNumber, value: normalized });
   }
 
-  return { identifiers, invalidEntries };
+  return { identifiers, entries, invalidEntries };
 }

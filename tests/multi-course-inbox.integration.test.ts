@@ -4,6 +4,54 @@ import { randomUUID } from 'node:crypto';
 import { createFixture, api, rootDb, row } from './helpers/qa.ts';
 import { getVnNow,computeRoadmapWeekInfo } from '../shared/time.ts';
 
+test('multi-course enrollment is atomic, admin-only, repeatable and restores a removed learner', async () => {
+  const f = await createFixture();
+  const g = await createFixture();
+  try {
+    const learner = await f.addLearner();
+    const path = '/courses/enroll-bulk';
+    const courseIds = [f.courseId, g.courseId];
+    const userIds = [learner.id, f.peer.id];
+    const enroll = (courses = courseIds, users = userIds) =>
+      api(f.admin, path, 'POST', { courseIds: courses, userIds: users });
+    const enrollments = () => row(rootDb.from('course_enrollments').select('id,course_id,status')
+      .eq('user_id',learner.id).order('course_id'));
+    assert.equal((await api(f.mentor, path, 'POST', { courseIds, userIds })).status, 403);
+    assert.equal((await enroll([])).status, 400);
+    assert.equal((await enroll(courseIds, [...userIds, f.admin.id])).status, 400);
+    assert.equal((await enroll([f.courseId, randomUUID()])).status, 400);
+    assert.deepEqual(await enrollments(), []);
+    assert.equal((await row(rootDb.from('intake_memberships').select('id').eq('user_id', learner.id))).length, 0);
+
+    const first = await enroll([...courseIds, f.courseId], [...userIds, learner.id]);
+    const body = await first.json();
+    assert.equal(first.status, 200, JSON.stringify(body));
+    assert.deepEqual(body.result, [
+      {course_id:f.courseId, enrolled_count:1, skipped_count:1},
+      {course_id:g.courseId, enrolled_count:2, skipped_count:0},
+    ]);
+    const memberships = await row(rootDb.from('intake_memberships').select('intake_id,is_current').eq('user_id', learner.id));
+    assert.deepEqual(memberships.filter(m => m.is_current).map(m => m.intake_id), [f.intakeId]);
+    const before = await enrollments();
+    assert.equal(before.length, 2);
+    const repeat = await (await enroll()).json();
+    assert.deepEqual(repeat.result.map((r: {enrolled_count:number}) => r.enrolled_count), [0,0]);
+    const checklist = () => row(rootDb.from('checklist_items').select('id').eq('learner_id',learner.id).order('id'));
+    const items = await checklist();
+    assert.equal(items.length, 40);
+    assert.equal((await api(f.admin, '/courses/'+g.courseId+'/remove-learner', 'POST',
+      {learnerId:learner.id,reason:'QA gỡ trước khi ghi danh lại'})).status, 200);
+    const restored = await (await enroll(courseIds, [learner.id])).json();
+    assert.deepEqual(restored.result.map((r: {enrolled_count:number}) => r.enrolled_count), [0,1]);
+    assert.deepEqual(await enrollments(), before);
+    assert.deepEqual(await checklist(), items);
+    assert.equal((await row(rootDb.from('notifications').select('id').eq('recipient_id', learner.id).like('event_key','enroll:%'))).length, 2);
+  } finally {
+    await g.cleanup();
+    await f.cleanup();
+  }
+});
+
 test('parallel modules preserve the primary internship, per-course checklists, scope and atomic enrollment', async () => {
   const f = await createFixture(),
     g = await createFixture();

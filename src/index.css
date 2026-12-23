@@ -105,6 +105,9 @@ textarea,input {scroll-margin-block:96px}
  .ssi-main textarea,.ssi-dialog textarea {width:100%}
  .ssi-dialog {padding:8px;align-items:center}
  .ssi-dialog>div {max-height:calc(100dvh - 16px)}
+ .ssi-dialog:has(.ssi-enrollment)>div>div:first-child,
+ .ssi-dialog .ssi-enrollment label.flex {flex-wrap:nowrap}
+ .ssi-dialog .ssi-enrollment label.flex > span {overflow-wrap:anywhere}
  .ssi-dialog .p-6 {padding:16px}
  .ssi-dialog .px-6 {padding-left:16px;padding-right:16px}
  .ssi-main .grid-cols-7 {gap:3px}

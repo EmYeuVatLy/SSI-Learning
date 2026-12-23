@@ -459,10 +459,10 @@ export const apiClient = {
       body: JSON.stringify(payload),
     }),
 
-  enrollBulk: (courseId: string, payload: { userIds?: string[]; importText?: string }) =>
-    apiFetch<{ ok: boolean; result: unknown }>(`/api/courses/${courseId}/enroll-bulk`, {
+  enrollCourses: (courseIds: string[], userIds: string[]) =>
+    apiFetch<{ ok: boolean; result: { course_id: string; enrolled_count: number; skipped_count: number }[] }>('/api/courses/enroll-bulk', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ courseIds, userIds }),
     }),
 
   toggleMaterial: (materialId: string) =>
