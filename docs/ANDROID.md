@@ -6,7 +6,7 @@ Nếu bản 0.3.18 mở thông báo cập nhật nhưng Chrome dừng ở 100%, 
 
 VersionCode 22 hỗ trợ ghi danh một hoặc nhiều học viên vào nhiều khóa cùng lúc. Mở tên đợt để chọn từng khóa hoặc đánh dấu cả nhóm. Có thể dán danh sách mã hoặc nhập CSV/TXT. Các lượt đã có được giữ nguyên.
 
-Người đăng và quản trị viên có thể sửa quyền tệp trong phần Đào tạo. Học viên xem từng trang PDF, ảnh hoặc bản văn bản của DOCX, XLSX, CSV và TXT. Tệp DOC cũ chỉ hỗ trợ tải xuống hoặc tạm ẩn. Chế độ chỉ xem không ngăn chụp màn hình. Các bản cập nhật tiếp theo mở trang tải trước khi tải APK. Máy chủ cần các migration 0076 và 0077.
+Người đăng và quản trị viên có thể sửa quyền từng tệp hoặc chọn nhiều tệp trong **Đào tạo → Chỉnh quyền tài liệu**. Học viên xem từng trang PDF, ảnh hoặc bản văn bản của DOCX, XLSX, CSV và TXT. Tệp DOC cũ chỉ hỗ trợ tải xuống hoặc tạm ẩn. Chế độ chỉ xem không ngăn chụp màn hình. Các bản cập nhật tiếp theo mở trang tải trước khi tải APK. Máy chủ cần các migration 0076 đến 0078.
 
 ### 0.3.19 · Xuất bảng điểm và báo cáo
 

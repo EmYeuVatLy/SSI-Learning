@@ -49,6 +49,26 @@ test('material access is enforced for previews, signed downloads and private sto
  assert.equal((await api(f.mentor,url+'/preview')).status,200);
  assert.equal((await change(f.mentor,'hidden','view')).status,200);
  assert.equal((await api(f.learner,url+'/preview')).status,200);
+
+ const second=await (await api(f.admin,'/files/upload-url','POST',{
+   originalName:'qa2.txt',mimeType:'text/plain',sizeBytes:bytes.length,entityType:'material',
+   entityId:f.courseId,courseId:f.courseId,materialAccess:'download',
+ })).json();
+ f.storagePaths.push(second.file.storage_path);
+ assert.ok((await fetch(second.signedUrl,{method:'PUT',headers:{'content-type':'text/plain'},body:bytes})).ok);
+ const secondUrl='/files/'+second.file.id;
+ assert.equal((await api(f.admin,secondUrl+'/complete','POST')).status,200);
+ assert.equal((await api(f.admin,'/courses/'+f.courseId+'/materials','POST',{title:'QA2',fileId:second.file.id})).status,201);
+ const selection=[{id,expected:'view'},{id:second.file.id,expected:'download'}].sort((a,b)=>a.id.localeCompare(b.id));
+ const bulk=(actor:typeof f.admin,files=selection,access='hidden')=>api(actor,'/files/material-access','PATCH',{files,access});
+ assert.equal((await bulk(f.admin,[selection[0],selection[0]])).status,400);
+ assert.equal((await bulk(f.mentor)).status,403);
+ assert.equal((await bulk(f.admin,[selection[0],{...selection[1],expected:'hidden'}])).status,409);
+ assert.equal((await workspace()).material_access,'view');
+ assert.equal((await api(f.learner,secondUrl+'/download-url')).status,200);
+ assert.deepEqual(await (await bulk(f.admin)).json(),{changed:2});
+ for(const u of [url,secondUrl]) assert.equal((await api(f.learner,u+'/preview')).status,403);
+ assert.deepEqual(await (await bulk(f.admin,selection.map(t=>({...t,expected:'hidden'})),'view')).json(),{changed:2});
 });
 
 test('Workspace reads beyond the PostgREST 1000-row cap without losing checklist entries',async()=>{

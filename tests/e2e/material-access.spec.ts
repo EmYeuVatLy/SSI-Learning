@@ -63,5 +63,35 @@ test('uploader sets PDF access, learner views pages on mobile and permissions ca
         await expect(download).toHaveCount(0);
       }
     }
+    await page.getByRole('button',{name:'Thêm học liệu',exact:true}).click();
+    await form.locator('#content-title').fill('Bổ sung QA');
+    await form.locator('input[type=file]').setInputFiles({name:'training-2.txt',mimeType:'text/plain',buffer:Buffer.from('QA')});
+    await form.getByLabel('Quyền của học viên đối với tệp').selectOption('download');
+    const second=page.waitForResponse(r=>r.url().endsWith('/api/files/upload-url'));
+    await form.getByRole('button',{name:'Lưu vào khóa học'}).click();
+    f.storagePaths.push((await (await second).json()).file.storage_path);
+    await expect(form).toHaveCount(0);
+    await page.setViewportSize({width:390,height:844});
+    await page.getByRole('button',{name:'Chỉnh quyền tài liệu',exact:true}).click();
+    const batch=page.getByRole('dialog',{name:'Chỉnh quyền tài liệu'});
+    const course=batch.getByRole('checkbox',{name:/Chọn tất cả tệp/}).first();
+    const folder=batch.locator('button[aria-expanded=true]').first();
+    await folder.click();
+    await expect(course).toHaveCount(0);
+    await batch.locator('button[aria-expanded=false]').first().click();
+    await course.check();
+    await expect(batch.getByText('Đã chọn 2 tệp')).toBeVisible();
+    await batch.getByRole('searchbox').fill('bo sung');
+    await expect(batch.getByText('Tài liệu thử nghiệm')).toHaveCount(0);
+    await batch.getByRole('button',{name:'Xem đã chọn'}).click();
+    await expect(batch.getByText('Tài liệu thử nghiệm')).toBeVisible();
+    await batch.getByRole('combobox').selectOption('view');
+    await expect(batch.getByText(/2 tệp sẽ đổi quyền/)).toBeVisible();
+    await page.screenshot({path:test.info().outputPath('batch.png')});
+    await batch.getByRole('button',{name:'Lưu quyền'}).click();
+    await expect(batch).toHaveCount(0);
+    await openTraining();
+    await expect(download).toHaveCount(0);
+    await expect(view).toHaveCount(2);
   } finally {await mobile.close();await f.cleanup();}
 });

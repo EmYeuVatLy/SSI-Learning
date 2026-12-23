@@ -240,6 +240,11 @@ export const apiClient = {
   previewMaterial: (fileId: string, page: number, signal: AbortSignal) =>
     apiFetch<MaterialPreview>(`/api/files/${fileId}/preview?page=${page}`, { signal }),
 
+  setMaterialAccessBulk: (files: {id:string; expected:MaterialAccess}[], access: MaterialAccess) =>
+    apiFetch<{changed:number}>('/api/files/material-access', {
+      method:'PATCH', body:JSON.stringify({files, access}),
+    }),
+
   setMaterialAccess: (fileId: string, access: MaterialAccess, expected: MaterialAccess) =>
     apiFetch<{ok:boolean}>(`/api/files/${fileId}/access`, {
       method:'PATCH', body:JSON.stringify({access, expected}),

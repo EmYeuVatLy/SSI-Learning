@@ -2422,6 +2422,7 @@ isOneToOne: false
 { Args: { "p_code": string | null,"p_reason": string | null,"p_target": string | null }; Returns: string
                            },
 "rpc_set_material_access": { Args: { p_file: string; p_access: string; p_expected: string }; Returns: string },
+"rpc_set_material_access_bulk": { Args: { p_files: Json; p_access: string }; Returns: number },
 "rpc_enroll_courses":
 { Args: { "p_course_ids": (string)[],"p_user_ids": (string)[] }; Returns: {
               "course_id": string,"enrolled_count": number,"skipped_count": number

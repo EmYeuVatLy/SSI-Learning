@@ -120,6 +120,23 @@ fileRoutes.post('/:fileId/complete', async c => {
   return c.json({ok:true});
 });
 
+fileRoutes.patch('/material-access', async c => {
+  const parsed = z.object({
+    access: z.enum(materialModes),
+    files: z.array(z.object({id:z.string().uuid(), expected:z.enum(materialModes)}).strict()).min(1),
+  }).strict().safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success || new Set(parsed.data.files.map(f => f.id)).size !== parsed.data.files.length) {
+    return c.json({error:'VALIDATION_ERROR',message:'Danh sách tài liệu không hợp lệ.'},400);
+  }
+  const db = createUserClient(c.get('env'),c.get('user').accessToken);
+  const {data,error} = await db.rpc('rpc_set_material_access_bulk',{
+    p_files:parsed.data.files, p_access:parsed.data.access,
+  });
+  if (error) return c.json({error:'ACCESS_UPDATE_FAILED',message:error.message},
+    error.code==='42501' ? 403 : error.code==='40001' ? 409 : 400);
+  return c.json({changed:data});
+});
+
 fileRoutes.patch('/:fileId/access', async c => {
   const parsed = z.object({access:z.enum(materialModes), expected:z.enum(materialModes)}).strict()
     .safeParse(await c.req.json().catch(() => null));
