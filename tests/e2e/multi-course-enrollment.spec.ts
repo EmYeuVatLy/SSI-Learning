@@ -15,6 +15,17 @@ for (const mobile of [false, true]) test('admin enrolls learners in multiple cou
     expect(extra.status).toBe(201);
     const second = (await extra.json()).course.id;
     const first = await row<{code:string}>(rootDb.from('courses').select('code').eq('id', f.courseId).single());
+    const intake = await row<{code:string}>(rootDb.from('intakes').select('code').eq('id', f.intakeId).single());
+    const other = await api(f.admin, '/intakes', 'POST', {
+      code: 'QA-'+randomUUID().slice(0,8), name: 'Đợt đào tạo bổ sung', programVersionId: f.versionId,
+      startDate: getVnNow().date, endDate: '2027-12-31',
+    });
+    expect(other.status).toBe(201);
+    const otherCourse = await api(f.admin, '/courses', 'POST', {
+      code: 'QA-'+randomUUID().slice(0,8), name: 'Khóa bổ sung', intakeId: (await other.json()).intake.id,
+      startDate: getVnNow().date, endDate: '2027-12-31',
+    });
+    expect(otherCourse.status).toBe(201);
     await page.goto('/login');
     await page.locator('#login-username').fill(f.admin.username);
     await page.locator('#login-password').fill(f.admin.password);
@@ -45,11 +56,34 @@ for (const mobile of [false, true]) test('admin enrolls learners in multiple cou
       await expect(dialog.getByRole('alert')).toHaveCount(0);
     }
     const search = dialog.getByRole('searchbox',{name:'Tìm khóa học'});
-    for(const id of [first.code,code]) {
-      await search.fill(id);
-      await dialog.getByRole('button',{name:'Chọn tất cả (1)', exact:true}).first().click();
-    }
+    const courses = dialog.getByRole('group',{name:'Khóa học',exact:true});
+    const group = courses.getByRole('button',{name:new RegExp(intake.code)});
+    const all = courses.getByRole('checkbox',{name:new RegExp('Chọn tất cả.*'+intake.code)});
+    const course = courses.getByRole('checkbox',{name:new RegExp(first.code)});
+    await expect(group).toHaveAttribute('aria-expanded','false');
+    await expect(course).toBeHidden();
+    await group.click();
+    await course.check();
+    await expect(all).toHaveJSProperty('indeterminate',true);
+    await group.click();
+    await expect(group).toContainText('1/2 khóa');
+    const otherGroup = courses.getByRole('checkbox',{name:/Chọn tất cả.*Đợt đào tạo bổ sung/});
+    await otherGroup.check();
+    await expect(dialog.getByText('Khóa học (2)',{exact:true})).toBeVisible();
+    await otherGroup.uncheck();
+    await group.click();
+    await expect(course).toBeChecked();
+    await all.check();
+    await expect(group).toContainText('2/2 khóa');
+    await search.fill(code);
+    await expect(courses.getByRole('checkbox',{name:/Kỹ năng phân tích/})).toBeVisible();
+    await all.uncheck();
+    await expect(dialog.getByText('Khóa học (1)',{exact:true})).toBeVisible();
+    await all.check();
     await search.fill('');
+    await group.click();
+    await expect(course).toBeChecked();
+    await expect(otherGroup).not.toBeChecked();
     await expect(dialog.getByText(mobile ? '2 lượt cần ghi danh · Bỏ qua 0 lượt đã có' : '3 lượt cần ghi danh · Bỏ qua 1 lượt đã có')).toBeVisible();
     if (!mobile) {
       await dialog.getByRole('button',{name:'Chọn học viên'}).click();

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { FileUp, Search } from 'lucide-react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
+import { ChevronDown, FileUp, Search } from 'lucide-react';
 import type { LmsStoreState } from '../../types/lms';
 import { apiClient } from '../../services/apiClient';
 import { validateBulkEnrollmentInput } from '../../utils/lmsHelpers';
@@ -12,8 +12,44 @@ type Props = {
   onRunMutation: (fn: () => Promise<unknown>, successMessage?: string) => Promise<boolean>;
 };
 
-type Choice = { id: string; name: string; detail: string; search: string; note?: string };
+type Intake = { id: string; name: string; code: string };
+type Choice = { id: string; name: string; detail: string; search: string; note?: string; intake?: Intake };
 const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+
+function IntakeGroup({ intake, items, selected, defaultOpen, toggle, renderRow }: {
+  intake: Intake; items: Choice[]; selected: Set<string>; defaultOpen: boolean;
+  toggle: (items: Choice[], checked: boolean) => void; renderRow: (row: Choice) => ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const panelId = useId();
+  const count = items.filter(item => selected.has(item.id)).length;
+  const all = count === items.length;
+  return (
+    <div>
+      <div className={'flex items-center ' + (count ? 'bg-rose-50' : 'bg-slate-50')}>
+        <label className="p-3 cursor-pointer flex items-center min-h-11">
+          <input type="checkbox" checked={all} ref={input => { if (input) input.indeterminate = count > 0 && !all; }}
+            aria-label={'Chọn tất cả khóa đang hiển thị trong ' + intake.name + ' ' + intake.code}
+            onChange={e => toggle(items, e.target.checked)} className="h-4 w-4 accent-[#B91335]" />
+        </label>
+        <button type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}
+          className="flex flex-1 items-center gap-x-2 text-left py-2 pr-3 min-w-0">
+          <span className="flex-1 min-w-0 break-words">
+            <strong className="block text-sm">{intake.name}</strong>
+            {intake.code && <span className="block text-xs text-slate-500">{intake.code}</span>}
+          </span>
+          <span className={'text-xs whitespace-nowrap ' + (count ? 'text-[#B91335] font-semibold' : 'text-slate-600')}>
+            {count ? count + '/' : ''}{items.length} khóa
+          </span>
+          <ChevronDown size={17} aria-hidden="true" className={open ? 'rotate-180' : ''} />
+        </button>
+      </div>
+      <div id={panelId} hidden={!open} className="pl-4 divide-y divide-slate-100">
+        {open && items.map(renderRow)}
+      </div>
+    </div>
+  );
+}
 
 function Choices({ label, rows, selected, change }: {
   label: string; rows: Choice[]; selected: string[]; change: (ids: string[]) => void;
@@ -23,6 +59,13 @@ function Choices({ label, rows, selected, change }: {
   const ids = new Set(selected);
   const words = normalize(query).trim().split(/\s+/);
   const shown = rows.filter(row => (!onlySelected || ids.has(row.id)) && words.every(word => row.search.includes(word)));
+  const groups = new Map<string, { intake: Intake; items: Choice[] }>();
+  for (const row of shown) {
+    if (!row.intake) continue;
+    const group = groups.get(row.intake.id);
+    if (group) group.items.push(row);
+    else groups.set(row.intake.id, { intake: row.intake, items: [row] });
+  }
   const all = shown.length > 0 && shown.every(row => ids.has(row.id));
   function toggle(items: Choice[], checked: boolean) {
     for (const item of items) {
@@ -30,6 +73,20 @@ function Choices({ label, rows, selected, change }: {
       else ids.delete(item.id);
     }
     change([...ids]);
+  }
+  function renderRow(row: Choice) {
+    return (
+      <label key={row.id} className={'flex items-start gap-3 px-3 py-2.5 cursor-pointer ' +
+        (ids.has(row.id) ? 'bg-rose-50' : 'hover:bg-slate-50')}>
+        <input type="checkbox" checked={ids.has(row.id)} onChange={e => toggle([row], e.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-[#B91335]" />
+        <span className="min-w-0 break-words text-xs leading-5">
+          <strong className="block text-sm">{row.name}</strong>
+          <span className="text-slate-600">{row.detail}</span>
+          {row.note && <span className="block text-emerald-800">{row.note}</span>}
+        </span>
+      </label>
+    );
   }
   return (
     <div className="min-w-0 space-y-2">
@@ -51,20 +108,12 @@ function Choices({ label, rows, selected, change }: {
         </button>
         {ids.size > 0 && <button type="button" onClick={() => { change([]); setOnlySelected(false); }}>Bỏ chọn hết</button>}
       </div>
-      <div role="group" aria-label={label} className="h-44 md:h-72 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+      <div role="group" aria-label={label} className="max-h-60 md:max-h-72 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
         {!shown.length && <p className="p-3 text-sm text-slate-500">{onlySelected && !ids.size ? 'Chưa chọn mục nào.' : 'Không có kết quả.'}</p>}
-        {shown.map(row => (
-          <label key={row.id} className={'flex items-start gap-3 px-3 py-2.5 cursor-pointer ' +
-            (ids.has(row.id) ? 'bg-rose-50' : 'hover:bg-slate-50')}>
-            <input type="checkbox" checked={ids.has(row.id)} onChange={e => toggle([row], e.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-[#B91335]" />
-            <span className="min-w-0 break-words text-xs leading-5">
-              <strong className="block text-sm">{row.name}</strong>
-              <span className="text-slate-600">{row.detail}</span>
-              {row.note && <span className="block text-emerald-800">{row.note}</span>}
-            </span>
-          </label>
-        ))}
+        {groups.size ? [...groups.values()].map(({ intake, items }) => (
+          <IntakeGroup key={intake.id + ':' + query + ':' + onlySelected} intake={intake} items={items}
+            selected={ids} defaultOpen={onlySelected || !!query.trim()} toggle={toggle} renderRow={renderRow} />
+        )) : shown.map(renderRow)}
       </div>
     </div>
   );
@@ -91,7 +140,9 @@ export function EnrollmentDialog({ state, learnerId, onClose, onRunMutation }: P
   const selectedCourses = new Set(courseIds);
   const counts = new Map<string, number>();
   let skipped = 0;
+  const intakes = new Map(state.cohorts.map(c => [c.id, c]));
   const courses = state.courses.map(c => {
+    const intake = intakes.get(c.cohortId) ?? { id: c.cohortId, name: c.cohortName, code: '' };
     let existing = 0;
     for (const id of c.enrolledUserIds) {
       if (selectedUsers.has(id)) existing++;
@@ -99,8 +150,8 @@ export function EnrollmentDialog({ state, learnerId, onClose, onRunMutation }: P
     }
     if (selectedCourses.has(c.id)) skipped += existing;
     return {
-      id: c.id, name: c.name, detail: [c.code, c.cohortName, c.status].filter(Boolean).join(' · '),
-      search: normalize([c.code, c.name, c.cohortName, c.status].join(' ')),
+      id: c.id, name: c.name, intake, detail: [c.code, c.status].filter(Boolean).join(' · '),
+      search: normalize([c.code, c.name, intake.name, intake.code, c.status].join(' ')),
       note: existing ? existing + '/' + userIds.length + ' người đã ghi danh' : '',
     };
   });
@@ -137,7 +188,7 @@ export function EnrollmentDialog({ state, learnerId, onClose, onRunMutation }: P
   }
   return (
     <Modal open title="Ghi danh nhân sự vào khóa học" maxWidth="max-w-4xl"
-      subtitle="Mỗi học viên sẽ được ghi danh vào tất cả khóa đã chọn. Các lượt đã có được giữ nguyên."
+      subtitle="Bấm tên đợt thực tập để chọn từng khóa hoặc tích ô cạnh tên đợt để chọn tất cả khóa đang hiển thị."
       onClose={() => { if (!busy) onClose(); }}>
       <fieldset disabled={busy || reading} className="ssi-enrollment min-w-0 text-[#24334B]">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -175,7 +226,7 @@ export function EnrollmentDialog({ state, learnerId, onClose, onRunMutation }: P
             )}
           </div>
         </div>
-        <div className="sticky bottom-0 bg-white mt-4 border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="sticky -bottom-4 -mb-4 pb-4 lg:-bottom-6 lg:-mb-6 lg:pb-6 bg-white mt-4 border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between gap-3">
           <div aria-live="polite" className="text-sm">
             <strong>{userIds.length} học viên × {courseIds.length} khóa học</strong>
             <p className="text-xs mt-1">{pending} lượt cần ghi danh · Bỏ qua {skipped} lượt đã có</p>
