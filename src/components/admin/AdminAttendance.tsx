@@ -1,3 +1,4 @@
+import { BulkAttendanceDialog, useAttendanceSelection } from './BulkAttendance';
 import { MetricCard, PanelTitle } from '../v4/Primitives';
 import React, { useMemo, useState } from 'react';
 import { Archive, CheckSquare, History, Plus, RotateCcw, ShieldAlert } from 'lucide-react';
@@ -30,7 +31,7 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
   const monthPrefix = vnToday.slice(0, 7);
 
   const [fromDate, setFromDate] = useState(`${monthPrefix}-01`);
-  const [toDate, setToDate] = useState(`${monthPrefix}-31`);
+  const [toDate, setToDate] = useState(vnToday);
   const [personFilter, setPersonFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'active' | 'pending' | 'archived'>('active');
 
@@ -195,6 +196,10 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
   const [section, setSection] = useState<"records"|"schedule"|"exception">("records");
   const canMutateAttendance = actor.role === 'admin' || actor.role === 'mentor';
 
+  const codes = useMemo(() => new Map(state.users.map(u => [u.id,u.code])), [state.users]);
+  const showBulk = canMutateAttendance && statusFilter !== 'archived';
+  const bulk = useAttendanceSelection(filteredRecords, actor.id, [section,statusFilter,personFilter,fromDate,toDate].join('|'));
+
   const periodRecords=state.attendance.filter(rec=>scopedIds.has(rec.userId)&&!rec.archived&&(!fromDate||rec.date>=fromDate)&&(!toDate||rec.date<=toDate)&&(personFilter==="all"||rec.userId===personFilter));
   const pending=periodRecords.filter(rec=>rec.checkInStatus==="Chờ duyệt"||rec.checkOutStatus==="Chờ duyệt"||rec.adjustmentRequest?.status==="Chờ xử lý");
   const verified=periodRecords.filter(rec=>rec.checkInStatus==="Đã xác nhận"&&rec.checkOutStatus==="Đã xác nhận");
@@ -302,8 +307,18 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
       </Panel>
 
       {/* Attendance Admin Table */}
-      <Panel className="overflow-hidden">
-        <PanelTitle title={statusFilter==='archived'?'Công đã lưu trữ':'Bảng xác nhận chấm công'} actions={<span className="v4-muted">{filteredRecords.length} bản ghi</span>}/>
+      <Panel className="overflow-hidden attendance-review">
+        <PanelTitle title={statusFilter==='archived'?'Công đã lưu trữ':'Bảng xác nhận chấm công'} actions={<>
+          <span className="v4-muted">{filteredRecords.length} bản ghi</span>
+          {showBulk && <button type="button" className="v4-btn primary disabled:opacity-50"
+            disabled={!bulk.selected.length} onClick={bulk.open}>
+            <CheckSquare size={16}/> Xác nhận hàng loạt{bulk.selected.length ? ' ('+bulk.selected.length+')' : ''}
+          </button>}
+        </>}/>
+        {showBulk && filteredRecords.length>0 && <div className="flex items-center flex-wrap gap-x-4 gap-y-1 px-4 py-2 text-xs text-slate-600 border-b border-slate-200">
+          <span aria-live="polite">Đã chọn {bulk.selected.length}/{bulk.available.length} bản ghi đủ điều kiện</span>
+          {filteredRecords.some(r=>r.adjustmentRequest?.status==='Chờ xử lý') && <span className="text-amber-800">Có đề nghị điều chỉnh cần duyệt riêng.</span>}
+        </div>}
         {filteredRecords.length === 0 ? (
           <div className="p-6">
             <EmptyState
@@ -316,6 +331,7 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="bg-[#FAFBFD] border-b border-[#E4E8F0] text-xs font-semibold text-[#5B6B84]">
+                  {showBulk && <th className="w-10"><label className="flex items-center justify-center min-h-11">{bulk.selectAll}</label></th>}
                   <th className="py-3 px-4">Ngày</th>
                   <th className="py-3 px-4">Nhân sự</th>
                   <th className="py-3 px-4">Tự khai (Vào / Ra)</th>
@@ -330,12 +346,13 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
                   const restorable = rec.archived && canRestoreRecord(rec);
                   return (
                     <tr key={rec.id} className="hover:bg-[#FAFBFD]">
+                      {showBulk && <td><label className="flex items-center justify-center min-h-11">{bulk.checkbox(rec)}</label></td>}
                       <td className="py-3.5 px-4 font-mono-num text-xs font-semibold text-[#24334B] whitespace-nowrap">
                         {formatVnDate(rec.date)}
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-semibold text-[#24334B]">{rec.userName}</div>
-                        <div className="text-[11px] text-[#5B6B84] mt-0.5">{state.users.find(u => u.id === rec.userId)?.code}</div>
+                        <div className="text-[11px] text-[#5B6B84] mt-0.5">{codes.get(rec.userId)}</div>
                         {rec.adjustmentRequest && (
                           <div className="text-[11px] text-[#D7193F] mt-0.5">
                             Đề nghị điều chỉnh: {rec.adjustmentRequest.requestedIn || '—'} →{' '}
@@ -447,6 +464,7 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
       </Panel>
 
       </div>
+      {showBulk && bulk.review && <BulkAttendanceDialog codes={codes} records={bulk.review} stale={bulk.stale} close={bulk.close} run={onRunMutation}/>}
       {correctionTarget && <CorrectAttendanceModal target={correctionTarget} onClose={()=>setCorrectionTarget(null)} onRunMutation={onRunMutation}/>}
       {/* VERIFY / EDIT ATTENDANCE MODAL */}
       <Modal

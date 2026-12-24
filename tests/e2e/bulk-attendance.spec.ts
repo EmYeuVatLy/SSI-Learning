@@ -1,0 +1,58 @@
+import {test,expect} from '@playwright/test';
+import {api,createFixture} from '../helpers/qa.ts';
+
+test('review filtered hours in one batch, retaining open shifts and excluding pending corrections',async({page})=>{
+  const f=await createFixture();
+  try {
+    for(const user of [f.learner,f.peer]) expect((await api(user,'/attendance/clock-in','POST')).status).toBe(200);
+    expect((await api(f.peer,'/attendance/clock-out','POST')).status).toBe(200);
+    await page.goto('/login');
+    await page.locator('#login-username').fill(f.admin.username);
+    await page.locator('#login-password').fill(f.admin.password);
+    await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+    await expect(page.locator('.ssi-shell')).toBeVisible();
+    await page.goto('/quan-tri/cham-cong');
+    const table=page.locator('.attendance-review');
+    const selectAll=table.getByRole('checkbox',{name:/Chọn tất cả bản ghi/});
+    const button=table.getByRole('button',{name:/Xác nhận hàng loạt/});
+    const first=table.getByRole('row').filter({hasText:f.learner.username});
+    const second=table.getByRole('row').filter({hasText:f.peer.username});
+    await expect(button).toBeDisabled();
+    await page.locator('#att-person-filter').selectOption(f.learner.id);
+    await selectAll.check();
+    await expect(button).toContainText('(1)');
+    await page.locator('#att-person-filter').selectOption('all');
+    await expect(button).toBeDisabled();
+    await first.getByRole('checkbox').check();
+    await expect(selectAll).toHaveJSProperty('indeterminate',true);
+    await second.getByRole('checkbox').check();
+    await expect(button).toContainText('(2)');
+    await table.screenshot({path:test.info().outputPath('table.png')});
+    await button.click();
+    const dialog=page.getByRole('dialog',{name:'Xác nhận giờ công hàng loạt'});
+    await expect(dialog.getByText(/2 bản ghi · 2 giờ vào · 1 giờ ra/)).toBeVisible();
+    await expect(dialog).toContainText(f.learner.username);
+    await expect(dialog).toContainText(f.peer.username);
+    await dialog.getByRole('button',{name:'Hủy'}).click();
+    await page.setViewportSize({width:390,height:844});
+    await button.click();
+    const save=dialog.getByRole('button',{name:'Xác nhận 2 bản ghi'});
+    await expect(save).toBeDisabled();
+    await dialog.getByLabel('Căn cứ đối chiếu chung').fill('Đối chiếu tại chi nhánh');
+    await dialog.getByLabel('Lý do xác nhận chung').fill('Đúng theo bảng công');
+    await page.screenshot({path:test.info().outputPath('mobile.png')});
+    expect(await dialog.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThan(2);
+    await save.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(first).toContainText('Đã xác nhận');
+    await expect(first).toContainText('Chưa ra ca');
+    await expect(second.getByText('Đã xác nhận',{exact:true})).toHaveCount(2);
+    await expect(button).toBeDisabled();
+    const res=await api(f.learner,'/attendance/clock-out','POST');
+    const {record}=await res.json();
+    expect((await api(f.learner,'/attendance/'+record.id+'/correction-request','POST',{requestedIn:'08:15',reason:'QA cần xem lại'})).status).toBe(201);
+    await page.reload();
+    await expect(first).toContainText('Đề nghị điều chỉnh');
+    await expect(first.getByRole('checkbox')).toBeDisabled();
+  } finally { await f.cleanup(); }
+});

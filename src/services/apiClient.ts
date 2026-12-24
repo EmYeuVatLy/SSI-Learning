@@ -282,6 +282,10 @@ export const apiClient = {
     }),
   correctAttendance: (recordId: string, payload: { expectedRevision: number; clockIn: string; clockOut: string | null; reason: string }) =>
     apiFetch<{ record: unknown }>(`/api/attendance/${recordId}/correct`, { method: 'POST', body: JSON.stringify(payload) }),
+  verifyAttendanceBulk: (records: {id:string; revision:number}[], evidence:string, reason:string) =>
+    apiFetch<{ verified:number }>('/api/attendance/verify-bulk', {
+      method:'POST', body:JSON.stringify({records,evidence,reason}),
+    }),
   verifyAttendance: (
     recordId: string,
     payload: {

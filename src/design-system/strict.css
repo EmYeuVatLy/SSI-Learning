@@ -163,3 +163,7 @@
   .ssi-summary-report :is(td, th) { padding: 3pt !important; overflow-wrap: anywhere; white-space: normal !important; }
   .ssi-summary-report tr { break-inside: avoid; }
 }
+
+.ssi-v4 .attendance-review .v4-strict-panel-title{flex-wrap:wrap}
+.ssi-v4 .attendance-review tr:has(td:first-child input:checked){background:#fff1f3}
+.ssi-v4 .attendance-review :is(td,th):has(input[type=checkbox]){padding:0;min-width:44px}

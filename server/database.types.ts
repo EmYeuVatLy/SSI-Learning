@@ -2948,6 +2948,7 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"rpc_verify_attendance_bulk": { Args: { p_records: Json; p_evidence: string; p_reason: string }; Returns: number },
 "rpc_verify_attendance":
 { Args: { "p_check_in_status": string | null,"p_check_out_status": string | null,"p_conclusion_mode": string | null,"p_evidence": string | null,"p_expected_revision": number | null,"p_late_minutes_override": number | null,"p_reason": string | null,"p_record_id": string | null,"p_verified_in": string | null,"p_verified_out": string | null }; Returns: {
               "archived": boolean,

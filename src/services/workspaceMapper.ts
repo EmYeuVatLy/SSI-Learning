@@ -457,7 +457,8 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     const rid = String(rec.id);
     const uid = String(rec.user_id);
     const prof = userById.get(uid);
-    const corr = rawCorrections.find((cr) => String(cr.attendance_id) === rid);
+    const corrections = rawCorrections.filter((cr) => String(cr.attendance_id) === rid);
+    const corr = corrections.find(cr => cr.status === 'Chờ xử lý') ?? corrections[0];
     const logs = rawAttAudit
       .filter((al) => String(al.attendance_id) === rid)
       .map((al) => ({

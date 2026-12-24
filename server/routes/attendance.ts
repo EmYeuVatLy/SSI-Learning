@@ -132,6 +132,25 @@ const verifySchema = z.object({
   reason: z.string().trim().min(3, 'Cần nhập lý do xác nhận hoặc điều chỉnh.'),
 });
 
+attendanceRoutes.post('/verify-bulk', requireRoles('admin', 'mentor'), async c => {
+  const parsed = z.object({
+    records: z.array(z.object({ id: z.uuid(), revision: z.number().int().positive() }).strict()).min(1),
+    evidence: verifySchema.shape.evidence.min(3),
+    reason: verifySchema.shape.reason,
+  }).strict().safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success || new Set(parsed.data.records.map(r => r.id)).size !== parsed.data.records.length) {
+    return c.json({error:'VALIDATION_ERROR',message:'Hãy kiểm tra danh sách bản ghi, căn cứ và lý do xác nhận.'},400);
+  }
+  const db = createUserClient(c.get('env'),c.get('user').accessToken);
+  const {records,evidence,reason} = parsed.data;
+  const {data,error} = await db.rpc('rpc_verify_attendance_bulk',{
+    p_records:records, p_evidence:evidence, p_reason:reason,
+  });
+  if (error) return c.json({error:'BULK_VERIFY_FAILED',message:error.message},
+    error.code==='42501' ? 403 : error.code==='40001' ? 409 : 400);
+  return c.json({verified:data});
+});
+
 attendanceRoutes.post('/:id/verify', requireRoles('admin', 'mentor'), async (c) => {
   const env = c.get('env');
   const actor = c.get('user');
