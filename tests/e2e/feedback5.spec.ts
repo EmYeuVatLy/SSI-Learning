@@ -195,7 +195,12 @@ test("admin edits course roadmap and learner submits text plus an arbitrary file
         has: learner.locator("summary").filter({ hasText: "Xây kênh" }),
       });
     await expect(group).toHaveCount(1);
-    await group.locator("summary").click();
+    const toggle = group.locator("summary");
+    await expect(group).toHaveJSProperty("open", true);
+    await toggle.click();
+    await expect(group).toHaveJSProperty("open", false);
+    await toggle.click();
+    await expect(group).toHaveJSProperty("open", true);
     await expect(
       group.getByRole("button", { name: "Nộp minh chứng", exact: true }),
     ).toHaveCount(6);

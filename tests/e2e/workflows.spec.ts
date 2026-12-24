@@ -121,13 +121,15 @@ test('Admin enters and reviews a learner journal; learner sees the saved result'
   await admin.getByRole('button',{name:'Khóa học & đợt',exact:true}).click();
   await openQaCourse(admin,f,true);
   await admin.getByRole('tab',{name:'Nhật ký & KPI',exact:true}).click();
-  await admin.getByRole('button',{name:'Tạo / Mở nhật ký tuần',exact:true}).click();
+  await expect(admin.getByRole('heading',{name:'Chưa có nhật ký KPI trong khóa này'})).toBeVisible();
+  await admin.getByRole('button',{name:'Tạo nhật ký đầu tiên',exact:true}).click();
   const create=admin.getByRole('dialog',{name:'Tạo / Mở nhật ký tuần thực tập'});
   await create.locator('#nj-learner').selectOption(f.learner.id);
   const createResponse=admin.waitForResponse(r=>r.url().endsWith('/api/practice/journals')&&r.request().method()==='POST');
   await create.getByRole('button',{name:'Khởi tạo nhật ký',exact:true}).click();
   const created=await createResponse;expect(created.status(),JSON.stringify(await created.json())).toBe(201);
   await expect(create).toHaveCount(0);
+  await expect(admin.getByRole('button',{name:'Tạo / Mở nhật ký tuần',exact:true})).toBeVisible();
   await openJournal(admin);
   await admin.getByRole('button',{name:'Nhập/chỉnh cho học viên',exact:true}).click();
   const edit=admin.getByRole('dialog',{name:/Nhật ký & 11 Chỉ số KPI/});
