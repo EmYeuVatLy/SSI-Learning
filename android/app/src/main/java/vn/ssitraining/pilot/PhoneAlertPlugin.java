@@ -61,7 +61,7 @@ public class PhoneAlertPlugin extends Plugin {
                 result.put("enabled",PhoneAlerts.wanted(getContext(),user));
                 result.put("allowed",PhoneAlerts.allowed(getContext()));
                 call.resolve(result);
-            } catch(Exception err) { call.reject("Notifications unavailable"); }
+            } catch(Exception err) { call.reject("Notifications unavailable",err.getClass().getSimpleName()); }
         });
     }
 }
