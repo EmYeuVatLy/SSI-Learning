@@ -768,6 +768,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
 
   const notifications = rawNotifications.map((n) => ({
     id: String(n.id),
+    createdMs: Date.parse(n.created_at),
     targetSpace: (n.target_space as 'learner' | 'admin') || 'learner',
     title: String(n.title),
     detail: String(n.detail).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3/$2/$1'),

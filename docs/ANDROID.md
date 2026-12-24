@@ -2,6 +2,14 @@
 
 Nếu bản 0.3.18 mở thông báo cập nhật nhưng Chrome dừng ở 100%, hãy mở [trang tải Android](https://ssi-training.vercel.app/android?download=1) trong Chrome, chọn **Tải APK**, rồi mở tệp từ **Tải xuống** và chọn **Cập nhật**. Giữ nguyên ứng dụng cũ. Các APK đã phát hành đến 0.3.19 mở trực tiếp tệp GitHub trong Chrome Custom Tabs. Các bản biên dịch từ mã mới mở trang tải trước để Chrome hiển thị bước xác nhận khi người dùng nhấn nút.
 
+### 0.3.22 · Thông báo trên điện thoại
+
+Đăng nhập, chọn **Bật thông báo** rồi cho phép Android hiển thị thông báo. Có thể chọn **Để sau** và mở biểu tượng chuông để bật lại, gửi thử hoặc tắt. Chạm vào thông báo để mở hộp thông báo trong ứng dụng. Nội dung được đánh dấu riêng tư trên màn hình khóa.
+
+Phiên bản 24 dùng hộp thông báo SSI Training của từng tài khoản. Chỉ thông báo tin mới chưa đọc ở danh sách đang hoạt động, không gửi lại lịch sử khi bật. Trong lúc dùng app, dữ liệu cập nhật theo phiên đồng bộ. Khi chạy nền, Android JobScheduler kiểm tra qua mạng theo chu kỳ 15 phút. Máy tiết kiệm pin, mất mạng, buộc dừng ứng dụng hoặc hết phiên có thể làm chậm hoặc dừng nhận tin. Mở lại và đăng nhập nếu cần. Đây là đồng bộ định kỳ, chưa tích hợp Firebase Cloud Messaging.
+
+Máy chủ cần GET /api/auth/phone-notifications. Kiểm tra nền dùng chung hàng đợi phiên đăng nhập đã mã hóa với ứng dụng. Hủy lịch và xóa thông báo khi đăng xuất hoặc đổi tài khoản. Kiểm tra nền tự dừng sau 14 ngày không mở ứng dụng. Không lưu nội dung thông báo vào tùy chọn ứng dụng.
+
 ### 0.3.21 · Xác nhận giờ công hàng loạt
 
 VersionCode 23. Trong **Bảng công & xác nhận**, quản trị viên và mentor có thể chọn từng dòng hoặc chọn tất cả bản ghi đủ điều kiện theo bộ lọc, rồi nhấn **Xác nhận hàng loạt**. Kiểm tra mã nhân sự, ngày, giờ vào và giờ ra, nhập căn cứ cùng lý do chung và xác nhận số bản ghi.

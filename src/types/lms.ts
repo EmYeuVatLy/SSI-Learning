@@ -433,6 +433,7 @@ export interface ProgramVersion {
 }
 
 export interface AppNotification {
+  createdMs?: number;
   id: string;
   targetSpace: WorkspaceSpace;
   title: string;

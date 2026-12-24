@@ -1,3 +1,4 @@
+import {usePhoneAlerts} from './usePhoneAlerts';
 import {InboxActions,InboxFilter,inboxState} from '../common/InboxActions';
 import {upcomingHolidays} from '../../utils/holidays';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -169,6 +170,14 @@ export const AppShell: React.FC<AppShellProps> = ({
   }, [actor.role]);
 
   const [inboxFilter,setInboxFilter]=useState<import("../../types/lms").InboxState>("active");
+  const openPhoneInbox=React.useCallback(()=>{
+    setMobileMenuOpen(false);
+    setMobileSearchOpen(false);
+    setAvatarOpen(false);
+    setInboxFilter('active');
+    setBellOpen(true);
+  },[]);
+  const phone=usePhoneAlerts(actor,state,openPhoneInbox);
   const reminders=upcomingHolidays(state.serverVnNow.date);
   const spaceNotifications = useMemo(
     () => state.notifications.filter((n) => n.targetSpace === space && inboxState(state,"notification",n.id)===inboxFilter),
@@ -466,7 +475,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               </button>
 
               {bellOpen && (
-                <div className="ssi-popover absolute right-0 mt-2 w-96 bg-white border border-[#E4E8F0] rounded-2xl shadow-xl overflow-hidden z-40">
+                <div style={phone.settings?{maxHeight:"calc(100dvh - 90px)",overflowY:"auto"}:undefined} className="ssi-popover absolute right-0 mt-2 w-96 bg-white border border-[#E4E8F0] rounded-2xl shadow-xl overflow-hidden z-40">
                   <div className="px-4 py-3 border-b border-[#E4E8F0] flex items-center justify-between">
                     <span className="text-sm font-semibold text-[#24334B]">
                       Thông báo
@@ -481,6 +490,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       </button>
                     )}
                   </div>
+                  {phone.settings}
                   <div className="px-4 py-2"><InboxFilter value={inboxFilter} onChange={setInboxFilter}/></div>
                   <div className="max-h-80 overflow-y-auto divide-y divide-[#EEF1F6]">
                     {reminders.map(h=><div key={h.id} className="px-4 py-3 bg-rose-50 text-xs"><strong>Sắp đến {h.title}</strong><p>Từ {h.startsOn.split('-').reverse().join('/')} · Xem lịch nghỉ của đơn vị.</p></div>)}
@@ -582,7 +592,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
         </header>
 
-        <main ref={contentRef} className="ssi-main flex-1 px-7 py-6 max-w-[1660px] w-full mx-auto">{children}</main>
+        <main ref={contentRef} className="ssi-main flex-1 px-7 py-6 max-w-[1660px] w-full mx-auto">{phone.prompt}{children}</main>
       </div>
     </div>
   );
