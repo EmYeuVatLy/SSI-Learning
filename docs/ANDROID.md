@@ -2,6 +2,12 @@
 
 Nếu bản 0.3.18 mở thông báo cập nhật nhưng Chrome dừng ở 100%, hãy mở [trang tải Android](https://ssi-training.vercel.app/android?download=1) trong Chrome, chọn **Tải APK**, rồi mở tệp từ **Tải xuống** và chọn **Cập nhật**. Giữ nguyên ứng dụng cũ. Các APK đã phát hành đến 0.3.19 mở trực tiếp tệp GitHub trong Chrome Custom Tabs. Các bản biên dịch từ mã mới mở trang tải trước để Chrome hiển thị bước xác nhận khi người dùng nhấn nút.
 
+### 0.3.23 · Thông báo tức thời qua trình duyệt
+
+Cài đè lên 0.3.22. Mở chuông, chọn **Bật thông báo tức thời**. Xác nhận trên Chrome trong 3 phút, cho phép thông báo của trang và của trình duyệt rồi quay lại ứng dụng. Nút **Gửi thử** gửi tin qua máy chủ. Khi đã kết nối, ứng dụng ngừng nhắc định kỳ để tránh báo trùng. Chạm thông báo rồi chọn **Mở app SSI Training**. Nếu trình duyệt không hỗ trợ, vẫn có thể chọn kiểm tra định kỳ của phiên bản trước.
+
+Thông báo tức thời đi qua Web Push của trình duyệt. Thời gian đến phụ thuộc vào kết nối và cài đặt hệ điều hành. Mỗi phiên kết nối một trình duyệt. Khi đăng xuất hoặc đổi tài khoản, hãy bật lại từ tài khoản cần nhận. Xem thêm docs/PWA.md.
+
 ### 0.3.22 · Thông báo trên điện thoại
 
 Đăng nhập, chọn **Bật thông báo** rồi cho phép Android hiển thị thông báo. Có thể chọn **Để sau** và mở biểu tượng chuông để bật lại, gửi thử hoặc tắt. Chạm vào thông báo để mở hộp thông báo trong ứng dụng. Nội dung được đánh dấu riêng tư trên màn hình khóa.

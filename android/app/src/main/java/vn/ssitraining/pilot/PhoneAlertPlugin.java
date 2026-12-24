@@ -15,7 +15,9 @@ import org.json.JSONArray;
 public class PhoneAlertPlugin extends Plugin {
     @Override public void load() { handleOnNewIntent(getActivity().getIntent()); }
     @Override protected void handleOnNewIntent(Intent intent) {
-        if (intent!=null && PhoneAlerts.OPEN.equals(intent.getAction())) {
+        if (intent!=null && (PhoneAlerts.OPEN.equals(intent.getAction()) ||
+            (Intent.ACTION_VIEW.equals(intent.getAction()) && "ssitraining://inbox".equals(intent.getDataString())))) {
+            intent.setData(null);
             intent.setAction(Intent.ACTION_MAIN);
             notifyListeners("openInbox",new JSObject(),true);
         }
@@ -29,6 +31,18 @@ public class PhoneAlertPlugin extends Plugin {
         } else process(call,"enable");
     }
     @PermissionCallback private void afterPermission(PluginCall call) { process(call,"enable"); }
+    @PluginMethod public void openPushSetup(PluginCall call) {
+        try {
+            String ticket=java.util.UUID.fromString(call.getString("ticket","")).toString();
+            android.net.Uri uri=android.net.Uri.parse(SessionTransport.ORIGIN+"/ket-noi#"+ticket);
+            Intent setup=new Intent(Intent.ACTION_VIEW,uri).setPackage("com.android.chrome");
+            try { getActivity().startActivity(setup); }
+            catch(android.content.ActivityNotFoundException noChrome) {
+                getActivity().startActivity(new Intent(Intent.ACTION_VIEW,uri));
+            }
+            call.resolve();
+        } catch(Exception e) { call.reject("Không mở được trình duyệt. Hãy cài Chrome rồi thử lại."); }
+    }
     @PluginMethod public void settings(PluginCall call) {
         try {
             Intent target=new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

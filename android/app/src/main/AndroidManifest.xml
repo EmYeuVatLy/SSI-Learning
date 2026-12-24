@@ -24,6 +24,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ssitraining" android:host="inbox" />
+            </intent-filter>
         </activity>
 
         <service android:name=".PhoneAlertJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
