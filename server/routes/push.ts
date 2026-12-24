@@ -1,3 +1,4 @@
+import {androidOptions,fcmRegistration,sendFcm} from '../fcm.ts';
 import {Hono} from 'hono';
 import {decodeJwt} from 'jose';
 import {z} from 'zod';
@@ -42,6 +43,10 @@ function category(path='') {
   return 'Bạn có thông báo mới. Chạm để mở hộp thông báo.';
 }
 async function send(env:AppEnvBindings,target:Target) {
+  if(target.endpoint.startsWith('fcm:')) {
+    return sendFcm(env,target.endpoint.slice(4),(target.keys as {binding?:string}).binding??'',
+      target.id?category(target.path):'Đã kết nối thông báo trực tiếp trên Android.',target.id||'test');
+  }
   const pair=keys(env);
   if(!pair || !subscription.safeParse(target).success) throw new Error('Invalid push target');
   const {generateRequestDetails}=await import('web-push');
@@ -90,7 +95,19 @@ pushRoutes.post('/complete',async c=>{
 pushRoutes.post('/device/:action',verifyOriginAndCsrf,requireAuth,async c=>{
   const env=c.get('env'),user=c.get('user');
   const session=z.uuid().safeParse(decodeJwt(user.accessToken).session_id);
-  if(!session.success || !keys(env)) return c.json({message:'Chưa thể bật thông báo tức thời.'},503);
+  if(!session.success || (!keys(env)&&!androidOptions(env))) return c.json({message:'Chưa thể bật thông báo tức thời.'},503);
+  if(c.req.param('action')==='android'){
+    return c.json({options:androidOptions(env)});
+  }
+  if(c.req.param('action')==='fcm'){
+    if(!androidOptions(env))return c.json({message:'Máy chủ chưa cấu hình Firebase.'},503);
+    const input=fcmRegistration.safeParse(await c.req.json().catch(()=>null));
+    if(!input.success || input.data.userId!==user.id)return c.json({message:'Đăng ký không hợp lệ.'},400);
+    const registered=await rpc(env,'subscribe',{endpoint:'fcm:'+input.data.token,keys:{binding:input.data.binding},
+      session:session.data,user:user.id});
+    if(!registered)return c.json({message:'Hãy đăng nhập lại.'},403);
+    return c.json({enabled:true});
+  }
   const action=z.enum(['status','subscribe','disable','pair','test']).safeParse(c.req.param('action'));
   if(!action.success) return c.json({message:'Thao tác không hợp lệ.'},400);
   const body=await c.req.json().catch(()=>null);

@@ -23,3 +23,5 @@ android/local.properties
 *.jks
 *.keystore
 artifacts/
+**/google-services.json
+**/*firebase-adminsdk*.json

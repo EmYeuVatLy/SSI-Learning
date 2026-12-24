@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {randomUUID,randomBytes} from 'node:crypto';
+import {randomUUID,randomBytes,generateKeyPairSync} from 'node:crypto';
 import {generateVAPIDKeys} from 'web-push';
 import {api,createFixture,rootDb,row} from './helpers/qa.ts';
 import {trustedEndpoint} from '../server/routes/push.ts';
@@ -69,6 +69,60 @@ test('device binding, session revocation, unread delivery, retry protection and 
     globalThis.fetch=before;
     if(backup===undefined) delete process.env.SSI_WEB_PUSH_KEYS;
     else process.env.SSI_WEB_PUSH_KEYS=backup;
+    await f.cleanup();
+  }
+});
+
+test('Android uses FCM HTTP v1 for the current session and removes only an unregistered token',async()=>{
+  const backup=process.env.SSI_FCM_ANDROID,before=globalThis.fetch;
+  const f=await createFixture();
+  const projectId='ssi-fcm-test',binding=randomUUID(),token=randomBytes(96).toString('base64url');
+  const options={projectId,appId:'1:123:android:abc',senderId:'123',apiKey:'AIza'+'X'.repeat(35)};
+  const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+  process.env.SSI_FCM_ANDROID=JSON.stringify({...options,email:'push@ssi-fcm-test.iam.gserviceaccount.com',
+    privateKey:privateKey.export({type:'pkcs8',format:'pem'})});
+  const call=(action:string,data:object={})=>api(f.learner,'/push/device/'+action,'POST',data);
+  const sub={token,binding,userId:f.learner.id};
+  const sent:Request[]=[];
+  let error='';
+  try{
+    globalThis.fetch=async(input,init)=>{
+      if(String(input)==='https://oauth2.googleapis.com/token')return Response.json({access_token:'qa-only',expires_in:3600});
+      if(String(input)==='https://fcm.googleapis.com/v1/projects/'+projectId+'/messages:send'){
+        sent.push(new Request(input,init));
+        return error?Response.json({error:{details:[{errorCode:error}]}},{status:404}):Response.json({name:'sent'});
+      }
+      return before(input,init);
+    };
+    assert.deepEqual(await (await call('android')).json(),{options});
+    assert.equal((await call('fcm',{...sub,userId:f.peer.id})).status,400);
+    assert.equal((await call('fcm',{...sub,token:'https://example.org'})).status,400);
+    assert.equal((await call('fcm',sub)).status,200);
+    assert.equal((await call('test')).status,200);
+    const first=await sent[0].json();
+    assert.equal(first.message.data.binding,binding);
+    assert.equal(first.message.token,token);
+    assert.equal(first.message.android.restricted_package_name,'vn.ssitraining.pilot');
+    assert.equal(first.message.data.tag,'test');
+    assert.equal(sent[0].headers.get('authorization'),'Bearer qa-only');
+    const record=await row<{id:string}>(rootDb.from('notifications').insert({
+      recipient_id:f.learner.id,target_space:'learner',title:'private title',detail:'private detail',link_path:'/hoc-vien/cham-cong'
+    }).select('id').single());
+    const ticket=execFileSync('docker',['exec','supabase_db_ssi-training-web','psql','-U','postgres','-At','-c',
+      "select ticket from ssi_push.queue where notification_id='"+record.id+"'"],{encoding:'utf8'}).trim();
+    assert.equal((await api(f.peer,'/push/deliver','POST',{ticket})).status,200);
+    const automatic=await sent[1].json();
+    assert.equal(automatic.message.data.tag,record.id);
+    assert(!JSON.stringify(automatic).includes('private'));
+    for(const code of ['NOT_FOUND','UNREGISTERED']){
+      error=code;
+      assert.equal((await call('fcm',sub)).status,200);
+      assert.equal((await call('test')).status,code==='UNREGISTERED'?410:503);
+      assert.deepEqual(await (await call('status')).json(),{enabled:code!=='UNREGISTERED'});
+    }
+  }finally{
+    globalThis.fetch=before;
+    if(backup===undefined)delete process.env.SSI_FCM_ANDROID;else process.env.SSI_FCM_ANDROID=backup;
     await f.cleanup();
   }
 });
