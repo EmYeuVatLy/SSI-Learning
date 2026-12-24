@@ -71,6 +71,8 @@ final class PhoneAlerts {
         if(newest==null) return;
         String title=newest.getString("title"), detail=newest.getString("detail");
         if(count>1) { detail=title+" · "+detail; title="Bạn có "+count+" thông báo mới"; }
+        // Android may group the sample and the inbox alert behind a launcher-only summary.
+        manager(c).cancel(TEST);
         show(c,MESSAGE,title,detail);
         store(c).edit().putLong("since",latest).commit();
     }
