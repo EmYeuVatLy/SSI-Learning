@@ -19,6 +19,7 @@ import {
 } from '../common/UiPrimitives';
 
 interface LearnerAttendanceProps {
+  recordId?: string;
   state: LmsStoreState;
   actor: UserProfile;
   onRunMutation:(fn:()=>Promise<unknown>,message?:string)=>Promise<boolean>;
@@ -30,7 +31,7 @@ interface LearnerAttendanceProps {
   ) => Promise<boolean>;
 }
 
-export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
+export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({ recordId,
   state,
   actor,
   onRunMutation,
@@ -38,6 +39,12 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
   onClockOut,
   onRequestAdjustment,
 }) => {
+  const selectedRow = React.useRef<HTMLTableRowElement>(null);
+  React.useEffect(() => {
+    if (!recordId) return;
+    selectedRow.current?.focus({preventScroll:true});
+    selectedRow.current?.scrollIntoView({block:'center'});
+  }, [recordId]);
   const [vnClock, setVnClock] = useState(() => getVietnamNowParts(new Date(serverNow())));
   const [requestMode, setRequestMode] = useState<WorkRequestMode | null>(null);
   const [historyFilter, setHistoryFilter] = useState('all');
@@ -286,7 +293,8 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({
         {history.length ? <div className="overflow-x-auto" role="region" aria-label="Lịch sử chấm công" tabIndex={0}>
           <table className="w-full text-left border-collapse">
             <thead><tr>{['Ngày','Giờ tự khai','Giờ xác nhận','Trạng thái','Kết luận','Thao tác'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-            <tbody>{history.map(rec => <tr key={rec.id}>
+            <tbody>{history.map(rec => <tr key={rec.id} data-calendar-target={rec.id===recordId?'true':undefined}
+              ref={rec.id === recordId ? selectedRow : undefined} tabIndex={rec.id === recordId ? -1 : undefined}>
               <td>{formatVnDate(rec.date)}</td>
               <td>{rec.selfClockIn || '—'} – {rec.selfClockOut || (rec.date < serverToday ? 'Thiếu giờ ra' : 'Chưa bấm')}</td>
               <td>{rec.verifiedClockIn || rec.verifiedClockOut ? `${rec.verifiedClockIn || '—'} – ${rec.verifiedClockOut || '—'}` : '—'}</td>

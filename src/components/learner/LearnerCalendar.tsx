@@ -25,6 +25,7 @@ import { Modal, Panel } from '../common/UiPrimitives';
 import { TrainingRegistrations } from '../common/TrainingRegistrations';
 
 interface LearnerCalendarProps {
+  searchDay?: { date: string; entryId?: string };
   state: LmsStoreState;
   actor: UserProfile;
   onOpenCourse: (courseId: string, tab?: CourseTabKey, itemId?: string) => void;
@@ -33,15 +34,16 @@ interface LearnerCalendarProps {
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
-export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({ state, actor, onOpenCourse, onRunMutation }) => {
+export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({ state, actor, onOpenCourse, onRunMutation, searchDay }) => {
   const serverToday = state.serverVnNow.date;
-  const initYear = Number(serverToday.slice(0, 4)) || new Date().getFullYear();
-  const initMonth = (Number(serverToday.slice(5, 7)) || new Date().getMonth() + 1) - 1;
+  const initialDay = searchDay?.date || serverToday;
+  const initYear = Number(initialDay.slice(0, 4)) || new Date().getFullYear();
+  const initMonth = (Number(initialDay.slice(5, 7)) || new Date().getMonth() + 1) - 1;
 
   const [selectedCourseId, setSelectedCourseId] = useState<string>('all');
   const [year, setYear] = useState<number>(initYear);
   const [month, setMonth] = useState<number>(initMonth);
-  const [selectedDay, setSelectedDay] = useState<string | null>(serverToday);
+  const [selectedDay, setSelectedDay] = useState<string | null>(initialDay);
   const [holidayForm, setHolidayForm] = useState(false),
     [holidayTitle, setHolidayTitle] = useState(''),
     [holidayStart, setHolidayStart] = useState(serverToday),
@@ -66,7 +68,8 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({ state, actor, 
     [entryDate, setEntryDate] = useState(`${serverToday}T09:00`);
   const [entryKind, setEntryKind] = useState<CalendarEntryRow['kind']>('Ghi chú'),
     [entryVisibility, setEntryVisibility] = useState<'personal' | 'course'>(staff ? 'course' : 'personal');
-  const [selectedEntry, setSelectedEntry] = useState<CalendarEntryRow | null>(null),
+  const [selectedEntry, setSelectedEntry] = useState<CalendarEntryRow | null>(() =>
+    state.calendarEntries.find(e => e.id === searchDay?.entryId && (e.visibility !== 'personal' || e.ownerId === actor.id)) ?? null),
     [saving, setSaving] = useState(false);
 
   const [editId, setEditId] = useState<string | null>(null);
@@ -79,6 +82,11 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({ state, actor, 
   const [expandedDay, setExpandedDay] = useState(false);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [highlightedRegistrationId, setHighlightedRegistrationId] = useState<string | null>(null);
+  React.useEffect(() => {
+    if (searchDay && !searchDay.entryId) {
+      document.querySelector('[data-calendar-panel="day"]')?.scrollIntoView({ block: 'center' });
+    }
+  }, [searchDay]);
   const personal = entryVisibility === 'personal';
   const [date, time] = entryDate.split('T');
   function editNote(e: CalendarEntryRow) {

@@ -27,13 +27,14 @@ import { EmptyState, Modal, Panel, StatusTag, mapWorkflowTone } from '../common/
 import { PasswordInput } from '../common/PasswordInput';
 
 interface AdminPeopleProps {
+  initialQuery?: string;
   state: LmsStoreState;
   actor: UserProfile;
   onRunMutation: (fn: () => Promise<unknown>, successMessage?: string) => Promise<boolean>;
 }
 
-export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMutation }) => {
-  const [query, setQuery] = useState('');
+export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMutation, initialQuery = '' }) => {
+  const [query, setQuery] = useState(initialQuery);
   const [showArchived, setShowArchived] = useState(false);
   const [roleFilter,setRoleFilter]=useState("all");
   const [roleUser,setRoleUser]=useState<UserProfile|null>(null);

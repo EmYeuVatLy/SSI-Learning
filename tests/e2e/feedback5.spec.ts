@@ -154,12 +154,14 @@ test("admin edits course roadmap and learner submits text plus an arbitrary file
     await admin
       .getByRole("button", { name: "Lưu lộ trình", exact: true })
       .click();
+    await admin.locator("summary").filter({hasText:"Xây kênh"}).click();
     await expect(
       admin.getByText("Nộp kế hoạch xây kênh QA", { exact: true }),
     ).toBeVisible();
     await login(learner, f.learner);
     await course(learner);
     await learner.getByRole("tab", { name: "Lộ trình", exact: true }).click();
+    await learner.locator("summary").filter({hasText:"Xây kênh"}).click();
     await learner
       .getByLabel("Bài nộp Xây kênh", { exact: true })
       .fill("Kế hoạch thực hiện của học viên QA");
@@ -182,6 +184,7 @@ test("admin edits course roadmap and learner submits text plus an arbitrary file
     ).toBeVisible();
     await learner.reload();
     await learner.getByRole("tab", { name: "Lộ trình", exact: true }).click();
+    await learner.locator("summary").filter({hasText:"Xây kênh"}).click();
     await expect(
       learner.getByText("Kế hoạch thực hiện của học viên QA", { exact: true }),
     ).toBeVisible();

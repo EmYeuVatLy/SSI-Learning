@@ -1,6 +1,6 @@
 /* QA-only workflow state, shared between the two local preview accounts. */
 import { randomUUID } from 'node:crypto';
-export function createSupplementalWorkflowsPreview({courses,enrollments,profiles,memberships,checklistItems}) {
+export function createSupplementalWorkflowsPreview({courses,enrollments,profiles,memberships,checklistItems,materials=[],materialProgress=[]}) {
  const now=()=>new Date().toISOString();
  const items=[],rules=[],events=[],files=new Map();
  const MAX=15*1024*1024,allowedMime=new Set(["application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","text/plain","text/csv","image/png","image/jpeg"]);
@@ -14,7 +14,10 @@ export function createSupplementalWorkflowsPreview({courses,enrollments,profiles
  const enrolled=(cid,id)=>enrollments.some(e=>e.course_id===cid&&e.user_id===id&&e.status==='active');
  const canAccess=(role,id,cid)=>courses.some(c=>c.id===cid)&&(role==='admin'||role==='learner'&&enrolled(cid,id));
  const validDate=d=>d===null||typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
- const scope=(role,id)=>({supportTickets:tickets.filter(t=>role==='admin'||t.user_id===id)});
+ const roadmapSubmissions=[];
+ const scope=(role,id)=>({
+  roadmapSubmissions:roadmapSubmissions.filter(s=>role==='admin'||s.learner_id===id && enrolled(s.course_id,id)),
+  supportTickets:tickets.filter(t=>role==='admin'||t.user_id===id)});
  const makeItem=(courseId,learnerId,createdBy,title,instructions,dueOn,ruleId=null)=>({id:randomUUID(),course_id:courseId,learner_id:learnerId,created_by:createdBy,title,instructions,due_on:dueOn,status:'Chưa nộp',evidence:'',evidence_file_id:null,rule_id:ruleId,review_note:'',reviewed_by:null,reviewed_at:null,revision:1,created_at:now(),updated_at:now()});
  // Separate from the fixed KPI checklist seed. No shared KPI calculation reads these rows.
  if(enrolled('m1','learner-1'))items.push(makeItem('m1','learner-1','admin-1','Tóm tắt bản tin thị trường','Chuẩn bị 3 nhận định và nguồn thông tin để trao đổi trong buổi đào tạo.','2026-12-25'));
@@ -29,7 +32,9 @@ export function createSupplementalWorkflowsPreview({courses,enrollments,profiles
    items.unshift(makeItem(courseId,lid,rule.created_by,rule.title,rule.instructions,rule.due_on,rule.id));changed=true;
   }return changed;
  }
- const canReadFile=(role,id,f)=>f.owner_id===id||role==='admin'&&items.some(i=>i.id===f.entity_id&&i.evidence_file_id===f.id);
+ const canReadFile=(role,id,f)=>f.owner_id===id||role==='admin'&&(
+   items.some(i=>i.id===f.entity_id&&i.evidence_file_id===f.id)||
+   roadmapSubmissions.some(s=>s.attachments.some(a=>a.fileId===f.id)));
  async function transfer(role,id,path,method,req,res){
   const match=path.match(/^\/__qa-supplemental-file\/(upload|download)\/([^/]+)\/([^/]+)$/);
   if(!match)return false;
@@ -48,6 +53,51 @@ export function createSupplementalWorkflowsPreview({courses,enrollments,profiles
   }return send(405);
  }
  function handle(role,id,path,method,d) {
+  const toggle=path.match(/^\/api\/materials\/([^/]+)\/toggle$/);
+  if(toggle && method==='POST'){
+   const material=materials.find(m=>m.id===toggle[1]);
+   if(role!=='learner'||!material||!eligible(material.course_id,id))return fail('Không có quyền cập nhật học liệu.',403);
+   const index=materialProgress.findIndex(p=>p.material_id===material.id&&p.user_id===id);
+   if(index<0)materialProgress.push({material_id:material.id,user_id:id});
+   else materialProgress.splice(index,1);
+   return ok({completed:index<0},200,true);
+  }
+  const plan=path.match(/^\/api\/courses\/([^/]+)\/(roadmap|roadmap-submissions)$/);
+  if(plan){
+   const course=courses.find(c=>c.id===plan[1]);
+   if(!course||!canAccess(role,id,course.id))return fail('Không tìm thấy khóa học.',404);
+   if(plan[2]==='roadmap'&&method==='PUT'&&role==='admin'){
+    const phases=d.phases;
+    if(!Array.isArray(phases)||!phases.length||phases.length>50||phases.some(p=>!text(p?.id,1,100)||!text(p.title,2,160)||
+      !text(p.weekLabel,1,100)||!text(p.targetOutcome,0,5000)||!['Hoàn thành','Đang thực hiện','Sắp tới'].includes(p.status))||
+      new Set(phases.map(p=>p.id)).size!==phases.length)return fail('Lộ trình không hợp lệ.');
+    if(roadmapSubmissions.some(s=>s.course_id===course.id&&!phases.some(p=>p.id===s.phase_id)))return fail('Hãy giữ giai đoạn đã có bài nộp.',409);
+    course.roadmap=phases;
+    return ok({ok:true},200,true);
+   }
+   if(plan[2]!=='roadmap-submissions'||method!=='POST'||role!=='learner'||course.status!=='Đang mở')return fail('Không có quyền thực hiện.',403);
+   const prior=roadmapSubmissions.find(s=>s.course_id===course.id&&s.phase_id===d.phaseId&&s.learner_id===id);
+   if(prior&&prior.status!=='Yêu cầu sửa')return fail('Bài này đã được nộp.',409);
+   const attached=d.attachments||[];
+   if(!course.roadmap?.some(p=>p.id===d.phaseId)||!Array.isArray(attached)||attached.length>10||
+     (!text(d.content,0,20000)||(!d.content.trim()&&!attached.length)))return fail('Hãy nhập nội dung hoặc đính kèm tệp.');
+   if(attached.some(a=>{
+    const f=files.get(a.fileId);
+    return !f?.uploaded_at||f.owner_id!==id||f.course_id!==course.id||f.entity_id!==course.id;
+   }))return fail('Tệp đính kèm không hợp lệ.');
+   const submission=prior||{id:randomUUID(),course_id:course.id,learner_id:id,phase_id:d.phaseId};
+   Object.assign(submission,{content:d.content||'',attachments:attached,submitted_at:now(),status:'Đã nộp',feedback:''});
+   if(!prior)roadmapSubmissions.push(submission);
+   return ok({submission},200,true);
+  }
+  const review=path.match(/^\/api\/roadmap-submissions\/([^/]+)\/review$/);
+  if(review&&method==='POST'){
+   const submission=roadmapSubmissions.find(s=>s.id===review[1]);
+   if(role!=='admin'||!submission)return fail('Không có quyền duyệt bài.',403);
+   if(!['Đã duyệt','Yêu cầu sửa'].includes(d.status)||!text(d.feedback,2,5000))return fail('Nhận xét không hợp lệ.');
+   Object.assign(submission,{status:d.status,feedback:d.feedback.trim()});
+   return ok({submission},200,true);
+  }
   const list=path.match(/^\/api\/practice\/courses\/([^/]+)\/supplemental-checklist$/);
   const transition=path.match(/^\/api\/practice\/supplemental-checklist\/([^/]+)\/transition$/);
   const support=path.match(/^\/api\/reports\/support-tickets(?:\/([^/]+)(\/transition)?)?$/);
@@ -55,11 +105,13 @@ export function createSupplementalWorkflowsPreview({courses,enrollments,profiles
   const enroll=path.match(/^\/api\/courses\/([^/]+)\/enroll-bulk$/);
   const removeEnrollment=path.match(/^\/api\/courses\/([^/]+)\/remove-learner$/);
   const fileAction=path.match(/^\/api\/files\/([^/]+)\/(complete|download-url)$/);
-  if(path==='/api/files/upload-url'&&method==='POST'&&d.entityType==='supplemental_evidence'){
-   const i=items.find(x=>x.id===d.entityId);
+  if(path==='/api/files/upload-url'&&method==='POST'&&['supplemental_evidence','roadmap_evidence'].includes(d.entityType)){
+   const roadmap=d.entityType==='roadmap_evidence';
+   const i=roadmap ? {id:d.courseId,course_id:d.courseId,learner_id:id,status:'Chưa nộp'} : items.find(x=>x.id===d.entityId);
+   if(roadmap&&d.entityId!==d.courseId)return fail('Khóa học không hợp lệ.');
    if(role!=='learner'||!i||i.learner_id!==id||i.course_id!==d.courseId||!eligible(i.course_id,id)||courses.find(c=>c.id===i.course_id)?.status!=='Đang mở'||!['Chưa nộp','Yêu cầu sửa'].includes(i.status))return fail('Không có quyền tải tệp.',403);
-   if(!allowedMime.has(d.mimeType)||!text(d.originalName,1,200)||!Number.isInteger(d.sizeBytes)||d.sizeBytes<1||d.sizeBytes>MAX)return fail('Tệp không hợp lệ.');
-   const f={id:randomUUID(),owner_id:id,entity_id:i.id,course_id:i.course_id,original_name:d.originalName,mime_type:d.mimeType,size_bytes:d.sizeBytes,token:randomUUID(),uploaded_at:null,bytes:null};
+   if((roadmap ? !/^[a-z0-9.+-]+\/[a-z0-9._+-]+$/i.test(d.mimeType) : !allowedMime.has(d.mimeType))||!text(d.originalName,1,200)||!Number.isInteger(d.sizeBytes)||d.sizeBytes<1||d.sizeBytes>MAX)return fail('Tệp không hợp lệ.');
+   const f={id:randomUUID(),owner_id:id,entity_id:i.id,course_id:i.course_id,original_name:d.originalName,mime_type:d.mimeType||'application/octet-stream',size_bytes:d.sizeBytes,token:randomUUID(),uploaded_at:null,bytes:null};
    files.set(f.id,f);return ok({file:{id:f.id,original_name:f.original_name},signedUrl:'/__qa-supplemental-file/upload/'+f.id+'/'+f.token,token:f.token});
   }
   if(fileAction){

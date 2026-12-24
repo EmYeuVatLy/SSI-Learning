@@ -31,9 +31,11 @@ export function AdminCourseOverview({course,state,onManage,selectTab}:Context & 
         <Action run={()=>selectTab('training')}><BookOpen size={17}/> Học liệu, bài tập &amp; đào tạo</Action>
         <Action run={()=>selectTab('exam')}><ClipboardCheck size={17}/> Kỳ kiểm tra</Action>
         <Action run={()=>onManage('manual')}><Plus size={17}/> Bổ sung điểm</Action>
+        <Action run={()=>selectTab('roadmap')}>Lộ trình</Action>
         <Action run={()=>selectTab('journal_kpi')}>Nhật ký &amp; KPI</Action>
         <Action run={()=>selectTab('checklist')}>Checklist</Action>
         <Action run={()=>selectTab('mentoring')}>Kèm cặp</Action>
+        <Action run={()=>selectTab('status')}>Hiện trạng</Action>
       </div>
     </Panel>
     <Panel className="v4-card"><div className="v4-card-head"><h2>Lịch đào tạo</h2><button className="v4-link" onClick={()=>selectTab('training')}>Quản lý lịch</button></div>
@@ -42,19 +44,19 @@ export function AdminCourseOverview({course,state,onManage,selectTab}:Context & 
   </div>;
 }
 
-export function AdminTrainingContent({course,state,onManage,download,initialItemId}:Context & {download:(id?:string|null,name?:string)=>Promise<void>;initialItemId?:string}) {
+export function AdminTrainingContent({course,state,onManage,download,initialItemId,hideSection}:Context & {hideSection:(index:number)=>boolean;download:(id?:string|null,name?:string)=>Promise<void>;initialItemId?:string}) {
   const sessions=state.trainingSessions.filter(s=>s.courseId===course.id).sort((a,b)=>a.sessionOrder-b.sessionOrder);
   const head=(label:string,actions:React.ReactNode)=><div className="v4-card-head v4-course-section-head"><h2>{label}</h2><div className="v4-actions">{actions}</div></div>;
   return <>
-    <Panel className="v4-card v4-course-admin-table">
+    <Panel id="training-0" hidden={hideSection(0)} className="v4-card v4-course-admin-table">
       {head('Học liệu & bài giảng',<Action primary run={()=>onManage('material')}><Plus size={16}/> Thêm học liệu</Action>)}
-      {course.materials.length?<div className="overflow-x-auto"><table><thead><tr><th>Học liệu</th><th>Loại</th><th>Thời lượng</th><th>Đã học</th><th>Thao tác</th></tr></thead><tbody>{course.materials.map(m=><tr key={m.id}><td><strong>{m.title}</strong>{m.summary&&<small>{m.summary}</small>}</td><td>{m.type}</td><td>{m.durationLabel}</td><td>{m.completedByLearnerIds.filter(id=>course.enrolledUserIds.includes(id)).length}/{course.enrolledUserIds.length}</td><td>{m.fileId&&<button className="v4-link" onClick={()=>void download(m.fileId,m.title)}>Tải tài liệu</button>}{m.externalUrl&&<a className="v4-link" href={m.externalUrl} target="_blank" rel="noopener noreferrer">Mở liên kết</a>}{!m.fileId&&!m.externalUrl&&'—'}</td></tr>)}</tbody></table></div>:<Empty label="Chưa có học liệu"/>}
+      {course.materials.length?<div className="overflow-x-auto"><table><thead><tr><th>Học liệu</th><th>Loại</th><th>Thời lượng</th><th>Đã học</th><th>Thao tác</th></tr></thead><tbody>{course.materials.map(m=><tr key={m.id} id={'course-material-'+m.id} tabIndex={-1} data-calendar-target={initialItemId===m.id?'true':undefined}><td><strong>{m.title}</strong>{m.summary&&<small>{m.summary}</small>}</td><td>{m.type}</td><td>{m.durationLabel}</td><td>{m.completedByLearnerIds.filter(id=>course.enrolledUserIds.includes(id)).length}/{course.enrolledUserIds.length}</td><td>{m.fileId&&<button className="v4-link" onClick={()=>void download(m.fileId,m.title)}>Tải tài liệu</button>}{m.externalUrl&&<a className="v4-link" href={m.externalUrl} target="_blank" rel="noopener noreferrer">Mở liên kết</a>}{!m.fileId&&!m.externalUrl&&'—'}</td></tr>)}</tbody></table></div>:<Empty label="Chưa có học liệu"/>}
     </Panel>
-    <Panel className="v4-card v4-course-admin-table">
+    <Panel id="training-1" hidden={hideSection(1)} className="v4-card v4-course-admin-table">
       {head('Bài tập nộp trực tuyến',<><Action run={()=>onManage('submissions')}>Chấm bài</Action><Action primary run={()=>onManage('assignment')}><Plus size={16}/> Tạo bài tập</Action></>)}
       {course.assignments.length?<div className="overflow-x-auto"><table><thead><tr><th>Bài tập</th><th>Hạn nộp</th><th>Tỷ trọng</th><th>Bài đã nộp</th><th>Chờ chấm</th><th>Điểm</th><th>Thao tác</th></tr></thead><tbody>{course.assignments.map(a=><tr key={a.id}><td><strong>{a.title}</strong></td><td>{formatVnDateTime(a.dueDate)}</td><td>{a.weight}%</td><td>{a.submissions.filter(s=>s.status==='Đã nộp'||s.status==='Đã chấm').length}</td><td>{a.submissions.filter(s=>s.status==='Đã nộp').length}</td><td><StatusTag label={a.isHiddenScore?'Đang ẩn':'Theo kết quả chấm'} tone={a.isHiddenScore?'neutral':'success'}/></td><td><button className="v4-link" onClick={()=>onManage('submissions',a.id)}>Xem bài nộp</button></td></tr>)}</tbody></table></div>:<Empty label="Chưa có bài tập"/>}
     </Panel>
-    <Panel className="v4-card v4-course-admin-table">
+    <Panel id="training-2" hidden={hideSection(2)} className="v4-card v4-course-admin-table">
       {head('Buổi đào tạo & điểm danh',<><Action run={()=>onManage('sessions')}>Điểm danh</Action><Action primary run={()=>onManage('session')}><Plus size={16}/> Thêm buổi đào tạo</Action></>)}
       {sessions.length?<div className="overflow-x-auto"><table><thead><tr><th>Buổi đào tạo</th><th>Thời gian</th><th>Địa điểm</th><th>Điểm danh</th><th>Thao tác</th></tr></thead><tbody>{sessions.map(s=><tr key={s.id} id={'course-session-'+s.id} tabIndex={-1} data-calendar-target={initialItemId===s.id?'true':undefined}><td><strong>{s.title}</strong></td><td>{formatVnDateTime(s.scheduledStart)}<small>Đến {formatVnDateTime(s.scheduledEnd)}</small></td><td>{s.locationOrLink||'—'}</td><td>{state.sessionAttendance.filter(a=>a.sessionId===s.id&&a.status!=='Chưa điểm danh').length}/{course.enrolledUserIds.length}</td><td><div className="v4-actions"><button className="v4-link" onClick={()=>onManage('session',s.id)}>Sửa lịch</button><button className="v4-link" onClick={()=>onManage('sessions',s.id)}>Điểm danh</button></div></td></tr>)}</tbody></table></div>:<Empty label="Chưa có buổi đào tạo"/>}
     </Panel>

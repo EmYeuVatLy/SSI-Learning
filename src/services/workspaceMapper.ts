@@ -765,6 +765,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     detail: String(n.detail).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3/$2/$1'),
     createdAt: formatVnDateTime(String(n.created_at)),
     read: Boolean(n.read_at),
+    eventKey: n.event_key ?? undefined,
     linkPath: n.link_path ? String(n.link_path) : undefined,
   }));
 

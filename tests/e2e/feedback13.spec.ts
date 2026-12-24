@@ -88,7 +88,8 @@ test("sidebar collapses, submission validates both fields and pending status is 
   );
   const status = page.getByText("Chờ chấm bài", { exact: true });
   await expect(status).toBeVisible();
-  await expect(status.locator("..")).toHaveClass(/amber/);
+  await expect(status).toHaveAttribute("data-tone", "warning");
+  await expect(status).toHaveCSS("background-color", "rgb(255, 244, 219)");
   await page.screenshot({ path: ".review/feedback13-submission.png" });
 });
 test("forum creation uses a modal editor and safely renders formatting", async ({
@@ -244,7 +245,10 @@ test("quiz displays its opening window and starts fullscreen after opening", asy
   await login(page, f.learner);
   await course(page);
   await page.getByRole("tab", { name: "Kỳ kiểm tra", exact: true }).click();
-  await expect(page.getByText(/Thời gian tham gia:/)).toBeVisible();
+  const quiz = page.getByRole("article").filter({ hasText: "Kiểm tra theo lịch QA" });
+  await expect(quiz.getByText("Chưa mở", { exact: true })).toBeVisible();
+  await expect(quiz.getByText(/^Mở bài \d/)).toBeVisible();
+  await expect(quiz.getByText(/^Đóng bài \d/)).toBeVisible();
   await page
     .getByRole("button", { name: "Mở bài kiểm tra", exact: true })
     .click();

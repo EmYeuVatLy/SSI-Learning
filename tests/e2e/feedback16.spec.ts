@@ -81,12 +81,30 @@ test('course content appends in creation order and history stays out of navigati
     await login(page, f.learner);
     await openQaCourse(page, f);
     await expect(page.getByRole('tab', { name: 'Lịch sử' })).toHaveCount(0);
-    for (const title of ['QA tài liệu', 'QA bài tập', 'QA đề']) {
+    await page.getByRole('tab', { name: 'Đào tạo', exact: true }).click();
+    const filters = page.getByRole('group', { name: 'Lọc nội dung đào tạo' });
+    for (const [title, category] of [['QA tài liệu', 'Học liệu'], ['QA bài tập', 'Bài tập'], ['QA đề', 'Kỳ kiểm tra']]) {
+      if (category === 'Kỳ kiểm tra') {
+        await page.getByRole('tab', { name: category, exact: true }).click();
+      } else {
+        const filter = filters.getByRole('button', { name: category, exact: true });
+        await filter.click();
+        await expect(filter).toHaveAttribute('aria-pressed', 'true');
+        const other = page.getByText(category === 'Học liệu' ? 'QA bài tập Z' : 'QA tài liệu Z', { exact: true });
+        await expect(other).toBeHidden();
+      }
       const a = page.getByText(title + ' Z', { exact: true }),
         b = page.getByText(title + ' A', { exact: true });
       await expect(a).toBeVisible();
       await expect(b).toBeVisible();
       expect((await a.boundingBox())!.y).toBeLessThan((await b.boundingBox())!.y);
+      if (category !== 'Kỳ kiểm tra') {
+        const filter = filters.getByRole('button', { name: category, exact: true });
+        await filter.click();
+        await expect(filter).toHaveAttribute('aria-pressed', 'false');
+        await expect(page.getByRole('heading', { name: 'Học liệu & bài giảng' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Bài tập nộp trực tuyến' })).toBeVisible();
+      }
     }
   } finally {
     await f.cleanup();

@@ -1,3 +1,6 @@
+import { resolveNotices } from './utils/activity';
+import type { AppNotification } from './types/lms';
+import type { SearchTarget } from './components/layout/SystemSearch';
 import {InstallBanner, UpdatePrompt} from './components/common/PwaControls';
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { AlertCircle, LoaderCircle, RefreshCw } from 'lucide-react';
@@ -98,12 +101,17 @@ export default function App() {
   const [actor, setActor] = useState<UserProfile | null>(null);
   const currentActorId=useRef<string|null>(null);
   currentActorId.current=actor?.id||null;
-  const [state, setState] = useState<LmsStoreState | null>(null);
+  const [workspace, setState] = useState<LmsStoreState | null>(null);
+  const state = useMemo(() => workspace && actor
+    ? { ...workspace, notifications: resolveNotices(workspace, actor) }
+    : workspace, [workspace, actor]);
   const [bootLoading, setBootLoading] = useState(true);
   const [bootError, setBootError] = useState<string | null>(null);
 
   const [learnerNav, setLearnerNav] = useState<LearnerNavKey>('overview');
   const [adminNav, setAdminNav] = useState<AdminNavKey>('dashboard');
+  const [searchTarget, setSearchTarget] = useState<SearchTarget>();
+  const [searchVersion, setSearchVersion] = useState(0);
   const [activeCourseId, setActiveCourseId] = useState<string | null>(null);
   const [activeCourseTab, setActiveCourseTab] = useState<CourseTabKey>('overview');
   const [activeCourseItemId, setActiveCourseItemId] = useState<string | undefined>(undefined);
@@ -376,6 +384,23 @@ export default function App() {
     [actor, showToast]
   );
 
+  const handleSearchTarget = (target: SearchTarget) => {
+    if (!actor || actor.mustChangePassword || actor.role === 'manager') return;
+    if (hasDirtyForm() && !window.confirm('Có nội dung chưa lưu. Rời trang và bỏ phần chưa lưu?')) return;
+    clearDirtyForm();
+    setSearchTarget(target);
+    setSearchVersion(v => v + 1);
+    if (target.kind === 'course') handleOpenCourse(target.id, target.tab, target.item);
+    else if (target.kind === 'people') handleSelectAdminNav('people');
+    else if (space === 'learner') handleSelectLearnerNav(target.kind);
+    else handleSelectAdminNav(target.kind);
+  };
+
+  useEffect(() => {
+    const nav = space === 'learner' ? learnerNav : adminNav;
+    if (searchTarget && searchTarget.kind !== 'course' && searchTarget.kind !== nav) setSearchTarget(undefined);
+  }, [space, learnerNav, adminNav, searchTarget]);
+
   const handleOpenProfile = useCallback(() => {
     if (!actor) return;
     if (actor.role === 'learner') {
@@ -405,12 +430,19 @@ export default function App() {
     showToast('error','Tài khoản đã được đăng xuất.','left');
   }, [showToast]);
 
-  const handleMarkNotificationRead = useCallback(
-    (id: string) => {
-      void runMutation(() => apiClient.markNotificationRead(id));
-    },
-    [runMutation]
-  );
+  const openNotification = (notice: AppNotification) => {
+    if (notice.targetSpace !== space) return;
+    if (!notice.read) void runMutation(() => apiClient.markNotificationRead(notice.id));
+    if (notice.target) return handleSearchTarget(notice.target);
+    const link = notice.linkTo;
+    if (link?.courseId) return handleOpenCourse(link.courseId);
+    if (link?.space === 'learner') return handleSelectLearnerNav(link.nav as LearnerNavKey);
+    if (link?.space === 'admin') return handleSelectAdminNav(link.nav as AdminNavKey);
+    if (notice.linkPath?.startsWith(space === 'learner' ? '/hoc-vien/' : '/quan-tri/')) {
+      window.history.pushState({}, '', notice.linkPath);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+  };
 
   const handleMarkAllRead = useCallback(() => {
     void runMutation(() => apiClient.markAllNotificationsRead(), 'Đã đánh dấu tất cả thông báo là đã đọc.');
@@ -518,6 +550,7 @@ export default function App() {
         breadcrumbs={breadcrumbs}
         onSelectLearnerNav={handleSelectLearnerNav}
         onSelectAdminNav={handleSelectAdminNav}
+        onSearchTarget={handleSearchTarget}
         onSelectBreadcrumb={(index) => {
           if (index === 0) {
             if (space === 'learner') handleSelectLearnerNav('overview');
@@ -529,8 +562,7 @@ export default function App() {
             else handleSelectAdminNav('courses');
           }
         }}
-        onOpenCourse={(courseId) => handleOpenCourse(courseId)}
-        onMarkNotificationRead={handleMarkNotificationRead}
+        onOpenNotification={openNotification}
         onMarkAllRead={handleMarkAllRead}
         onRunInboxMutation={runMutation}
         onOpenProfile={handleOpenProfile}
@@ -543,7 +575,7 @@ export default function App() {
           <>
             {learnerNav==='performance'&&<PerformanceDashboard key={actor.id+':'+actor.role} actor={actor} sync={workspaceSyncToken.current} learnerWorkspace={state} onOpenLearnerCourse={handleOpenCourse} onLearnerNavigate={handleSelectLearnerNav}/>}
             {learnerNav === 'overview' && (
-              <LearnerOverview
+              <LearnerOverview onOpenNotification={openNotification}
                 state={state}
                 actor={actor}
                 onOpenCourse={handleOpenCourse}
@@ -558,7 +590,7 @@ export default function App() {
               />
             )}
             {learnerNav === 'courses' && activeCourse && (
-              <CourseDetail
+              <CourseDetail key={searchVersion}
                 state={state}
                 actor={actor}
                 course={activeCourse}
@@ -573,7 +605,7 @@ export default function App() {
               />
             )}
             {learnerNav === 'attendance' && (
-              <LearnerAttendance
+              <LearnerAttendance key={searchVersion} recordId={searchTarget?.kind === 'attendance' ? searchTarget.id : undefined}
                 state={state}
                 actor={actor}
                 onRunMutation={runMutation}
@@ -598,7 +630,7 @@ export default function App() {
               />
             )}
             {learnerNav === 'calendar' && (
-              <LearnerCalendar
+              <LearnerCalendar key={searchVersion} searchDay={searchTarget?.kind === 'calendar' ? searchTarget : undefined}
                 state={state}
                 actor={actor}
                 onOpenCourse={handleOpenCourse}
@@ -641,7 +673,7 @@ export default function App() {
             )}
             {adminNav === 'courses' && activeCourse && actor.role !== 'manager' && (
               <AdminCourseDetail
-                key={activeCourse.id}
+                key={activeCourse.id + ':' + searchVersion}
                 state={state}
                 actor={actor}
                 course={activeCourse}
@@ -664,15 +696,15 @@ export default function App() {
               />
             )}
             {adminNav === 'people' && (
-              <AdminPeople
+              <AdminPeople key={searchVersion} initialQuery={searchTarget?.kind === 'people' ? searchTarget.code : undefined}
                 state={state}
                 actor={actor}
                 onRunMutation={runMutation}
               />
             )}
-            {adminNav==='calendar'&&actor.role!=='manager'&&<LearnerCalendar state={state} actor={actor} onOpenCourse={handleOpenCourse} onRunMutation={runMutation}/>}
+            {adminNav==='calendar'&&actor.role!=='manager'&&<LearnerCalendar key={searchVersion} searchDay={searchTarget?.kind === 'calendar' ? searchTarget : undefined} state={state} actor={actor} onOpenCourse={handleOpenCourse} onRunMutation={runMutation}/>}
             {adminNav === 'attendance' && (
-              <AdminAttendance
+              <AdminAttendance key={searchVersion} recordId={searchTarget?.kind === 'attendance' ? searchTarget.id : undefined}
                 state={state}
                 actor={actor}
                 onRunMutation={runMutation}

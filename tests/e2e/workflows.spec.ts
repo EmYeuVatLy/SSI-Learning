@@ -106,6 +106,14 @@ test('Admin adds and edits a training session; learner calendar uses the saved s
  }finally{await a.close();await b.close();}
 });
 
+async function openJournal(page:Page){
+ await page.getByRole('button',{name:/^Nhật ký KPI · /}).click();
+ const preview=page.getByRole('dialog',{name:/^Nhật ký · /});
+ for(const field of ['Tuần báo cáo','Hạn nộp','Điểm KPI']) await expect(preview.getByText(field,{exact:true})).toBeVisible();
+ await preview.getByRole('button',{name:'Mở nhật ký trong khóa',exact:true}).click();
+ await expect(preview).toHaveCount(0);
+ await expect(page.getByRole('heading',{name:'11 chỉ số KPI thực hành'})).toBeVisible();
+}
 test('Admin enters and reviews a learner journal; learner sees the saved result',async({browser})=>{
  const a=await browser.newContext(),b=await browser.newContext();const admin=await a.newPage(),learner=await b.newPage();
  try{
@@ -113,13 +121,14 @@ test('Admin enters and reviews a learner journal; learner sees the saved result'
   await admin.getByRole('button',{name:'Khóa học & đợt',exact:true}).click();
   await openQaCourse(admin,f,true);
   await admin.getByRole('tab',{name:'Nhật ký & KPI',exact:true}).click();
-  await admin.getByRole('button',{name:'+ Tạo / Mở nhật ký tuần',exact:true}).click();
+  await admin.getByRole('button',{name:'Tạo / Mở nhật ký tuần',exact:true}).click();
   const create=admin.getByRole('dialog',{name:'Tạo / Mở nhật ký tuần thực tập'});
   await create.locator('#nj-learner').selectOption(f.learner.id);
   const createResponse=admin.waitForResponse(r=>r.url().endsWith('/api/practice/journals')&&r.request().method()==='POST');
   await create.getByRole('button',{name:'Khởi tạo nhật ký',exact:true}).click();
   const created=await createResponse;expect(created.status(),JSON.stringify(await created.json())).toBe(201);
   await expect(create).toHaveCount(0);
+  await openJournal(admin);
   await admin.getByRole('button',{name:'Nhập/chỉnh cho học viên',exact:true}).click();
   const edit=admin.getByRole('dialog',{name:/Nhật ký & 11 Chỉ số KPI/});
   await edit.locator('#j-work').fill('Admin nhập nhật ký qua giao diện QA');
@@ -134,6 +143,7 @@ test('Admin enters and reviews a learner journal; learner sees the saved result'
   await learner.getByRole('button',{name:'Khóa học & thực tập',exact:true}).click();
   await openQaCourse(learner,f);
   await learner.getByRole('tab',{name:'Nhật ký & KPI',exact:true}).click();
+  await openJournal(learner);
   await expect(learner.getByText('Admin nhập nhật ký qua giao diện QA',{exact:true})).toBeVisible();
   await expect(learner.getByText('Đã duyệt',{exact:true}).first()).toBeVisible();
   await expect(learner.getByRole('button',{name:'Nhập liệu / Gửi duyệt'})).toHaveCount(0);

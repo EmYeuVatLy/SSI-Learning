@@ -4,6 +4,8 @@ import {buildLearnerPath,buildQuizRoomPath,parseQuizRoomPath} from '../../utils/
 import type { CourseManagementAction } from '../admin/AdminCourses';
 import { AdminTrainingContent, AdminCourseOverview, MentoringMeetingForm } from '../admin/AdminCourseContent';
 import {CourseForum} from './CourseForum';
+import { TrainingHighlights, CourseBadge, CourseSummary, CourseStatus, MentorSummary, QuizSummary, QuizFacts, ChecklistMeter } from './CourseSummary';
+import { CourseJournal, JournalPreview } from './CourseJournal';
 import { CourseRoadmap } from './CourseRoadmap';
 import { QuizAttemptCards } from './QuizAttemptCards';
 import { QuizReviewOptions } from '../common/QuizReviewOptions';
@@ -14,10 +16,10 @@ import {
   ArrowLeft,
   BookOpen,
   Calendar,
+  Check,
   ClipboardList,
   Download,
   ExternalLink,
-  FileText,
   Lock,
   MessageSquare,
   Paperclip,
@@ -40,7 +42,6 @@ import {
   CourseTabKey,
   LmsStoreState,
   MentoringTaskRow,
-  MoodleGroupKey,
   QuizAttempt,
   UserProfile,
   WeeklyJournalRow,
@@ -51,6 +52,7 @@ import {remainingSeconds} from '../../services/serverClock';
 import {setActivity,hasDirtyForm,markDirtyForm} from '../../services/activity';
 import {
   computeCourseProgress,
+  computeLearnerResults,
   formatVnDate,
   formatVnDateTime,
 } from '../../utils/lmsHelpers';
@@ -84,28 +86,6 @@ const COURSE_TABS: Array<{ key: CourseTabKey; label: string }> = [
   { key: 'status', label: 'Hiện trạng' },
 ];
 
-const MOODLE_GROUPS: Array<{ key: MoodleGroupKey; title: string; subtitle: string }> = [
-  {
-    key: 'hoc_lieu',
-    title: '1. Học liệu & đào tạo',
-    subtitle: 'Tài liệu nền tảng, bài giảng video và buổi đào tạo trực tiếp',
-  },
-  {
-    key: 'thuc_hanh',
-    title: '2. Thực hành & KPI',
-    subtitle: 'Nhật ký tuần 11 chỉ số KPI và checklist minh chứng theo giai đoạn',
-  },
-  {
-    key: 'bai_tap',
-    title: '3. Bài tập & kiểm tra',
-    subtitle: 'Bài tập nộp tệp đính kèm và bài kiểm tra bấm giờ phía máy chủ',
-  },
-  {
-    key: 'kem_cap',
-    title: '4. Kèm cặp & học bù',
-    subtitle: 'Phiên kèm cặp với Mentor, nhiệm vụ được giao và xác nhận học bù',
-  },
-];
 
 function triggerSignedDownload(url: string, filename: string) {
   const link = document.createElement('a');
@@ -129,6 +109,10 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   onManage,
 }) => {
   const staff = actor.role === 'admin' || actor.role === 'mentor';
+  const [trainingFilter, setTrainingFilter] = useState<number | null>(null);
+  const hideSection = (index: number) => trainingFilter !== null && trainingFilter !== index;
+  const [previewId, setPreviewId] = useState<string>();
+  const [detailId, setDetailId] = useState<string>();
   const [activeTab, setActiveTab] = useState<CourseTabKey>(initialTab==='history'?'overview':initialTab);
   const [activeAssignment, setActiveAssignment] = useState<CourseAssignment | null>(null);
   const [acceptedExamRules, setAcceptedExamRules] = useState(false);
@@ -249,10 +233,48 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const [makeupNote, setMakeupNote] = useState('');
 
   useEffect(() => {
+    setTrainingFilter(null);
+    setPreviewId(undefined);
+    setDetailId(undefined);
     setActiveTab(initialTab==='history'?'overview':initialTab);
-  }, [initialTab, course.id]);
+  }, [initialTab, initialItemId, course.id]);
+
+  useEffect(() => {
+    if (activeTab !== 'training') setTrainingFilter(null);
+    if (activeTab !== 'journal_kpi') setDetailId(undefined);
+  }, [activeTab]);
 
   const progress = computeCourseProgress(course, actor.id);
+  const learnerStatus = course.status !== 'Đang mở' ? course.status : progress === 100 ? 'Đã học xong' : 'Đang học';
+  const score = useMemo(() => staff ? null : computeLearnerResults(state, actor.id)
+    .courseSummaries.find(c => c.courseId === course.id)?.provisionalAverage ?? null, [staff, state, actor.id, course.id]);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = tabsRef.current;
+    if (!strip) return;
+    const revealTab = () => {
+      const current = strip.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (!current || strip.scrollWidth <= strip.clientWidth) return;
+      const tab = current.getBoundingClientRect();
+      const viewport = strip.getBoundingClientRect();
+      if (tab.left < viewport.left || tab.right > viewport.right)
+        strip.scrollLeft += tab.left - viewport.left - (strip.clientWidth - tab.width) / 2;
+    };
+    revealTab();
+    const observer = new ResizeObserver(revealTab);
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, [activeTab]);
+  const goToSection = (tab: CourseTabKey, id?: string) => {
+    setActiveTab(tab);
+    requestAnimationFrame(() => {
+      const selected = tabsRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+      const target = id ? document.getElementById(id) : null;
+      selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      (target ?? selected)?.focus({ preventScroll: true });
+      (target ?? tabsRef.current)?.scrollIntoView({ block: !target || id === 'course-journal-detail' ? 'start' : 'center' });
+    });
+  };
 
   const courseSessions = useMemo(
     () =>
@@ -266,17 +288,21 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     () =>
       state.weeklyJournals.filter(
         (j) => j.courseId === course.id && (actor.role !== 'learner' || j.learnerId === actor.id)
-      ),
+      ).sort((a,b) => a.periodCode.localeCompare(b.periodCode) || a.learnerId.localeCompare(b.learnerId)),
     [state.weeklyJournals, course.id, actor.id, actor.role]
   );
 
+  const previewJournal = courseJournals.find(j => j.id === previewId);
+  const detailJournal = courseJournals.find(j => j.id === detailId);
   const handledCalendarTarget = useRef<string | null>(null);
   // Calendar deep targets are rendered in the correct tab before receiving focus.
   // Merely visiting a journal must never open an edit/approval mutation flow.
   useEffect(() => {
     if (!initialItemId) { handledCalendarTarget.current = null; return; }
     if (activeTab !== initialTab) return;
-    const targetId = activeTab === 'training' && courseSessions.some(session => session.id === initialItemId)
+    const targetId = activeTab === 'training' && course.materials.some(m => m.id === initialItemId)
+      ? 'course-material-' + initialItemId
+      : activeTab === 'training' && courseSessions.some(session => session.id === initialItemId)
       ? 'course-session-' + initialItemId
       : activeTab === 'journal_kpi' && courseJournals.some(journal => journal.id === initialItemId)
         ? 'course-journal-' + initialItemId : null;
@@ -289,7 +315,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       target.scrollIntoView({ block: 'center', behavior: 'auto' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [initialItemId, initialTab, activeTab, course.id, courseSessions, courseJournals]);
+  }, [initialItemId, initialTab, activeTab, course.id, course.materials, courseSessions, courseJournals]);
 
   const courseLearners = useMemo(
     () => state.users.filter(u => u.role === 'learner' && u.accountStatus === 'active' && u.lifecycleStatus === 'Đang tham gia' && (u.cohortId === course.cohortId || u.cohortIds?.includes(course.cohortId)) && course.enrolledUserIds.includes(u.id)),
@@ -318,13 +344,24 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     () =>
       state.mentoringTasks.filter(
         (t) =>
-          (t.courseId === course.id || t.courseId === null) &&
+          (t.courseId === course.id || (t.courseId === null && t.intakeId === course.cohortId)) &&
           (actor.role !== 'learner' || t.learnerId === actor.id)
       ),
-    [state.mentoringTasks, course.id, actor.id, actor.role]
+    [state.mentoringTasks, course.id, course.cohortId, actor.id, actor.role]
   );
   const mentorWork=useMemo(()=>state.mentorWorkTasks.filter(t=>t.courseId===course.id&&(actor.role==='admin'||t.mentorId===actor.id)),[state.mentorWorkTasks,course.id,actor.id,actor.role]);
   const assignedMentors=useMemo(()=>{const cohort=state.cohorts.find(co=>co.id===course.cohortId);return state.users.filter(u=>['admin','mentor'].includes(u.role)&&u.accountStatus==='active'&&!u.archivedAt&&cohort?.mentorIds.includes(u.id));},[state.users,state.cohorts,course.cohortId]);
+
+  const [statusLearnerId, setStatusLearnerId] = useState('');
+  const statusLearners = useMemo(() => staff ? state.users.filter(u =>
+    u.role === 'learner' && course.enrolledUserIds.includes(u.id)) : [], [staff, state.users, course.enrolledUserIds]);
+  const statusLearner = statusLearners.find(u => u.id === statusLearnerId) ?? statusLearners[0];
+  const statusScore = useMemo(() => {
+    if (activeTab !== 'status' || !statusLearner) return null;
+    // Server summaries belong to the signed-in account. Recompute only this learner's visible grades.
+    return computeLearnerResults({ ...state, courses: [course], gradeSummariesByCourse: {} }, statusLearner.id)
+      .courseSummaries[0]?.provisionalAverage ?? null;
+  }, [activeTab, statusLearner, state, course]);
 
   const currentStatuses = useMemo(
     () =>
@@ -344,9 +381,6 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     setActiveAssignment(asg);
   };
 
-  const pendingEssay=(q:CourseQuiz,a:QuizAttempt)=>a.status!=='Đang làm'&&a.status!=='Đã chấm'&&q.questions.some(x=>x.questionType==='essay');
-  const resultLabel=(q:CourseQuiz,a:QuizAttempt)=>pendingEssay(q,a)?'Đã nộp (chờ chấm bài)':
-    (a.status==='Đã chấm'?'Đã chấm':'Đã nộp')+(q.isHiddenScore||a.score==null?'':' · '+a.score+'/'+q.maxScore);
   const openQuizModal = (qz: CourseQuiz, requestedAttempt?: string | null, openRoom = true) => {
     if (actor.role === 'learner' && openRoom) {
       const path = buildQuizRoomPath(course.id, qz.id);
@@ -422,7 +456,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     }
     const foundQuiz = course.quizzes.find((q) => q.id === initialItemId);
     if (foundQuiz) {
-      void openQuizModal(foundQuiz);
+      if (staff) onManage?.('quizzes', foundQuiz.id);
+      else void openQuizModal(foundQuiz);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialItemId, course.id]);
@@ -587,7 +622,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
 
   const liveKpiPreview = useMemo(() => {
     try {
-    const relevantChecks=courseChecklist.filter(c=>c.learnerId===editingJournal?.learnerId&&c.itemOrder<=6);
+    const relevantChecks = state.checklistItems.filter(c => c.membershipId === editingJournal?.membershipId && c.itemOrder <= 6);
     const approvedChk = relevantChecks.filter((c) => c.status === 'Đã duyệt').length;
     const learner=state.users.find(u=>u.id===editingJournal?.learnerId)||actor;
     const start=learner.roadmapStartDate||learner.joinDate;
@@ -606,7 +641,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       approvedByMentor: false,
     });
     }catch{return {overallPercent:null,classification:'Thiếu dữ liệu' as const,missingKeys:[],metrics:[]};}
-  }, [jKpiMetrics, courseChecklist,editingJournal,actor,state,course,newPeriodCode]);
+  }, [jKpiMetrics, editingJournal, actor, state, course, newPeriodCode]);
 
   const formatTimer = (secs: number) => {
     const mm = Math.floor(secs / 60)
@@ -1061,50 +1096,35 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     </section>;
   }
 
+  const supplementalChecklist = activeTab === 'checklist' && (
+    <SupplementalChecklistPanel key={course.id + actor.id} course={course} actor={actor}
+      learners={state.users.filter(u => u.role === 'learner' && u.accountStatus === 'active'
+        && (course.activeEnrolledUserIds || course.enrolledUserIds).includes(u.id)
+        && (u.cohortIds?.includes(course.cohortId) || (u.cohortId === course.cohortId && u.lifecycleStatus === 'Đang tham gia')))}
+      onRunMutation={onRunMutation}/>
+  );
+
   return (
-    <div className="space-y-6">
+    <div className={staff ? 'lc-course lc-staff' : 'lc-course'}>
       {/* Back + Course Header */}
-      <Panel className="p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2 max-w-3xl">
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5B6B84] hover:text-[#D7193F]"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Quay lại danh sách khóa học
-            </button>
-            <div className="flex items-center gap-2 text-xs text-[#5B6B84]">
-              <BookOpen className="w-4 h-4 text-[#D7193F]" />
-              <span className="font-mono-num font-semibold text-[#24334B]">{course.code}</span>
-              <span>·</span>
-              <span>{course.cohortName}</span>
-              <span>·</span>
-              <span>Mentor: {course.mentorName}</span>
-            </div>
-            <h1 className="text-[26px] font-bold tracking-tight text-[#24334B]">{course.name}</h1>
-            <p className="text-sm text-[#5B6B84] leading-relaxed">{course.description}</p>
+      <Panel className="lc-header">
+        <button type="button" onClick={onBack} className="lc-back"><ArrowLeft size={17}/>{staff ? 'Quay lại danh sách khóa học' : 'Danh sách khóa học'}</button>
+        <div className="lc-between flex-wrap">
+          <div>
+            <h1>{course.name}</h1>
+            <p>{course.code} · {staff && course.cohortName ? course.cohortName + ' · ' : ''}Mentor: {course.mentorName || 'Chưa phân công'}</p>
           </div>
-
-          {staff ? <div className="v4-course-admin-header"><StatusTag label={course.status} tone={mapWorkflowTone(course.status)}/><strong>{course.enrolledUserIds.length} học viên</strong>{actor.role === 'admin' && <button type="button" className="v4-btn" onClick={() => onManage?.('config')}>Sửa cấu hình khóa</button>}</div> : <div className="w-60 shrink-0 p-4 rounded-xl bg-[#F5F6FA] border border-[#E4E8F0]">
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="text-[#5B6B84] font-medium">Tiến độ hoàn thành</span>
-              <span className="font-mono-num font-bold text-[#24334B]">{progress}%</span>
-            </div>
-            <div className="h-2 rounded-full bg-white border border-[#E4E8F0] overflow-hidden">
-              <div className="h-full bg-[#D7193F]" style={{ width: `${progress}%` }} />
-            </div>
-            <div className="mt-2.5 text-[11px] text-[#5B6B84]">
-              Ngưỡng đạt: <strong className="text-[#24334B] font-mono-num">{course.passScore}/100</strong> ·{' '}
-              Học liệu ≥ {course.completionCriteria.minMaterialPercent}%
-            </div>
-          </div>}
+          <div className="flex items-center gap-3 flex-wrap text-sm">
+            <CourseBadge label={staff ? course.status : learnerStatus} tone={staff ? mapWorkflowTone(course.status) : learnerStatus === 'Đã học xong' ? 'success' : learnerStatus === 'Đang học' ? 'info' : 'neutral'}/>
+            {staff && <strong>{course.enrolledUserIds.length} học viên</strong>}
+            {actor.role === 'admin' && <button type="button" className="lc-btn" onClick={() => onManage?.('config')}>Sửa cấu hình khóa</button>}
+          </div>
         </div>
-
+        {staff && course.description && <p>{course.description}</p>}
         {/* 8 Tabs */}
         <div
-          className="mt-6 pt-3 border-t border-[#E4E8F0] flex items-center gap-1 overflow-x-auto"
+          ref={tabsRef}
+          className="lc-tabs"
           role="tablist"
           aria-label="Phân mục khóa học"
         >
@@ -1117,11 +1137,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.key)}
-                className={`px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
-                  active
-                    ? 'bg-[#D7193F] text-white'
-                    : 'text-[#5B6B84] hover:text-[#24334B] hover:bg-[#F5F6FA]'
-                }`}
+                className="lc-tab"
               >
                 {tab.label}
               </button>
@@ -1133,133 +1149,30 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       {/* TAB 1: Tổng quan */}
       {activeTab === 'overview' && staff && onManage && <AdminCourseOverview course={course} state={state} selectTab={setActiveTab} onManage={onManage}/> }
       {activeTab === 'overview' && !staff && (
-        <div className="grid grid-cols-2 gap-5">
-          {MOODLE_GROUPS.map((grp) => {
-            const mats = grp.key === 'hoc_lieu' ? course.materials : [];
-            const asgs = grp.key === 'bai_tap' ? course.assignments : [];
-            const qzs = grp.key === 'bai_tap' ? course.quizzes : [];
-
-            return (
-              <Panel key={grp.key} className="p-5 flex flex-col justify-between">
-                <div>
-                  <h2 className="text-base font-semibold text-[#24334B]">{grp.title}</h2>
-                  <p className="text-xs text-[#5B6B84] mt-0.5 mb-4">{grp.subtitle}</p>
-
-                  <div className="space-y-2">
-                    {mats.map((m) => {
-                      const done = m.completedByLearnerIds.includes(actor.id);
-                      return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => setActiveTab('training')}
-                          className="w-full text-left px-3 py-2.5 rounded-xl border border-[#E4E8F0] hover:border-[#D7193F] flex items-center justify-between gap-2 text-xs transition-colors"
-                        >
-                          <span className="font-medium text-[#24334B] truncate">{m.title}</span>
-                          <StatusTag
-                            label={done ? 'Đã xong' : m.durationLabel}
-                            tone={done ? 'success' : 'neutral'}
-                          />
-                        </button>
-                      );
-                    })}
-
-                    {grp.key === 'thuc_hanh' && (
-                      <>
-                        {courseJournals.slice(0, 3).map((j) => (
-                          <button
-                            key={j.id}
-                            type="button"
-                            onClick={() => setActiveTab('journal_kpi')}
-                            className="w-full text-left px-3 py-2.5 rounded-xl border border-[#E4E8F0] hover:border-[#D7193F] flex items-center justify-between gap-2 text-xs transition-colors"
-                          >
-                            <span className="font-medium text-[#24334B] truncate">
-                              Nhật ký KPI · {j.periodLabel}
-                            </span>
-                            <StatusTag label={j.status} tone={mapWorkflowTone(j.status)} />
-                          </button>
-                        ))}
-                        {courseChecklist.slice(0, 2).map((chk) => (
-                          <button
-                            key={chk.id}
-                            type="button"
-                            onClick={() => setActiveTab('checklist')}
-                            className="w-full text-left px-3 py-2.5 rounded-xl border border-[#E4E8F0] hover:border-[#D7193F] flex items-center justify-between gap-2 text-xs transition-colors"
-                          >
-                            <span className="font-medium text-[#24334B] truncate">
-                              Checklist: {chk.title}
-                            </span>
-                            <StatusTag label={chk.status} tone={mapWorkflowTone(chk.status)} />
-                          </button>
-                        ))}
-                      </>
-                    )}
-
-                    {asgs.map((a) => {
-                      const sub = a.submissions.find((s) => s.learnerId === actor.id);
-                      return (
-                        <button
-                          key={a.id}
-                          type="button"
-                          onClick={() => openAssignmentModal(a)}
-                          className="w-full text-left px-3 py-2.5 rounded-xl border border-[#E4E8F0] hover:border-[#D7193F] flex items-center justify-between gap-2 text-xs transition-colors"
-                        >
-                          <span className="font-medium text-[#24334B] truncate">{a.title}</span>
-                          <StatusTag
-                            label={sub ? sub.status==='Đã nộp'?'Chờ chấm bài':sub.status==='Nháp'?'Đang lưu nháp':sub.status : 'Chưa nộp'}
-                            tone={sub?.status==='Đã nộp'?'warning':mapWorkflowTone(sub ? sub.status : 'Chưa nộp')}
-                          />
-                        </button>
-                      );
-                    })}
-
-                    {qzs.map((q) => {
-                      const att = q.attempts.filter(at=>at.learnerId===actor.id).sort((a,b)=>b.attemptNumber-a.attemptNumber)[0];
-                      return (
-                        <button
-                          key={q.id}
-                          type="button"
-                          onClick={() => void openQuizModal(q)}
-                          className="ssi-quiz-summary w-full text-left px-3 py-2.5 rounded-xl border border-[#E4E8F0] hover:border-[#D7193F] flex items-center justify-between gap-2 text-xs transition-colors"
-                        >
-                          <span className="font-medium text-[#24334B] truncate">{q.title}</span>
-                          <StatusTag
-                            label={att ? att.status==='Đang làm'?'Đang làm':resultLabel(q,att) : q.durationMinutes+' phút'}
-                            tone={att&&att.status!=='Đang làm'&&!pendingEssay(q,att)?'success':'warning'}
-                          />
-                        </button>
-                      );
-                    })}
-
-                    {grp.key === 'kem_cap' &&
-                      courseTasks.slice(0, 4).map((t) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => setActiveTab('mentoring')}
-                          className="w-full text-left px-3 py-2.5 rounded-xl border border-[#E4E8F0] hover:border-[#D7193F] flex items-center justify-between gap-2 text-xs transition-colors"
-                        >
-                          <span className="font-medium text-[#24334B] truncate">{t.title}</span>
-                          <StatusTag label={t.status} tone={mapWorkflowTone(t.status)} />
-                        </button>
-                      ))}
-                  </div>
-                </div>
-              </Panel>
-            );
-          })}
-        </div>
+        <CourseSummary course={course} learner={actor.id} status={learnerStatus} score={score}
+          journals={courseJournals} previewJournal={setPreviewId} tasks={courseTasks} checklist={courseChecklist} sessions={courseSessions}
+          go={goToSection} openQuiz={openQuizModal} openAssignment={openAssignmentModal}/>
       )}
 
       {/* TAB 2: Đào tạo */}
-      {activeTab === 'training' && staff && onManage && <div className="space-y-6"><AdminTrainingContent course={course} state={state} onManage={onManage} download={handleDownloadFile} initialItemId={initialItemId}/><CourseForum key={course.id} state={state} course={course} onRunMutation={onRunMutation} download={handleDownloadFile}/></div>}
-      {activeTab === 'training' && !staff && (
-        <div className="space-y-6">
+      {activeTab === 'training' && (
+        <div className="lc-training">
+          <div className="lc-jump" role="group" aria-label="Lọc nội dung đào tạo">
+            {['Học liệu', 'Bài tập', 'Buổi đào tạo', 'Thảo luận'].map((text, i) =>
+              <button key={text} type="button" aria-pressed={trainingFilter === i}
+                onClick={() => setTrainingFilter(current => current === i ? null : i)}>{text}</button>)}
+          </div>
+          {trainingFilter === null && <TrainingHighlights course={course} sessions={courseSessions}
+            learner={staff ? undefined : actor.id} go={id => goToSection('training',id)}/>}
+          {staff && onManage && <AdminTrainingContent hideSection={hideSection} course={course} state={state} onManage={onManage} download={handleDownloadFile} initialItemId={initialItemId}/>}
+          {!staff && <>
           {/* Materials */}
-          <Panel className="p-6">
-            <h2 className="text-lg font-semibold text-[#24334B] mb-4">
-              Học liệu &amp; Bài giảng trong khóa
-            </h2>
+          <section id="training-0" hidden={hideSection(0)} className="lc-card">
+            <div className="lc-between lc-heading">
+              <h2>Học liệu &amp; bài giảng</h2>
+              <CourseBadge label={course.materials.filter(m => m.completedByLearnerIds.includes(actor.id)).length + '/' + course.materials.length + ' đã học'}/>
+            </div>
+            {course.description && <p className="lc-description">{course.description}</p>}
             {course.materials.length === 0 ? (
               <EmptyState
                 title="Chưa có học liệu"
@@ -1271,25 +1184,18 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                   const done = mat.completedByLearnerIds.includes(actor.id);
                   return (
                     <div
-                      key={mat.id}
-                      className="py-4 first:pt-0 last:pb-0 flex items-start justify-between gap-4"
+                      key={mat.id} id={'course-material-' + mat.id} tabIndex={-1}
+                      data-calendar-target={initialItemId===mat.id?'true':undefined}
+                      className="lc-material lc-training-row"
                     >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 text-xs text-[#5B6B84]">
-                          {mat.type === 'Bài giảng video' ? (
-                            <PlayCircle className="w-4 h-4 text-[#D7193F]" />
-                          ) : (
-                            <FileText className="w-4 h-4 text-[#24334B]" />
-                          )}
-                          <span>{mat.type}</span>
-                          <span>·</span>
-                          <span className="font-mono-num">{mat.durationLabel}</span>
-                          <span>·</span>
-                          <span>Cập nhật {formatVnDate(mat.updatedAt)}</span>
-                        </div>
-                        <div className="text-[15px] font-semibold text-[#24334B]">{mat.title}</div>
-                        <p className="text-xs text-[#5B6B84] max-w-2xl">{mat.summary}</p>
-                        <div className="flex items-center gap-3 pt-1">
+                      <span className="lc-icon" aria-hidden="true">
+                        {mat.type === 'Bài giảng video' ? <PlayCircle size={18}/> : <BookOpen size={18}/>}
+                      </span>
+                      <div>
+                        <strong>{mat.title}</strong>
+                        <small>{[mat.type, mat.durationLabel, 'Cập nhật ' + formatVnDate(mat.updatedAt)].filter(Boolean).join(' · ')}</small>
+                        {mat.summary && <p>{mat.summary}</p>}
+                        {(mat.fileId || mat.externalUrl) && <div className="flex items-center gap-3 pt-1">
                           {mat.fileId && (
                             <button
                               type="button"
@@ -1309,35 +1215,32 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                               <ExternalLink className="w-3.5 h-3.5" /> Mở liên kết học liệu
                             </a>
                           )}
-                        </div>
+                        </div>}
                       </div>
                       <button
                         type="button"
+                        aria-pressed={done}
+                        title={done ? 'Bỏ đánh dấu hoàn thành' : 'Đánh dấu đã học'}
                         onClick={() =>
                           void onRunMutation(
                             () => apiClient.toggleMaterial(mat.id),
                             done ? 'Đã bỏ đánh dấu hoàn thành học liệu.' : 'Đã đánh dấu hoàn thành học liệu.'
                           )
                         }
-                        className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 border transition-colors ${
-                          done
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
-                            : 'bg-white border-[#E4E8F0] text-[#24334B] hover:border-[#D7193F] hover:text-[#D7193F]'
-                        }`}
+                        className="lc-material-toggle"
                       >
-                        {done ? '✓ Đã hoàn thành' : 'Đánh dấu đã học'}
+                        <CourseBadge label={done ? 'Đã hoàn thành' : 'Đánh dấu đã học'} tone={done ? 'success' : 'info'}/>
                       </button>
                     </div>
                   );
                 })}
               </div>
             )}
-          </Panel>
+          </section>
 
           {/* Assignments */}
-          <div className="grid grid-cols-1 gap-6">
-            <Panel className="p-6">
-              <h2 className="text-lg font-semibold text-[#24334B] mb-4">Bài tập nộp trực tuyến</h2>
+          <section id="training-1" hidden={hideSection(1)} className="lc-card">
+              <h2 className="lc-heading">Bài tập nộp trực tuyến</h2>
               {course.assignments.length === 0 ? (
                 <p className="text-sm text-[#5B6B84]">Khóa học chưa có bài tập.</p>
               ) : (
@@ -1347,16 +1250,16 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                     return (
                       <div
                         key={asg.id}
-                        className="p-4 rounded-xl border border-[#E4E8F0] hover:border-[#C9D2E3] transition-colors space-y-2"
+                        className="lc-training-row"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="text-sm font-semibold text-[#24334B]">{asg.title}</div>
-                          <StatusTag
+                        <span className="lc-icon"><ClipboardList size={18}/></span>
+                        <div>
+                          <strong>{asg.title}</strong>
+                          <span className="ml-2"><CourseBadge
                             label={sub ? sub.status==='Đã nộp'?'Chờ chấm bài':sub.status==='Nháp'?'Đang lưu nháp':sub.status : 'Chưa nộp'}
                             tone={sub?.status==='Đã nộp'?'warning':mapWorkflowTone(sub ? sub.status : 'Chưa nộp')}
-                          />
-                        </div>
-                        <div className="text-xs text-[#5B6B84] flex items-center gap-3 font-mono-num">
+                          /></span>
+                        <div className="lc-assignment-meta">
                           <span>Hạn: {formatVnDateTime(asg.dueDate)}</span>
                           <span>·</span>
                           <span>Trọng số {asg.weight}%</span>
@@ -1370,7 +1273,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                                 : `${sub.score}/${asg.maxScore}`}
                           </span>
                         </div>
-                        <div className="pt-1 flex justify-end">
+                        </div>
                           <button
                             type="button"
                             onClick={() => openAssignmentModal(asg)}
@@ -1378,25 +1281,16 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                           >
                             {sub ? 'Xem bài nộp & phản hồi' : 'Mở & nộp bài'}
                           </button>
-                        </div>
                       </div>
                     );
                   })}
                 </div>
               )}
-            </Panel>
-
-
-          </div>
+          </section>
 
           {/* Training Sessions & Makeup Submission */}
-          <Panel className="p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <Calendar className="w-5 h-5 text-[#D7193F]" />
-              <h2 className="text-lg font-semibold text-[#24334B]">
-                Buổi đào tạo tập trung &amp; Điểm danh (tách biệt với chấm công ca)
-              </h2>
-            </div>
+          <section id="training-2" hidden={hideSection(2)} className="lc-card">
+            <h2 className="lc-heading">Buổi đào tạo &amp; điểm danh</h2>
             {courseSessions.length === 0 ? (
               <p className="text-sm text-[#5B6B84]">Chưa có lịch buổi đào tạo trong khóa này.</p>
             ) : (
@@ -1411,10 +1305,11 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                   return (
                     <div key={sess.id} id={'course-session-' + sess.id} tabIndex={-1}
                       data-calendar-target={initialTab==='training' && initialItemId===sess.id?'true':undefined}
-                      className="py-3.5 flex items-center justify-between gap-4">
+                      className="lc-training-row">
+                      <span className="lc-icon"><Calendar size={18}/></span>
                       <div>
-                        <div className="text-sm font-semibold text-[#24334B]">{sess.title}</div>
-                        <div className="text-xs text-[#5B6B84] font-mono-num mt-0.5">
+                        <strong>{sess.title}</strong>
+                        <div className="lc-session-meta">
                           {formatVnDateTime(sess.scheduledStart)} – {formatVnDateTime(sess.scheduledEnd)} ·{' '}
                           {sess.locationOrLink || 'Phòng đào tạo chi nhánh'}
                         </div>
@@ -1424,8 +1319,8 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                           </div>
                         )}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <StatusTag
+                      <div className="flex flex-wrap items-center gap-2">
+                        <CourseBadge
                           label={att?.status || 'Chưa điểm danh'}
                           tone={mapWorkflowTone(att?.status || 'Nháp')}
                         />
@@ -1448,47 +1343,41 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                 })}
               </div>
             )}
-          </Panel>
+          </section>
 
-          <CourseForum key={course.id} state={state} course={course} onRunMutation={onRunMutation} download={handleDownloadFile} />
+          </>}
+          <div id="training-3" hidden={hideSection(3)}><CourseForum key={course.id} state={state} course={course} onRunMutation={onRunMutation} download={handleDownloadFile} /></div>
         </div>
       )}
 
       {/* Kỳ kiểm tra riêng */}
-      {activeTab === 'exam' && (
+      {activeTab === 'exam' && !staff && (
+        <section className="lc-card lc-exams">
+          <h2>Bài kiểm tra</h2>
+          {!course.quizzes.length && <p>Khóa học chưa có bài kiểm tra.</p>}
+          {course.quizzes.map(q => <QuizSummary key={q.id} quiz={q} learner={actor.id} open={openQuizModal}/>)}
+        </section>
+      )}
+      {activeTab === 'exam' && staff && (
         <div className="space-y-4">
           <p className="text-sm text-[#5B6B84]">Mỗi bài kiểm tra có thời lượng, lượt làm và điểm riêng. Câu trả lời được lưu trong khi làm bài.</p>
-            <Panel className="p-6">
-              <div className="v4-card-head mb-4"><h2 className="text-lg font-semibold text-[#24334B]">Bài kiểm tra đánh giá</h2>{staff && onManage && <div className="v4-actions"><button className="v4-btn" onClick={() => onManage('quizzes')}>Chấm bài kiểm tra</button><button className="v4-btn primary" onClick={() => onManage('quiz')}>+ Tạo kỳ kiểm tra</button></div>}</div>
+            <Panel className="lc-card lc-exams">
+              <div className="v4-card-head mb-4"><h2>Bài kiểm tra</h2>{staff && onManage && <div className="v4-actions"><button className="v4-btn" onClick={() => onManage('quizzes')}>Chấm bài kiểm tra</button><button className="v4-btn primary" onClick={() => onManage('quiz')}>+ Tạo kỳ kiểm tra</button></div>}</div>
               {course.quizzes.length === 0 ? (
                 <p className="text-sm text-[#5B6B84]">Khóa học chưa có bài kiểm tra.</p>
               ) : (
                 <div className="space-y-3">
                   {course.quizzes.map((qz) => {
-                    const myAttempts = qz.attempts.filter((a) => a.learnerId === actor.id);
-                    const activeAtt = myAttempts.find((a) => a.status === 'Đang làm');
-                    const latestDone = myAttempts
-                      .filter((a) => a.status !== 'Đang làm')
-                      .sort((a, b) => b.attemptNumber - a.attemptNumber)[0];
+                    const submitted = qz.attempts.filter(a => a.status !== 'Đang làm').length;
                     return (
-                      <div
-                        key={qz.id}
-                        className="p-4 rounded-xl border border-[#E4E8F0] hover:border-[#C9D2E3] transition-colors space-y-2"
-                      >
-                        <div className="ssi-quiz-summary flex items-start justify-between gap-2">
-                          <div className="text-sm font-semibold text-[#24334B]">{qz.title}</div>
-                          <StatusTag
-                            label={staff ? qz.attempts.filter(a=>a.status!=='Đang làm').length+' lượt nộp' : activeAtt?'Đang làm':latestDone?resultLabel(qz,latestDone):'Chưa làm'}
-                            tone={activeAtt?'warning':latestDone?pendingEssay(qz,latestDone)?'warning':'success':'neutral'}
-                          />
+                      <article key={qz.id} className="lc-quiz space-y-3">
+                        <div className="lc-between flex-wrap">
+                          <h3>{qz.title}</h3>
+                          <CourseBadge label={submitted + ' lượt nộp'}/>
                         </div>
-                        <div className="text-xs text-[#5B6B84] flex items-center gap-3 font-mono-num">
-                          <span>{qz.questions.length} câu</span>
-                          <span>·</span>
-                          <span>{qz.durationMinutes} phút</span>
-                          <span>·</span>
-                          <span>{staff ? 'Tối đa '+qz.maxAttempts+' lượt/học viên' : 'Lượt: '+myAttempts.length+'/'+qz.maxAttempts}</span>
-                        </div>
+                        <QuizFacts quiz={qz}/>
+                        <p>Tối đa {qz.maxAttempts} lượt/học viên{!qz.opensAt && ' · Mở ngay'}
+                          {qz.dueAt && Date.parse(qz.dueAt) <= Date.now() && ' · Đã đóng theo lịch'}</p>
                         {qz.isHiddenScore && (
                           <div className="text-[11px] text-[#5B6B84] flex items-center gap-1">
                             <Lock className="w-3 h-3" /> Điểm bài kiểm tra này đang được ẩn theo cấu hình khóa.
@@ -1511,19 +1400,11 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                             onClick={() => void openQuizModal(qz)}
                             className="px-3.5 py-1.5 rounded-lg bg-[#D7193F] text-white text-xs font-medium hover:bg-[#B91335]"
                           >
-                            {actor.role!=='learner'?'Xem thử đề kiểm tra':activeAtt
-                              ? 'Tiếp tục làm bài'
-                              : latestDone && myAttempts.length >= qz.maxAttempts
-                                ? 'Xem kết quả'
-                                : latestDone
-                                  ? 'Xem / Làm lượt tiếp theo'
-                                  : 'Mở bài kiểm tra'}
+                            Xem thử đề kiểm tra
                           </button>
                         </div>
-                        <p className="text-xs text-[#5B6B84]">Hạn đóng kỳ kiểm tra: {qz.dueAt?formatVnDateTime(qz.dueAt):'Không giới hạn'} {qz.dueAt&&Date.parse(qz.dueAt)<=Date.now()?'· Đã đóng theo lịch':''}</p>
-                        <p className="text-xs text-[#5B6B84]">Thời gian tham gia: {qz.opensAt?formatVnDateTime(qz.opensAt):'Mở ngay'} đến {qz.dueAt?formatVnDateTime(qz.dueAt):'Không giới hạn'}</p>
                         {(actor.role==='admin'||actor.role==='mentor')&&<div className="flex flex-wrap gap-2 items-end"><label className="text-xs">Mở bài<input aria-label={`Thời gian mở ${qz.title}`} type="datetime-local" value={quizOpenSchedules[qz.id]??(qz.opensAt?formatVnDateTime(qz.opensAt).replace(/(\d{2})\/(\d{2})\/(\d{4})/, '$3-$2-$1').replace(' ','T'):'')} onChange={e=>setQuizOpenSchedules(s=>({...s,[qz.id]:e.target.value}))} className="block mt-1 border rounded-lg p-2 text-xs"/></label><label className="text-xs">Đóng bài<input aria-label={`Hạn đóng ${qz.title}`} type="datetime-local" value={quizSchedules[qz.id]??(qz.dueAt?formatVnDateTime(qz.dueAt).replace(/(\d{2})\/(\d{2})\/(\d{4})/, '$3-$2-$1').replace(' ','T'):'')} onChange={e=>setQuizSchedules(s=>({...s,[qz.id]:e.target.value}))} className="block mt-1 border rounded-lg p-2 text-xs"/></label><button type="button" disabled={quizSchedules[qz.id]===undefined&&quizOpenSchedules[qz.id]===undefined} onClick={()=>void onRunMutation(()=>apiClient.updateQuizSchedule(qz.id,quizSchedules[qz.id]?new Date(`${quizSchedules[qz.id]}:00+07:00`).toISOString():qz.dueAt!,quizOpenSchedules[qz.id]===undefined?qz.opensAt:quizOpenSchedules[qz.id]?new Date(`${quizOpenSchedules[qz.id]}:00+07:00`).toISOString():null),'Đã cập nhật thời gian kỳ kiểm tra.')} className="border rounded-lg p-2 text-xs disabled:opacity-50">Lưu thời gian</button></div>}
-                      </div>
+                      </article>
                     );
                   })}
                 </div>
@@ -1535,130 +1416,44 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       {/* TAB 3: Lộ trình */}
       {activeTab === 'roadmap' && <CourseRoadmap course={course} state={state} actor={actor} onRunMutation={onRunMutation}/>}
 
-      {/* TAB 4: Nhật ký & KPI (11 KPI types) */}
-      {activeTab === 'journal_kpi' && (
-        <Panel className="p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold text-[#24334B]">
-                Nhật ký thực tập &amp; KPI 11 chỉ số
-              </h2>
-              <p className="text-xs text-[#5B6B84] mt-0.5">
-                Hạn chuẩn: Chủ nhật 20:00. KPI chỉ công bố chính thức sau khi Mentor phê duyệt; phân biệt giá trị 0, chưa nhập và không áp dụng.
-              </p>
-            </div>
-            {(actor.role === 'learner' || actor.role === 'admin') && course.status === 'Đang mở' && (
-              <button
-                type="button"
-                onClick={() => setNewJournalOpen(true)}
-                className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-xs font-semibold hover:bg-[#B91335]"
-              >
-                + Tạo / Mở nhật ký tuần
-              </button>
-            )}
-          </div>
-
-          {courseJournals.length === 0 ? (
-            <EmptyState
-              title="Chưa có nhật ký KPI trong khóa này"
-              description="Tạo nhật ký tuần để ghi nhận đầu việc thực hành và 11 chỉ số KPI gửi duyệt."
-              actionLabel={(actor.role === 'learner' || actor.role === 'admin') && course.status === 'Đang mở' ? 'Tạo nhật ký đầu tiên' : undefined}
-              onAction={(actor.role === 'learner' || actor.role === 'admin') && course.status === 'Đang mở' ? () => setNewJournalOpen(true) : undefined}
-            />
-          ) : (
-            <div className="space-y-4">
-              {courseJournals.map((item) => (
-                <div key={item.id} id={'course-journal-' + item.id} tabIndex={-1}
-                  data-calendar-target={initialTab==='journal_kpi' && initialItemId===item.id?'true':undefined}
-                  className="p-4 rounded-xl border border-[#E4E8F0] space-y-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div className="text-xs font-mono-num text-[#5B6B84]">
-                        {item.periodCode} · {item.periodLabel} · {item.roadmapPhase} · Hạn {formatVnDateTime(item.dueAt)}
-                      </div>
-                      {actor.role !== 'learner' && <div className="text-xs text-[#5B6B84] mt-0.5">Học viên: {state.users.find(u => u.id === item.learnerId)?.name || item.learnerId}</div>}
-                      <div className="text-[15px] font-semibold text-[#24334B] mt-0.5">
-                        {item.workSummary || 'Nhật ký thực tập tuần (chưa điền nội dung)'}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <StatusTag label={item.status} tone={mapWorkflowTone(item.status)} />
-                      <StatusTag
-                        label={item.classification}
-                        tone={mapWorkflowTone(item.classification)}
-                      />
-                      {course.status === 'Đang mở' && ((actor.role === 'learner' && ['Nháp','Yêu cầu sửa','Mở lại'].includes(item.status)) || (actor.role === 'admin' && ['Nháp','Yêu cầu sửa','Mở lại','Đã gửi'].includes(item.status))) && (
-                        <button
-                          type="button"
-                          onClick={() => openJournalEditor(item)}
-                          className="px-3 py-1 rounded-lg border border-[#E4E8F0] text-xs font-medium text-[#24334B] hover:border-[#D7193F]"
-                        >
-                          {actor.role === 'admin' ? 'Nhập/chỉnh cho học viên' : 'Nhập liệu / Gửi duyệt'}
-                        </button>
-                      )}
-                      {(actor.role === 'admin' || actor.role === 'mentor') && ['Đã gửi','Chờ duyệt','Đã duyệt'].includes(item.status) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReviewingJournal(item);
-                            setJournalReviewStatus(item.status === 'Đã duyệt' ? 'Mở lại' : 'Đã duyệt');
-                            setJournalReviewReason('');
-                          }}
-                          className="px-3 py-1 rounded-lg border border-[#D7193F] text-xs font-medium text-[#D7193F] hover:bg-[#FDF2F4]"
-                        >
-                          Nhận xét / Duyệt
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  {item.resultsSummary && (
-                    <p className="text-xs text-[#24334B]">
-                      <strong>Kết quả:</strong> {item.resultsSummary}
-                    </p>
-                  )}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5B6B84] pt-2 border-t border-[#F0F3F8]">
-                    <span>
-                      Tổng KPI tuần:{' '}
-                      <strong className="font-mono-num text-[#24334B]">
-                        {item.kpiPublished
-                          ? item.overallPercent !== null
-                            ? `${item.overallPercent}% (${item.classification})`
-                            : item.classification
-                          : 'Chờ duyệt công bố'}
-                      </strong>
-                    </span>
-                    <span className="font-mono-num">
-                      Revision #{item.revision} · {item.reviewReason || 'Chưa có nhận xét duyệt'}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Panel>
-      )}
+      {previewJournal && <JournalPreview course={course} actor={actor} users={state.users} item={previewJournal}
+        close={() => setPreviewId(undefined)}
+        open={() => {
+          setPreviewId(undefined);
+          setDetailId(previewJournal.id);
+          goToSection('journal_kpi','course-journal-detail');
+        }}/>}
+      {activeTab === 'journal_kpi' && <CourseJournal course={course} actor={actor} users={state.users}
+        journals={courseJournals} selected={detailJournal} highlight={initialItemId} preview={setPreviewId}
+        back={() => { setDetailId(undefined); goToSection('journal_kpi','course-journal-' + detailId); }}
+        create={() => setNewJournalOpen(true)} edit={openJournalEditor}
+        review={item => {
+          setReviewingJournal(item);
+          setJournalReviewStatus(item.status === 'Đã duyệt' ? 'Mở lại' : 'Đã duyệt');
+          setJournalReviewReason('');
+        }}/>}
 
       {/* TAB 5: Checklist */}
-      {activeTab === 'checklist' && <SupplementalChecklistPanel key={course.id+actor.id} course={course} actor={actor} learners={state.users.filter(u=>u.role==='learner'&&u.accountStatus==='active'&&(course.activeEnrolledUserIds||course.enrolledUserIds).includes(u.id)&&(u.cohortIds?.includes(course.cohortId)||(u.cohortId===course.cohortId&&u.lifecycleStatus==='Đang tham gia')))} onRunMutation={onRunMutation}/>}
       {activeTab === 'checklist' && course.completionCriteria.checklistMode === 'assignment_count' && (
         <Panel className="p-6 space-y-4">
           <h2 className="text-lg font-semibold text-[#24334B]">Checklist theo bài tập được chấm</h2>
           <p className="text-sm text-[#5B6B84]">Cần ít nhất {course.completionCriteria.requiredAssignmentCount} bài tập đã nộp và được người phụ trách chấm. Bài cần nộp lại chưa được tính.</p>
-          {actor.role==='learner' ? <p className="text-sm font-semibold">Đã hoàn thành {course.assignments.filter(a=>a.submissions.some(s=>s.learnerId===actor.id&&s.status==='Đã chấm')).length}/{course.completionCriteria.requiredAssignmentCount} bài</p> : <p className="text-sm font-semibold">Theo dõi bài nộp và chấm điểm ở mục Đào tạo.</p>}
-          <div className="space-y-2">{course.assignments.map(a=>{const submissions=actor.role==='learner'?a.submissions.filter(s=>s.learnerId===actor.id):a.submissions;const graded=submissions.filter(s=>s.status==='Đã chấm').length;return <div key={a.id} className="rounded-xl border border-[#E4E8F0] p-3 flex items-center justify-between gap-3"><div><div className="text-sm font-semibold">{a.title}</div><div className="text-xs text-[#5B6B84]">{actor.role==='learner'?(graded?'Đã chấm':submissions.some(s=>s.status==='Đã nộp')?'Đã nộp, chờ chấm':'Chưa hoàn thành'):`${graded}/${submissions.length} bài nộp đã chấm`}</div></div><button type="button" onClick={()=>setActiveTab('training')} className="px-3 py-1.5 rounded-lg border text-xs">Xem / chấm bài</button></div>})}</div>
+          {actor.role==='learner' ? <ChecklistMeter approved={course.assignments.filter(a=>a.submissions.some(s=>s.learnerId===actor.id&&s.status==='Đã chấm')).length} total={course.completionCriteria.requiredAssignmentCount} label="bài đã chấm"/> : <p className="text-sm font-semibold">Theo dõi bài nộp và chấm điểm ở mục Đào tạo.</p>}
+          <div className="space-y-2">{course.assignments.map(a=>{const submissions=actor.role==='learner'?a.submissions.filter(s=>s.learnerId===actor.id):a.submissions;const graded=submissions.filter(s=>s.status==='Đã chấm').length;return <div key={a.id} className="rounded-xl border border-[#E4E8F0] p-3 flex items-center justify-between gap-3"><div><div className="text-sm font-semibold">{a.title}</div><div className="text-xs text-[#5B6B84]">{actor.role==='learner'?(graded?'Đã chấm':submissions.some(s=>s.status==='Đã nộp')?'Đã nộp, chờ chấm':'Chưa hoàn thành'):`${graded}/${submissions.length} bài nộp đã chấm`}</div></div><button type="button" onClick={() => staff ? setActiveTab('training') : openAssignmentModal(a)} className="px-3 py-1.5 rounded-lg border text-xs">{staff ? 'Xem / chấm bài' : 'Xem bài tập'}</button></div>})}</div>
           {course.assignments.length===0&&<EmptyState title="Chưa có bài tập" description="Người phụ trách tạo bài tập trong khóa để dùng checklist theo số bài được chấm."/>}
         </Panel>
       )}
       {activeTab === 'checklist' && course.completionCriteria.checklistMode !== 'assignment_count' && (
-        <Panel className="p-6 space-y-4">
+        <Panel className="lc-evidence p-6 space-y-4">
           <div>
             <h2 className="text-lg font-semibold text-[#24334B]">
-              Checklist xây kênh &amp; minh chứng (20 bước)
+              Checklist minh chứng
             </h2>
             <p className="text-xs text-[#5B6B84] mt-0.5">
-              Tỷ lệ checklist được Mentor duyệt tự động liên thông vào chỉ số 11 của KPI tuần.
+              Chỉ số KPI thứ 11 của tuần dựa trên tỷ lệ minh chứng đã duyệt.
             </p>
           </div>
+          <ChecklistMeter approved={courseChecklist.filter(item => item.status === 'Đã duyệt').length} total={courseChecklist.length}/>
           {courseChecklist.length === 0 ? (
             <EmptyState
               title="Chưa có checklist minh chứng"
@@ -1666,18 +1461,20 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
             />
           ) : (
             <div className="space-y-3">
-              {Array.from(new Set(courseChecklist.map(item=>`${item.learnerId}:${item.phaseLabel}`))).map(group=>{const items=courseChecklist.filter(item=>`${item.learnerId}:${item.phaseLabel}`===group);return <details key={group} className="border rounded-xl"><summary className="cursor-pointer p-4 text-sm font-semibold">{items[0]?.phaseLabel} · {Array.from(new Set(items.map(i=>i.dueWeekLabel))).join(', ')} {actor.role!=='learner'&&`· ${state.users.find(u=>u.id===items[0]?.learnerId)?.name||''}`} <span className="text-xs font-normal">({items.filter(i=>i.status==='Đã duyệt').length}/{items.length} đã duyệt)</span></summary><div className="px-3 pb-3 space-y-2">{items.map((item) => (
-                <div key={item.id} className="p-4 rounded-xl border border-[#E4E8F0] space-y-2">
-                  <div className="flex items-center justify-between gap-3">
+              {Array.from(new Set(courseChecklist.map(item=>`${item.learnerId}:${item.phaseLabel}`))).map(group=>{const items=courseChecklist.filter(item=>`${item.learnerId}:${item.phaseLabel}`===group);return <details key={group} open={!staff} className="border rounded-xl"><summary className="cursor-pointer p-4 text-sm font-semibold">{items[0]?.phaseLabel} {actor.role!=='learner'&&`· ${state.users.find(u=>u.id===items[0]?.learnerId)?.name||''}`} <span className="text-xs font-normal">({items.filter(i=>i.status==='Đã duyệt').length}/{items.length} đã duyệt)</span></summary><div className="px-3 pb-3 space-y-2">{items.map((item) => (
+                  <div key={item.id} id={'course-check-' + item.id} tabIndex={-1}
+                    className="lc-evidence-row p-4 rounded-xl border border-[#E4E8F0] space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <span className="lc-icon" data-tone={mapWorkflowTone(item.status)}>
+                          {item.status === 'Đã duyệt' ? <Check size={18}/> : <ClipboardList size={18}/>}
+                        </span>
+                        <div><strong>{item.title}</strong>
+                          <small className="block text-xs text-[#5B6B84]">#{item.itemOrder} · {item.phaseLabel} {item.dueWeekLabel && '· ' + item.dueWeekLabel}</small>
+                        </div>
+                      </div>
                     <div className="flex items-center gap-2">
-                      <ClipboardList className="w-4 h-4 text-[#D7193F]" />
-                      <span className="text-xs font-mono-num text-[#5B6B84]">
-                        #{item.itemOrder} · {item.phaseLabel} ({item.dueWeekLabel})
-                      </span>
-                      <span className="text-sm font-semibold text-[#24334B]">{item.title}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <StatusTag label={item.status} tone={mapWorkflowTone(item.status)} />
+                        <CourseBadge label={item.status} tone={mapWorkflowTone(item.status)}/>
                       {item.evidenceFileId && (
                         <button
                           type="button"
@@ -1714,10 +1511,11 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
           )}
         </Panel>
       )}
-
+      {supplementalChecklist}
       {/* TAB 6: Kèm cặp */}
       {activeTab === 'mentoring' && (
         <div className="space-y-6">
+          {!staff && <MentorSummary course={course} meetings={courseMeetings}/>}
           {(actor.role==='admin'||actor.role==='mentor')&&<Panel className="p-6 space-y-4">
             <div><h2 className="text-lg font-semibold text-[#24334B]">Nhiệm vụ và KPI mentor</h2><p className="text-xs text-[#5B6B84]">Hoàn thành đúng hạn khi mentor gửi báo cáo trước hạn và admin duyệt. Phản hồi/duyệt được đếm từ lịch sử nhật ký và checklist của khóa.</p></div>
             {(actor.role==='admin'?assignedMentors:assignedMentors.filter(u=>u.id===actor.id)).map(mentor=>{const tasks=mentorWork.filter(t=>t.mentorId===mentor.id);return <div key={mentor.id} className="rounded-xl border border-[#E4E8F0] p-3 text-sm"><strong>{mentor.name}</strong><div className="text-xs text-[#5B6B84] mt-1">Được giao: {tasks.length} · Hoàn thành đúng hạn: {tasks.filter(t=>t.status==='Đã duyệt'&&t.submittedAt&&new Date(t.submittedAt)<=new Date(t.dueAt)).length} · Phản hồi/duyệt: {state.mentorReviewCounts[`${mentor.id}:${course.id}`]||0}</div></div>})}
@@ -1734,7 +1532,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
             ) : (
               <div className="space-y-3">
                 {courseTasks.map((task) => (
-                  <div key={task.id} className="p-4 rounded-xl border border-[#E4E8F0] space-y-2">
+                  <div key={task.id} id={'course-task-' + task.id} tabIndex={-1} className="p-4 rounded-xl border border-[#E4E8F0] space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <UserCheck className="w-4 h-4 text-[#24334B]" />
@@ -1817,15 +1615,25 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       )}
 
       {/* TAB 7: Hiện trạng */}
+      {activeTab === 'status' && !staff && <CourseStatus course={course} learner={actor.id} score={score}/>}
+      {activeTab === 'status' && staff && statusLearner && (
+        <CourseStatus course={course} learner={statusLearner.id} score={statusScore}>
+          <label className="lc-status-picker">Học viên
+            <select value={statusLearner.id} onChange={e => setStatusLearnerId(e.target.value)}>
+              {statusLearners.map(u => <option key={u.id} value={u.id}>{u.name} · {u.code}</option>)}
+            </select>
+          </label>
+        </CourseStatus>
+      )}
       {activeTab === 'status' && (
         <Panel className="p-6 space-y-4">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
             <h2 className="text-lg font-semibold text-[#24334B]">
-              Hiện trạng năng lực &amp; quan sát thực tế (Baseline)
+              Năng lực &amp; quan sát thực tế
             </h2>
             <p className="text-xs text-[#5B6B84] mt-0.5">
-              Các nhận định hiện trạng giữ nguyên khoảng ước lượng gốc (vd: 30–40) kèm nguồn đo đạc, không tự làm tròn thành số đơn.
+              Nhận xét và số liệu do mentor ghi nhận trong quá trình thực tập.
             </p>
             </div>
             {(actor.role === 'admin' || actor.role === 'mentor') && <button type="button" onClick={() => setBaselineOpen(true)} className="shrink-0 px-3 py-2 rounded-xl bg-[#D7193F] text-white text-xs font-semibold">+ Ghi nhận hiện trạng</button>}
@@ -1836,7 +1644,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
               description="Mentor sẽ cập nhật khoảng đánh giá và nguồn quan sát sau các phiên kèm cặp."
             />
           ) : (
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid sm:grid-cols-2 gap-4">
               {currentStatuses.map((st) => (
                 <div key={st.id} className="p-4 rounded-xl border border-[#E4E8F0] bg-[#FAFBFD] space-y-2">
                   {actor.role !== 'learner' && <div className="text-xs font-semibold text-[#D7193F]">{state.users.find(u=>u.id===st.learnerId)?.name || st.learnerId}</div>}

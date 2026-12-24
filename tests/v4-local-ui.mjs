@@ -156,9 +156,17 @@ try {
   await page.setViewportSize({width:1440,height:1000});
   if(stage==='after'){
     await page.keyboard.press('Control+k');
-    await page.locator('.ssi-search input').fill('M01');
-    await page.locator('.ssi-search').getByRole('button').first().waitFor();
-    await page.locator('.ssi-main h1').first().click();
+    const searchDialog = page.getByRole('dialog', {name:'Tìm kiếm toàn hệ thống'});
+    for (const name of ['Chức năng', 'Khóa học', 'Bài tập & kiểm tra', 'Nhật ký', 'Lịch học', 'Học liệu']) {
+      await searchDialog.getByRole('region', {name, exact:true}).waitFor();
+    }
+    const canScroll = await searchDialog.locator('.ss-list').evaluate(el =>
+      getComputedStyle(el).scrollbarWidth === 'none' && el.scrollHeight > el.clientHeight);
+    if (!canScroll) throw new Error('Expected scrollable search results with a hidden scrollbar');
+    await searchDialog.getByRole('searchbox').fill('M01');
+    await searchDialog.getByRole('button', {name:/Nền tảng SSI/}).first().waitFor();
+    await page.keyboard.press('Escape');
+    await searchDialog.waitFor({state:'hidden'});
     results.push({role,shared:'Ctrl+K search and search result'});
   }
 

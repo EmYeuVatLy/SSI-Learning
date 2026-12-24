@@ -7,12 +7,12 @@ test('late refresh from an earlier action cannot restore old unread state',async
  await page.goto('/login');await page.locator('#login-username').fill(f.learner.username);await page.locator('#login-password').fill(f.learner.password);await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page.locator('.ssi-shell')).toBeVisible();
  let held=false,oldRequest:any;
  await page.route('**/api/workspace',async route=>{if(!oldRequest){oldRequest=route.request();const response=await route.fetch();held=true;await wait;await route.fulfill({response})}else await route.continue()});
- const bell=page.locator('header').getByRole('button',{name:'Thông báo',exact:true}),panel=page.locator('.ssi-popover');
+ const bell=page.locator('header').getByRole('button',{name:'Thông báo',exact:true}),panel=page.getByRole('region',{name:'Thông báo',exact:true});
  await bell.click();await panel.getByRole('button').filter({hasText:titles[0]}).click();await expect.poll(()=>held).toBe(true);
  await bell.click();await panel.getByRole('button').filter({hasText:titles[1]}).click();
- await bell.click();const b=panel.getByRole('button').filter({hasText:titles[1]});await expect(b.getByText('Mới',{exact:true})).toHaveCount(0);
+ await bell.click();const b=panel.getByRole('article').filter({hasText:titles[1]});await expect(b).toHaveAttribute('data-unread','false');
  const finished=page.waitForResponse(r=>r.request()===oldRequest);release();await(await finished).finished();
  await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
- expect(await b.getByText('Mới',{exact:true}).count()).toBe(0);
+ await expect(b).toHaveAttribute('data-unread','false');
  }finally{release?.();await f.cleanup()}
 });

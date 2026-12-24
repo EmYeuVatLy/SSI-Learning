@@ -1,6 +1,9 @@
+import { workInfo } from '../../utils/activity';
+import { inboxState } from '../common/InboxActions';
 import React, { useMemo } from 'react';
 import { ArrowRight, Bell, BookOpen, CalendarClock, CheckCircle2, Clock } from 'lucide-react';
 import {
+  AppNotification,
   CourseTabKey,
   LearnerNavKey,
   LmsStoreState,
@@ -17,6 +20,7 @@ import {
 import { EmptyState, Panel, StatusTag, mapWorkflowTone } from '../common/UiPrimitives';
 
 interface LearnerOverviewProps {
+  onOpenNotification: (notice: AppNotification) => void;
   state: LmsStoreState;
   actor: UserProfile;
   onOpenCourse: (courseId: string, tab?: CourseTabKey, itemId?: string) => void;
@@ -26,6 +30,7 @@ interface LearnerOverviewProps {
 export const LearnerOverview: React.FC<LearnerOverviewProps> = ({
   state,
   actor,
+  onOpenNotification,
   onOpenCourse,
   onNavigate,
 }) => {
@@ -57,8 +62,8 @@ export const LearnerOverview: React.FC<LearnerOverviewProps> = ({
       : 0;
 
   const learnerNotifications = useMemo(
-    () => state.notifications.filter((n) => n.targetSpace === 'learner').slice(0, 4),
-    [state.notifications]
+    () => state.notifications.filter((n) => n.targetSpace === 'learner' && inboxState(state, 'notification', n.id) === 'active').slice(0, 4),
+    [state.notifications, state.inboxStates]
   );
 
 
@@ -68,7 +73,12 @@ export const LearnerOverview: React.FC<LearnerOverviewProps> = ({
   const shift = todayRecord?.selfClockOut
     ? `Đã chấm công (${todayRecord.selfClockIn || '—'} – ${todayRecord.selfClockOut})`
     : todayRecord ? `Đang trong ca · ${todayRecord.selfClockIn || todayRecord.verifiedClockIn || '—'}` : 'Ngoài ca làm việc';
-  const tasks = [...overdue, ...upcoming];
+  const tasks = [...overdue, ...upcoming].map(task => {
+    const course = enrolledCourses.find(c => c.id === task.courseId);
+    const kind = task.type === 'Kiểm tra' ? 'quiz' : task.type === 'Bài tập' ? 'assignment' : 'journal';
+    const info = course && workInfo(state, actor, course, kind, task.targetItemId || '');
+    return info ? { ...task, statusLabel: info.status } : task;
+  });
   return (
     <div className="v4-page-stack">
       <header className="v4-page-head">
@@ -121,7 +131,7 @@ export const LearnerOverview: React.FC<LearnerOverviewProps> = ({
         <Panel className="v4-card">
           <div className="v4-card-head"><h2>Thông báo gần đây</h2></div>
           {!learnerNotifications.length && <p className="v4-muted">Không có thông báo mới.</p>}
-          {learnerNotifications.map(n => <div className="v4-list-row" key={n.id}><i><Bell size={18}/></i><span><strong>{n.title}</strong><small>{n.detail}</small><small>{n.createdAt}</small></span>{!n.read && <StatusTag label="Mới" tone="navy"/>}</div>)}
+          {learnerNotifications.map(n => <button type="button" onClick={() => onOpenNotification(n)} className="v4-list-row" key={n.id}><i><Bell size={18}/></i><span><strong>{n.title}</strong><small>{n.detail}</small><small>{n.createdAt}</small></span>{!n.read && <StatusTag label="Mới" tone="navy"/>}</button>)}
         </Panel>
       </div>
     </div>

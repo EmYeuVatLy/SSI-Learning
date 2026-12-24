@@ -20,18 +20,26 @@ import {
 import { ConfirmDialog, EmptyState, Modal, Panel, StatusTag, mapWorkflowTone } from '../common/UiPrimitives';
 
 interface AdminAttendanceProps {
+  recordId?: string;
   state: LmsStoreState;
   actor: UserProfile;
   onRunMutation: (fn: () => Promise<unknown>, successMessage?: string) => Promise<boolean>;
 }
 
-export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, onRunMutation }) => {
+export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ recordId, state, actor, onRunMutation }) => {
+  const selectedRow = React.useRef<HTMLTableRowElement>(null);
+  React.useEffect(() => {
+    if (!recordId) return;
+    selectedRow.current?.focus({preventScroll:true});
+    selectedRow.current?.scrollIntoView({block:'center'});
+  }, [recordId]);
+  const selectedRecord = state.attendance.find(r => r.id === recordId);
   const vnToday = state.serverVnNow.date;
   const monthPrefix = vnToday.slice(0, 7);
 
-  const [fromDate, setFromDate] = useState(`${monthPrefix}-01`);
-  const [toDate, setToDate] = useState(`${monthPrefix}-31`);
-  const [personFilter, setPersonFilter] = useState('all');
+  const [fromDate, setFromDate] = useState(selectedRecord?.date ?? `${monthPrefix}-01`);
+  const [toDate, setToDate] = useState(selectedRecord?.date ?? `${monthPrefix}-31`);
+  const [personFilter, setPersonFilter] = useState(selectedRecord?.userId ?? 'all');
   const [statusFilter, setStatusFilter] = useState<'active' | 'pending' | 'archived'>('active');
 
   const [correctionTarget, setCorrectionTarget] = useState<AttendanceRecord | null>(null);
@@ -329,7 +337,8 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ state, actor, 
                   const isSelf = rec.userId === actor.id;
                   const restorable = rec.archived && canRestoreRecord(rec);
                   return (
-                    <tr key={rec.id} className="hover:bg-[#FAFBFD]">
+                    <tr key={rec.id} data-calendar-target={rec.id===recordId?'true':undefined}
+              ref={rec.id === recordId ? selectedRow : undefined} tabIndex={rec.id === recordId ? -1 : undefined} className="hover:bg-[#FAFBFD]">
                       <td className="py-3.5 px-4 font-mono-num text-xs font-semibold text-[#24334B] whitespace-nowrap">
                         {formatVnDate(rec.date)}
                       </td>

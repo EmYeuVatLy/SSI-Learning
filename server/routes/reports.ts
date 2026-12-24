@@ -28,12 +28,14 @@ reportRoutes.get('/export.csv',requireRoles('admin','mentor','manager'),async c=
  return c.text(csv,200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="ssi-bao-cao-tong-hop.csv"'});
 });
 
-reportRoutes.post('/notifications/:id/read', async (c) => {
+reportRoutes.post('/notifications/:id/:status{read|unread}', async (c) => {
   const env = c.get('env');
   const actor = c.get('user');
   const id = c.req.param('id')!;
   const db = createUserClient(env, actor.accessToken);
-  await db.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id).eq('recipient_id', actor.id);
+  const readAt = c.req.param('status') === 'read' ? new Date().toISOString() : null;
+  const { error } = await db.from('notifications').update({ read_at: readAt }).eq('id', id).eq('recipient_id', actor.id);
+  if (error) return c.json({ error: 'NOTIFICATION_UPDATE_FAILED', message: 'Không thể cập nhật thông báo.' }, 400);
   return c.json({ ok: true });
 });
 
@@ -41,11 +43,12 @@ reportRoutes.post('/notifications/mark-all-read', async (c) => {
   const env = c.get('env');
   const actor = c.get('user');
   const db = createUserClient(env, actor.accessToken);
-  await db
+  const { error } = await db
     .from('notifications')
     .update({ read_at: new Date().toISOString() })
     .eq('recipient_id', actor.id)
     .is('read_at', null);
+  if (error) return c.json({ error: 'NOTIFICATION_UPDATE_FAILED', message: 'Không thể cập nhật thông báo.' }, 400);
   return c.json({ ok: true });
 });
 

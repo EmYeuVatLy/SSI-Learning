@@ -429,7 +429,16 @@ export interface ProgramVersion {
   };
 }
 
+export type ActivityTarget =
+  | { kind: 'course'; id: string; tab?: CourseTabKey; item?: string }
+  | { kind: 'calendar'; date: string; entryId?: string }
+  | { kind: 'attendance'; id: string }
+  | { kind: 'people'; code: string };
+
 export interface AppNotification {
+  target?: ActivityTarget;
+  requiresAction?: boolean;
+  eventKey?: string;
   id: string;
   targetSpace: WorkspaceSpace;
   title: string;
