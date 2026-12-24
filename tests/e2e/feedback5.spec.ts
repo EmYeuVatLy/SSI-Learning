@@ -227,22 +227,21 @@ test("admin publishes an activity and learner adds a personal calendar note", as
     const form = admin.getByRole("dialog");
     await form.getByLabel("Khóa học của sự kiện").selectOption(f.courseId);
     await form.getByLabel("Loại sự kiện").selectOption("Hoạt động");
+    // A future activity also appears under upcoming events until its start time.
+    const dayActivity = (page: Page) => page.locator('[data-calendar-panel="day"]')
+      .getByText("Tham quan chi nhánh QA", { exact: true });
     await form.getByLabel("Tên sự kiện").fill("Tham quan chi nhánh QA");
     await form
       .getByRole("button", { name: "Lưu sự kiện", exact: true })
       .click();
     await expect(form).toHaveCount(0);
-    await expect(
-      admin.getByText("Tham quan chi nhánh QA", { exact: true }),
-    ).toBeVisible();
+    await expect(dayActivity(admin)).toBeVisible();
     await login(learner, f.learner);
     await learner
       .getByRole("navigation", { name: "Điều hướng chính" })
       .getByRole("button", { name: "Lịch học", exact: true })
       .click();
-    await expect(
-      learner.getByText("Tham quan chi nhánh QA", { exact: true }),
-    ).toBeVisible();
+    await expect(dayActivity(learner)).toBeVisible();
     await learner
       .getByRole("button", { name: "Ghi chú cá nhân", exact: true })
       .click();
@@ -256,7 +255,7 @@ test("admin publishes an activity and learner adds a personal calendar note", as
       learner.locator('[data-calendar-panel="day"]').getByText("Chuẩn bị sổ tay QA", { exact: true }),
     ).toBeVisible();
     await admin.reload();
-    await expect(admin.getByText("Tham quan chi nhánh QA", { exact: true })).toBeVisible();
+    await expect(dayActivity(admin)).toBeVisible();
     await expect(
       admin.getByText("Chuẩn bị sổ tay QA", { exact: true }),
     ).toHaveCount(0);
