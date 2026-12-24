@@ -4,7 +4,14 @@ import {BellRing} from 'lucide-react';
 import {isNative} from '../../services/native';
 import {device,friendlyPushError,needsInstall,preparePush,subscribe,supported,type PreparedPush} from '../../services/webPush';
 
-const android=registerPlugin<{openPushSetup(input:{ticket:string}):Promise<void>}>('PhoneAlerts');
+type Options={projectId:string;appId:string;senderId:string;apiKey:string};
+const android=registerPlugin<{
+  openPushSetup(input:{ticket:string}):Promise<void>;
+  enableFcm(input:{userId:string;options:Options}):Promise<void>;
+  fcmStatus(input:{userId:string}):Promise<{active:boolean;allowed:boolean}>;
+  clearFcm():Promise<void>;
+  settings():Promise<void>;
+}>('PhoneAlerts');
 const btn='rounded-lg px-3 py-2 font-semibold text-xs bg-[#B91335] text-white disabled:opacity-50';
 type Status={enabled:boolean};
 
@@ -16,6 +23,9 @@ export function InstantAlerts({userId,enabled,onChange}:{
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
   const [loaded,setLoaded]=useState(false);
+  const [options,setOptions]=useState<Options|null>(null);
+  const [direct,setDirect]=useState(false);
+  const [blocked,setBlocked]=useState(false);
   const install=!native && needsInstall();
   const possible=native||supported();
 
@@ -33,6 +43,13 @@ export function InstantAlerts({userId,enabled,onChange}:{
         }
         const active=(native||!!endpoint) && (await device<Status>('status',{endpoint})).enabled;
         if(!alive)return;
+        if(native){
+          const [config,local]=await Promise.all([device<{options:Options|null}>('android'),android.fcmStatus({userId})]);
+          if(!alive)return;
+          setOptions(config.options);
+          setDirect(active&&local.active);
+          setBlocked(active&&local.active&&!local.allowed);
+        }
         onChange(active);
         setLoaded(true);
         if(active)setMessage('');
@@ -47,10 +64,16 @@ export function InstantAlerts({userId,enabled,onChange}:{
     return ()=>{alive=false;navigator.serviceWorker?.removeEventListener('message',received);window.removeEventListener('focus',load);};
   },[userId,install,possible,native,onChange]);
 
-  async function click(action:'subscribe'|'test'|'disable') {
+  async function click(action:'direct'|'subscribe'|'test'|'disable') {
     setBusy(true); setMessage('');
     try {
-      if(action==='subscribe') {
+      if(action==='direct'&&options) {
+        await android.enableFcm({userId,options});
+        setDirect(true);
+        setBlocked(false);
+        onChange(true);
+        setMessage('Đã bật thông báo trực tiếp. Bạn có thể gửi thử ngay.');
+      } else if(action==='subscribe') {
         if(native) {
           const {ticket}=await device<{ticket:string}>('pair');
           await android.openPushSetup({ticket});
@@ -61,7 +84,9 @@ export function InstantAlerts({userId,enabled,onChange}:{
           setMessage('Đã bật. Bạn có thể gửi thử ngay.');
         }
       } else if(action==='disable') {
+        if(native&&direct)await android.clearFcm();
         await device('disable');
+        setDirect(false);setBlocked(false);
         onChange(false);
         if(prepared) await (await prepared.registration.pushManager.getSubscription())?.unsubscribe();
         setMessage('Đã tắt thông báo tức thời.');
@@ -70,7 +95,11 @@ export function InstantAlerts({userId,enabled,onChange}:{
         setMessage(previous=>previous||'Đã gửi. Hãy kiểm tra thông báo trên máy.');
       }
     } catch(e) {
-      if((e as {status?:number}).status===410) onChange(false);
+      if((e as {status?:number}).status===410) {
+        if(native) await android.clearFcm();
+        setDirect(false);onChange(false);
+      }
+      if((e as {code?:string}).code==='DENIED')setBlocked(true);
       setMessage(friendlyPushError(e));
     }
     finally {setBusy(false);}
@@ -79,11 +108,21 @@ export function InstantAlerts({userId,enabled,onChange}:{
     <strong className="flex gap-2 items-center"><BellRing size={15} color="#B91335"/>Thông báo tức thời</strong>
     {install?<p>Trên iOS 16.4 trở lên, mở bằng Safari, chọn Chia sẻ → Thêm vào Màn hình chính. Mở ứng dụng từ biểu tượng vừa thêm để bật.</p>:
       !possible?<p>Hãy mở bằng Chrome trên Android hoặc bản đã thêm vào Màn hình chính trên iPhone.</p>:<>
-        <p>{enabled?'Đang bật. ':''}{native?'Tin đến qua trình duyệt trên máy này. Khi kết nối, app tắt kiểm tra định kỳ để tránh báo trùng.':'Nhận tin mới của tài khoản này ngay cả khi đã đóng ứng dụng web.'}</p>
+        <p>{native
+          ?direct?blocked?'Android đang chặn thông báo của SSI Training.':'Đang nhận trực tiếp trong ứng dụng SSI Training.'
+            :enabled?'Đang nhận qua trình duyệt.':options?'Nhận tin ngay trong ứng dụng qua Dịch vụ Google Play.':'Có thể nhận tin qua trình duyệt trên máy này.'
+          :(enabled?'Đang bật. ':'')+'Nhận tin mới của tài khoản này ngay cả khi đã đóng ứng dụng web.'}</p>
         <div className="flex gap-2 flex-wrap mt-2">
+          {native && options && !direct &&
+            <button className={btn} type="button" disabled={busy||!loaded} onClick={()=>void click('direct')}>
+              {busy?'Đang kết nối…':enabled?'Chuyển sang nhận trực tiếp':'Bật thông báo trực tiếp'}
+            </button>}
+          {native && blocked && <button type="button" className={btn} onClick={()=>void android.settings()}>Mở cài đặt</button>}
           {enabled?<><button className={btn} disabled={busy} type="button" onClick={()=>void click('test')}>Gửi thử</button>
             <button className="rounded-lg border bg-white border-slate-200 px-3 py-2 font-semibold" disabled={busy} type="button" onClick={()=>void click('disable')}>Tắt thông báo tức thời</button></>:
-            <button className={btn} disabled={busy||!loaded} type="button" onClick={()=>void click('subscribe')}>{busy?'Đang kết nối…':'Bật thông báo tức thời'}</button>}
+            <button className={native&&options?'text-xs underline p-2':btn} disabled={busy||!loaded} type="button" onClick={()=>void click('subscribe')}>
+              {native?'Nhận qua trình duyệt':busy?'Đang kết nối…':'Bật thông báo tức thời'}
+            </button>}
         </div>
       </>}
     {message && <p role="status" className="mt-2">{message}</p>}

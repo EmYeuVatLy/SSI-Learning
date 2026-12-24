@@ -6,7 +6,7 @@ export const needsInstall=()=>isiPhone() && !matchMedia('(display-mode: standalo
   !(navigator as Navigator & {standalone?:boolean}).standalone;
 export const supported=()=>window.isSecureContext && 'serviceWorker' in navigator && 'Notification' in window && 'PushManager' in window;
 
-export function device<T>(action:'pair'|'test'|'status'|'subscribe'|'disable',body:object={}) {
+export function device<T>(action:'pair'|'android'|'test'|'status'|'subscribe'|'disable',body:object={}) {
   return apiFetch<T>('/api/push/device/'+action,{method:'POST',body:JSON.stringify(body)});
 }
 export async function preparePush() {

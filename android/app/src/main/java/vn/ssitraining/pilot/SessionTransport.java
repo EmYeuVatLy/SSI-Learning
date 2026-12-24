@@ -102,7 +102,7 @@ final class SessionTransport {
                 }
                 JSObject response=new JSObject();response.put("status",status);response.put("headers",headers);response.put("body",result);response.put("hasSession",!value("ssi_access","/api/workspace").isEmpty()||!value("ssi_refresh","/api/auth/refresh").isEmpty());
                 if ((status==200 && (uri.getPath().equals("/api/auth/logout") || uri.getPath().equals("/api/auth/login")))
-                    || ((status==401 || status==403) && !response.getBoolean("hasSession"))) PhoneAlerts.detach(context);
+                    || ((status==401 || status==403) && !response.getBoolean("hasSession"))) { PhoneAlerts.detach(context); NativePush.clear(context); }
                 return response;
             } finally { if(connection!=null) connection.disconnect(); }
     }

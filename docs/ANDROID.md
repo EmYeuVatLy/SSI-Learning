@@ -2,6 +2,14 @@
 
 Nếu bản 0.3.18 mở thông báo cập nhật nhưng Chrome dừng ở 100%, hãy mở [trang tải Android](https://ssi-training.vercel.app/android?download=1) trong Chrome, chọn **Tải APK**, rồi mở tệp từ **Tải xuống** và chọn **Cập nhật**. Giữ nguyên ứng dụng cũ. Các APK đã phát hành đến 0.3.19 mở trực tiếp tệp GitHub trong Chrome Custom Tabs. Các bản biên dịch từ mã mới mở trang tải trước để Chrome hiển thị bước xác nhận khi người dùng nhấn nút.
 
+### 0.3.24 · Thông báo trực tiếp bằng Firebase Cloud Messaging
+
+Sau khi nâng cấp, đăng nhập, mở biểu tượng chuông và chọn **Bật thông báo trực tiếp**. Nếu đã kết nối trình duyệt ở bản trước, chọn **Chuyển sang nhận trực tiếp**. Cho phép thông báo của SSI Training và bấm **Gửi thử**. Nhấn thông báo để mở hộp thư trong app. Mỗi phiên dùng một cách nhận tin tức thời. Khi chuyển thành công, máy chủ thay thế đăng ký trình duyệt của phiên đó và ứng dụng tắt kiểm tra định kỳ. Khi đăng xuất hoặc đổi tài khoản cần bật lại.
+
+Thiết bị cần Dịch vụ Google Play. Nếu chức năng trực tiếp chưa được cấu hình hoặc máy không hỗ trợ, có thể nhận qua trình duyệt hoặc bật kiểm tra định kỳ. Tin có thể bị chậm khi mất mạng hoặc bị hệ điều hành giới hạn. Mở lại ứng dụng sau khi buộc dừng.
+
+Máy chủ dùng FCM HTTP v1 và dự án Firebase Spark. Tạo ứng dụng Android có mã vn.ssitraining.pilot và cấp quyền cloudmessaging.messages.create cho tài khoản dịch vụ chuyên gửi thông báo. Lưu biến SSI_FCM_ANDROID dưới dạng JSON bí mật trên máy chủ gồm projectId, senderId, appId, apiKey, email và privateKey ở dạng PEM. Không đưa khóa riêng vào Git hay APK. API của ứng dụng chỉ trả về bốn trường cấu hình SDK công khai sau khi xác thực. Chức năng trực tiếp chỉ hiện khi API có cấu hình. Không cần triển khai Cloud Functions hay liên kết thanh toán.
+
 ### 0.3.23 · Thông báo tức thời qua trình duyệt
 
 Cài đè lên 0.3.22. Mở chuông, chọn **Bật thông báo tức thời**. Xác nhận trên Chrome trong 3 phút, cho phép thông báo của trang và của trình duyệt rồi quay lại ứng dụng. Nút **Gửi thử** gửi tin qua máy chủ. Khi đã kết nối, ứng dụng ngừng nhắc định kỳ để tránh báo trùng. Chạm thông báo rồi chọn **Mở app SSI Training**. Nếu trình duyệt không hỗ trợ, vẫn có thể chọn kiểm tra định kỳ của phiên bản trước.

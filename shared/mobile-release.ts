@@ -1,4 +1,4 @@
-export const androidRelease = { version: '0.3.23', build: 25 };
+export const androidRelease = { version: '0.3.24', build: 26 };
 
 // Start a Custom Tab on a page with a user-initiated link. Opening the APK
 // directly can leave Chrome waiting for a confirmation it never displays.

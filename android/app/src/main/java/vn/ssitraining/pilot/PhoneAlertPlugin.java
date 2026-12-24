@@ -22,6 +22,36 @@ public class PhoneAlertPlugin extends Plugin {
             notifyListeners("openInbox",new JSObject(),true);
         }
     }
+    @PluginMethod public void enableFcm(PluginCall call) {
+        if(Build.VERSION.SDK_INT>=33 && getPermissionState("alerts")!=PermissionState.GRANTED) {
+            requestPermissionForAlias("alerts",call,"afterFcmPermission");
+        } else afterFcmPermission(call);
+    }
+    @PermissionCallback private void afterFcmPermission(PluginCall call) {
+        SessionTransport.QUEUE.execute(()->{
+            if(!PhoneAlerts.allowed(getContext())){
+                call.reject("Hãy cấp quyền thông báo cho SSI Training trong cài đặt Android.","DENIED");
+                return;
+            }
+            try {
+                String user=java.util.UUID.fromString(call.getString("userId","")).toString();
+                NativePush.enable(getContext(),user,call.getObject("options"));
+                call.resolve();
+            } catch(Exception e) {
+                call.reject("Chưa kết nối được Firebase. Kiểm tra mạng và Dịch vụ Google Play rồi thử lại.","FCM_UNAVAILABLE");
+            }
+        });
+    }
+    @PluginMethod public void clearFcm(PluginCall call) {
+        SessionTransport.QUEUE.execute(()->{NativePush.clear(getContext());call.resolve();});
+    }
+    @PluginMethod public void fcmStatus(PluginCall call) {
+        String uid=call.getString("userId","");
+        JSObject status=new JSObject();
+        status.put("active",NativePush.active(getContext(),uid));
+        status.put("allowed",PhoneAlerts.allowed(getContext()));
+        call.resolve(status);
+    }
     @PluginMethod public void sync(PluginCall call) { process(call,"sync"); }
     @PluginMethod public void disable(PluginCall call) { process(call,"disable"); }
     @PluginMethod public void test(PluginCall call) { process(call,"test"); }
@@ -61,6 +91,7 @@ public class PhoneAlertPlugin extends Plugin {
                 if("enable".equals(action)||"disable".equals(action)) {
                     PhoneAlerts.configure(getContext(),user,"enable".equals(action),now);
                 } else if("sync".equals(action)) {
+                    NativePush.refresh(getContext(),user);
                     PhoneAlerts.bind(getContext(),user,now);
                     JSONArray items=call.getData().optJSONArray("items");
                     if(items!=null) PhoneAlerts.deliver(getContext(),user,items);

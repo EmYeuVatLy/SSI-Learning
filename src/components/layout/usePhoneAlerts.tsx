@@ -97,11 +97,11 @@ export function usePhoneAlerts(actor:UserProfile,state:LmsStoreState,openInbox:(
     <section className="flex flex-wrap gap-3 items-center rounded-xl p-4 mb-4 border border-slate-200 bg-white" aria-label="Nhận thông báo trên điện thoại">
       <div className="flex-1 min-w-[200px]">
         <strong className="flex gap-2 items-center text-sm text-slate-800"><BellRing size={17} color="#B91335"/>Thông báo trên điện thoại</strong>
-        <p className="text-xs mt-1">Để nhận ngay, mở biểu tượng chuông và chọn Bật thông báo tức thời.</p>
+        <p className="text-xs mt-1">Mở biểu tượng chuông để chọn cách nhận thông báo tức thời.</p>
         <p className="text-xs leading-5 mt-1 text-slate-600">{hint}</p>
         {message && <p className="text-xs" role="status">{message}</p>}
       </div>
-      <div className="flex gap-2">{button('Bật thông báo','enable',true)}{button('Để sau','disable')}</div>
+      <div className="flex gap-2">{button('Bật kiểm tra định kỳ','enable',true)}{button('Để sau','disable')}</div>
     </section>
   );
   const settings=(<>
