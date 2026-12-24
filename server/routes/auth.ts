@@ -14,7 +14,7 @@ import {
   isHttpsRequest,
   type AppHonoEnv,
 } from '../middleware/auth.ts';
-import { appendAuditLog, createAdminClient, createAnonClient } from '../supabase.ts';
+import { appendAuditLog, createAdminClient, createAnonClient, createUserClient } from '../supabase.ts';
 
 export const authRoutes = new Hono<AppHonoEnv>();
 const googleKeys=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
@@ -42,6 +42,27 @@ async function resetRateLimit(env:AppHonoEnv['Variables']['env'],key:string){
 }
 
 authRoutes.use('*', requireConfiguredBackend, verifyOriginAndCsrf);
+
+// Use the normal /auth cookie scope so session renewal remains in the encrypted native transport.
+authRoutes.get('/phone-notifications', requireAuth, async c => {
+  const user = c.get('user');
+  const db = createUserClient(c.get('env'), user.accessToken);
+  c.header('Cache-Control','private, no-store');
+  const result = await db.from('notifications').select('id,title,detail,created_at')
+    .eq('recipient_id',user.id).eq('target_space',user.role==='learner'?'learner':'admin')
+    .is('read_at',null).order('created_at',{ascending:false}).limit(50);
+  if (result.error) return c.json({error:'INBOX_UNAVAILABLE'},503);
+  const hidden = new Set<string>();
+  if (result.data.length) {
+    const states = await db.from('inbox_states').select('item_id').eq('user_id',user.id)
+      .eq('kind','notification').in('item_id',result.data.map(item=>item.id));
+    if (states.error) return c.json({error:'INBOX_UNAVAILABLE'},503);
+    for (const state of states.data) hidden.add(state.item_id);
+  }
+  return c.json({userId:user.id,items:result.data.filter(item=>!hidden.has(item.id)).map(item=>({
+    id:item.id, title:item.title.slice(0,120), detail:item.detail.slice(0,240), time:Date.parse(item.created_at),
+  }))});
+});
 
 authRoutes.post('/login', async (c) => {
   const env = c.get('env');
