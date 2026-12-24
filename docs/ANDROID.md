@@ -2,6 +2,12 @@
 
 Nếu bản 0.3.18 mở thông báo cập nhật nhưng Chrome dừng ở 100%, hãy mở [trang tải Android](https://ssi-training.vercel.app/android?download=1) trong Chrome, chọn **Tải APK**, rồi mở tệp từ **Tải xuống** và chọn **Cập nhật**. Giữ nguyên ứng dụng cũ. Các APK đã phát hành đến 0.3.19 mở trực tiếp tệp GitHub trong Chrome Custom Tabs. Các bản biên dịch từ mã mới mở trang tải trước để Chrome hiển thị bước xác nhận khi người dùng nhấn nút.
 
+### 0.3.21 · Xác nhận giờ công hàng loạt
+
+VersionCode 23. Trong **Bảng công & xác nhận**, quản trị viên và mentor có thể chọn từng dòng hoặc chọn tất cả bản ghi đủ điều kiện theo bộ lọc, rồi nhấn **Xác nhận hàng loạt**. Kiểm tra mã nhân sự, ngày, giờ vào và giờ ra, nhập căn cứ cùng lý do chung và xác nhận số bản ghi.
+
+Chỉ duyệt các mốc tự khai đang chờ. Giữ nguyên giờ vào đã duyệt và để trống giờ ra nếu người học chưa kết thúc ca. Các đề nghị điều chỉnh phải xử lý riêng. Nếu một dòng thay đổi hoặc người duyệt mất quyền, cả nhóm sẽ dừng. Máy chủ cần migration 0079.
+
 ### 0.3.20 · Ghi danh theo đợt và quyền học liệu
 
 VersionCode 22 hỗ trợ ghi danh một hoặc nhiều học viên vào nhiều khóa cùng lúc. Mở tên đợt để chọn từng khóa hoặc đánh dấu cả nhóm. Có thể dán danh sách mã hoặc nhập CSV/TXT. Các lượt đã có được giữ nguyên.
