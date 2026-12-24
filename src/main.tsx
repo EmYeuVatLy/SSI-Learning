@@ -20,12 +20,19 @@ import './design-system/results.css';
 import './design-system/calendar.css';
 import './design-system/attendance.css';
 import './design-system/learner-performance.css';
+import {PairAndroid} from './components/layout/InstantAlerts';
 import {setupPwa} from './services/pwa';
 import {AndroidDownloadPage, PwaControls} from './components/common/PwaControls';
 import {setupNative} from './services/native';
 
+if(import.meta.env.MODE!=='native' && new URLSearchParams(location.search).get('inbox')==='1') sessionStorage.setItem('ssi:inbox','1');
 const root = createRoot(document.getElementById('root')!);
-if (import.meta.env.MODE !== 'native' && /^\/android\/?$/.test(location.pathname)) {
+if(import.meta.env.MODE!=='native' && ['/ket-noi','/mo-ung-dung'].includes(location.pathname)) {
+  const ticket=location.pathname==='/ket-noi'?location.hash.slice(1):'';
+  history.replaceState(null,'',location.pathname);
+  void setupPwa().catch(()=>{});
+  root.render(<PairAndroid ticket={ticket}/>);
+} else if (import.meta.env.MODE !== 'native' && /^\/android\/?$/.test(location.pathname)) {
   root.render(<AndroidDownloadPage />);
 } else {
   root.render(<PwaControls><App /></PwaControls>);

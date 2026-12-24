@@ -4,6 +4,7 @@ import {secureHeaders} from 'hono/secure-headers';
 import type { AppHonoEnv } from './middleware/auth.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { attendanceRoutes } from './routes/attendance.ts';
+import { pushRoutes } from './routes/push.ts';
 import { authRoutes } from './routes/auth.ts';
 import { courseRoutes } from './routes/courses.ts';
 import { fileRoutes } from './routes/files.ts';
@@ -22,6 +23,7 @@ apiApp.use('*',async(c,next)=>{const started=performance.now(),requestId=crypto.
 
 apiApp.route('/', healthRoutes);
 apiApp.route('/auth', authRoutes);
+apiApp.route('/push', pushRoutes);
 apiApp.route('/workspace', workspaceRoutes);
 apiApp.route('/admin', adminRoutes);
 apiApp.route('/', courseRoutes);

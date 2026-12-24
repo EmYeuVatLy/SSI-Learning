@@ -115,7 +115,7 @@ export function MobileDownload({ release }: ReleaseProps) {
             </a>
           )}
           <p>
-            <strong>iPhone</strong> · Mở trang này bằng Safari, chọn Chia sẻ → Thêm vào Màn hình chính.
+            <strong>iPhone</strong> · Mở trang này bằng Safari, chọn Chia sẻ → Thêm vào Màn hình chính. Mở từ biểu tượng vừa thêm, đăng nhập rồi bật thông báo ở mục chuông (iOS 16.4 trở lên).
           </p>
           {install && (
             <button type="button" className={button} onClick={install}>

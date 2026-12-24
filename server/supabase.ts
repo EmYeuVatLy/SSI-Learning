@@ -44,6 +44,7 @@ export function createUserClient(env: AppEnvBindings, accessToken: string): Supa
  * - auth_rate_limits updates
  * - admin account provisioning / password reset
  * - background expired-quiz finalizer / delivery ledger
+ * - isolated push subscriptions and one-use delivery tickets
  * - append-only audit_logs writes
  */
 export function createAdminClient(env: AppEnvBindings): SupabaseClient<Database> {

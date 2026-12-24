@@ -2421,6 +2421,7 @@ isOneToOne: false
 "rpc_delete_archived_user":
 { Args: { "p_code": string | null,"p_reason": string | null,"p_target": string | null }; Returns: string
                            },
+"rpc_phone_push": { Args: { p_action: string; p_input: Json }; Returns: Json },
 "rpc_set_material_access": { Args: { p_file: string; p_access: string; p_expected: string }; Returns: string },
 "rpc_set_material_access_bulk": { Args: { p_files: Json; p_access: string }; Returns: number },
 "rpc_enroll_courses":
