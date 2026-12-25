@@ -33,7 +33,7 @@ test('populated default dashboard and staff modal show current-week KPI, pending
    await expect(scope.locator('.perf-stats').getByText('78,9%',{exact:true}).first()).toBeVisible();
    await expect(scope.getByText('Đã nộp · Chờ chấm tự luận',{exact:true})).toBeVisible();
   }
-  await expect(scope.getByText(/Khóa kiểm thử tự động · /)).toBeVisible();await expect(scope.getByText(/^Dữ liệu mô phỏng$/i)).toBeVisible();
+  await expect(scope.getByText(/Khóa kiểm thử tự động · /)).toBeVisible();await expect(scope.getByText(/^Dữ liệu mô phỏng$/i)).toHaveCount(personal ? 1 : 0);
   await expect(scope.getByRole('progressbar',{name:'Video',exact:true})).toHaveAttribute('value','80');
   await expect(scope.locator('.perf-chart-point .perf-chart-value')).toHaveText(personal?'78,9':'78,9%');
   if(actor!==demo.learner)await page.keyboard.press('Escape');

@@ -15,3 +15,52 @@ test('missing KPI copy separates pending review, incomplete publication, draft a
  d.journals[0].status='Đã gửi';assert.match(missingKpiReason(d),/chờ người phụ trách duyệt/);
  d.journals[0].status='Đã duyệt';d.journals[0].kpi_published=true;assert.match(missingKpiReason(d),/chưa có điểm KPI hợp lệ/);
 });
+
+import { adminReport } from '../src/components/performance/adminReport.ts';
+import type { LmsStoreState } from '../src/types/lms.ts';
+
+const period = {from:'2026-12-01', to:'2026-12-25', pageSize:1};
+const membershipPeriods = [{intakeId:'a', start:'2026-12-01', end:null}];
+const workspace = {
+  courses:[], programVersions:[{id:'v',rawConfig:{kpi:{passPercent:92}}}],
+  cohorts:[{id:'a',code:'K01',mentorIds:['m'],endDate:'2027-03-31',programVersionId:'v'}],
+  users:[{id:'1',membershipPeriods},{id:'2',membershipPeriods},{id:'m',name:'Mentor A'}],
+  mentorWorkTasks:[
+    {mentorId:'m',intakeId:'a',dueAt:'2026-12-13T17:30:00Z',submittedAt:'2026-12-13T17:00:00Z'},
+    {mentorId:'m',intakeId:'a',dueAt:'2026-12-15T17:30:00Z',submittedAt:null},
+    {mentorId:'m',intakeId:'a',dueAt:'2026-12-25T10:00:00Z',submittedAt:null},
+  ],
+} as unknown as LmsStoreState;
+const counts = {assignments_overdue:0,tasks_overdue:0,journals_pending:0,submissions_pending:0,
+  attendance_pending:0,schedules_pending:0,exceptions_pending:0,checklist_total:10};
+const report = {asOf:'2026-12-25T06:00:00Z',rows:[
+  {...counts,id:'1',name:'Đỗ An',code:'TTS01',kpi:0,status:'Cần hỗ trợ',checklist_done:5,attendance_pending:2},
+  {...counts,id:'2',name:'Bảo Linh',code:'TTS02',kpi:null,status:'Thiếu dữ liệu',checklist_done:1}],
+  mentors:[{id:'m',name:'Mentor A',code:'HD01',reported_on_time:1,due:2,assigned:3,overdue:1,reviews:4}],
+} as unknown as PerformanceReport;
+
+test('admin aggregates all pages, keeps a zero score and searches Vietnamese names without accents',()=>{
+  const view = adminReport(report,workspace,{...period,page:2},false,'','');
+  assert.equal(view.pages,2);
+  assert.equal(view.report.rows[0].code,'TTS02');
+  assert.deepEqual(view.report.summary,{learners:2,published:1,kpiAverage:0,overdue:0,pending:2});
+  assert.deepEqual(view.checklist,[6,20]);
+  assert.equal(view.bars[0].target,92);
+  assert.equal(view.bars[0].value,0);
+  const filtered = adminReport(report,workspace,period,false,'do an','');
+  assert.equal(filtered.total,1);
+  assert.equal(filtered.report.rows[0].mentorNames,'Mentor A');
+  const unpublished = adminReport(report,workspace,{...period,status:'Thiếu dữ liệu'},false,'','');
+  assert.equal(unpublished.report.summary.kpiAverage,null);
+  assert.equal(unpublished.report.statuses.reduce((n,s)=>n+s.count,0),2);
+  assert.deepEqual(unpublished.checklist,[1,10]);
+});
+
+test('mentor chart uses Vietnamese Monday and excludes future deadlines and unassigned learners',()=>{
+  const view = adminReport(report,workspace,period,true,'HD01','');
+  assert.equal(view.report.summary.learners,2);
+  assert.equal(view.report.mentors[0].activity,'Có việc quá hạn');
+  assert.deepEqual(view.bars,[{label:'Tuần 14/12',target:100,value:50,note:'1/2 báo cáo đúng hạn'}]);
+  assert.equal(adminReport(report,workspace,period,true,'','Hoạt động').total,0);
+  assert.deepEqual(adminReport(report,{...workspace,mentorWorkTasks:[]},period,true,'','').bars,[]);
+});

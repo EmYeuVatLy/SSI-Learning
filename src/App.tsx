@@ -656,7 +656,7 @@ export default function App() {
           </>
         ) : (
           <>
-            {adminNav==='performance'&&actor.role!=='manager'&&<PerformanceDashboard key={actor.id+':'+actor.role} actor={actor} sync={workspaceSyncToken.current}/>}
+            {adminNav==='performance'&&actor.role!=='manager'&&<PerformanceDashboard key={actor.id+':'+actor.role} actor={actor} sync={workspaceSyncToken.current} adminWorkspace={state} onOpenCourse={handleOpenCourse}/>}
             {(adminNav === 'dashboard' || adminNav === 'profile') && (
               <AdminDashboard
                 state={state}
@@ -729,22 +729,14 @@ export default function App() {
               <AdminSettings
                 state={state}
                 health={health}
-                onUpdateSetting={async (key, value) => {
-                  return runMutation(
-                    () => apiClient.updateSystemSetting(key, value),
-                    'Đã lưu cấu hình hệ thống.'
-                  );
-                }}
+                onSave={changes => runMutation(() => apiClient.updateTrainingSettings(changes), 'Đã lưu cấu hình đào tạo.')}
                 onManagerScopeChange={(intakeId, managerId, isActive) => runMutation(() => apiClient.manageIntakeManager(intakeId, managerId, isActive), isActive ? 'Đã cấp quyền báo cáo.' : 'Đã thu hồi quyền báo cáo.')}
                 onRunReminders={async () => {
-                  await runMutation(async () => {
-                    const res = await apiClient.runReminders();
-                    showToast(
-                      'success',
-                      `Đã kiểm tra và gửi ${res.remindersCreated} nhắc hạn mới.`
-                    );
-                    return res;
+                  let count = 0;
+                  const ok = await runMutation(async () => {
+                    count = (await apiClient.runReminders()).remindersCreated;
                   });
+                  return ok ? count : null;
                 }}
               />
             )}

@@ -207,5 +207,9 @@ export function createSupplementalWorkflowsPreview({courses,enrollments,profiles
   }
   return null;
  }
- return {scope,handle,transfer};
+ const storage=()=>{
+   const uploaded=[...files.values()].filter(f=>f.uploaded_at && f.bytes);
+   return {storageBytes:uploaded.reduce((n,f)=>n+f.bytes.length,0),storageObjects:uploaded.length};
+ };
+ return {scope,handle,transfer,storage};
 }

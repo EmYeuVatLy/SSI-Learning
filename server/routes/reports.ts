@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { buildSafeCsv } from '../../shared/csv.ts';
 import { requireAuth, requireConfiguredBackend, requireRoles, verifyOriginAndCsrf, type AppHonoEnv } from '../middleware/auth.ts';
-import { createAdminClient, createUserClient } from '../supabase.ts';
+import { appendAuditLog, createAdminClient, createUserClient } from '../supabase.ts';
 
 export const reportRoutes = new Hono<AppHonoEnv>();
 
@@ -125,6 +125,10 @@ reportRoutes.post('/run-reminders', requireRoles('admin', 'mentor'), async (c) =
   const db = createUserClient(env, c.get('user').accessToken);
   const {data, error} = await db.rpc('rpc_send_due_reminders');
   if (error) return c.json({error: 'REMINDERS_FAILED', message: error.message},400);
+  await appendAuditLog(env, {
+    actorId:c.get('user').id, action:'SEND_DUE_REMINDERS', entityType:'notifications', entityId:'due',
+    afterData:{remindersCreated:data ?? 0}, reason:'Gửi '+(data ?? 0)+' nhắc hạn mới',
+  });
   return c.json({ ok: true, remindersCreated: data ?? 0 });
 });
 

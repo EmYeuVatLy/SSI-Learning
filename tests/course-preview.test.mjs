@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { createSettingsPreview } from '../scripts/v4-settings.mjs';
 import assert from 'node:assert/strict';
 import { createSupplementalWorkflowsPreview } from '../scripts/v4-supplemental-workflows-fixture.mjs';
 
@@ -26,4 +27,41 @@ test('Local course preserves learning progress, roadmap evidence and review acro
   assert.equal(preview.scope('learner','u').roadmapSubmissions[0].status,'Đã duyệt');
   assert.equal(preview.scope('learner','other').roadmapSubmissions.length,0);
   assert.equal(save('other').status,409);
+});
+
+test('Training settings validate both sections before writing and protect manager scopes and audit logs', () => {
+  const profiles = [{id:'m',role:'manager',account_status:'active'},{id:'l',role:'learner',account_status:'active'}];
+  const shift = {shiftName:'Ca sáng',shiftStart:'08:00',shiftEnd:'12:00',lateThreshold:'08:15',minAttendancePercent:85};
+  const preview=createSettingsPreview({shift,profiles,intake:{id:'i'}});
+  const save=(role,changes)=>preview.handle(role,'actor','/api/admin/settings','PUT',changes);
+  const changed={...shift,shiftEnd:'16:00'};
+  assert.equal(save('learner',{attendance_shift:changed}).status,403);
+  assert.equal(save('admin',{attendance_shift:changed,journal_deadline:{hour:99}}).status,400);
+  assert.equal(shift.shiftEnd,'12:00');
+  assert.equal(save('admin',{attendance_shift:changed}).status,200);
+  assert.equal(preview.scope('learner').systemSettings[0].value.shiftEnd,'16:00');
+  const grant=(managerId,isActive)=>preview.handle('admin','actor','/api/admin/intakes/i/managers','POST',{managerId,isActive});
+  assert.equal(grant('l',true).status,400);
+  assert.equal(grant('m',true).status,200);
+  assert.equal(preview.scope('admin').managerScopes[0].is_active,true);
+  assert.equal(grant('m',false).status,200);
+  assert.equal(preview.scope('admin').managerScopes[0].is_active,false);
+  assert.equal(preview.scope('admin').auditLogs.length,3);
+  assert.equal(preview.scope('learner').auditLogs,undefined);
+  assert.equal(preview.scope('learner').managerScopes,undefined);
+});
+
+test('Deadline notifications follow active enrollments, skip completed work and deduplicate per day', () => {
+  const profiles=[{id:'l',role:'learner',account_status:'active'}];
+  const preview=createSettingsPreview({profiles,intake:{id:'i'}});
+  const w={serverVnNow:{date:'2026-12-25',isoUtc:'2026-12-25T02:00:00Z'},
+    enrollments:[{user_id:'l',course_id:'c',status:'active'}],memberships:[{user_id:'l',status:'Đang tham gia'}],
+    courses:[{id:'c',status:'Đang mở'}],weeklyJournals:[],quizzes:[],attempts:[],
+    assignments:['a','b'].map(id=>({id,title:id,course_id:'c',due_at:'2026-12-25T09:00:00Z'})),
+    submissions:[{assignment_id:'a',learner_id:'l',status:'Đã chấm'}]};
+  const send=()=>preview.handle('admin','actor','/api/reports/run-reminders','POST',{},()=>w).body.remindersCreated;
+  assert.equal(send(),1);
+  assert.equal(send(),0);
+  assert.deepEqual(preview.inbox('l',[]).map(n=>n.source),['due:assignment:b']);
+  assert.equal(preview.inbox('other',[]).length,0);
 });

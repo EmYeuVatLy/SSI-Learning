@@ -1,6 +1,6 @@
 import {asJson} from '../json.ts';
 import { Hono } from 'hono';
-import {parseProgramConfig,shiftSchema,journalDeadlineSchema} from '../../shared/program-config.ts';
+import {parseProgramConfig,shiftSchema,journalDeadlineSchema,trainingSettingsSchema} from '../../shared/program-config.ts';
 import { z } from 'zod';
 import { DEFAULT_PROGRAM_CONFIG, TEMPLATE_CHECKLIST_ITEMS } from '../../shared/templates.ts';
 import { requireAuth, requireConfiguredBackend, requireRoles, verifyOriginAndCsrf, type AppHonoEnv } from '../middleware/auth.ts';
@@ -305,7 +305,8 @@ adminRoutes.post('/intakes/:intakeId/managers',async c=>{
  const intake=z.string().uuid().safeParse(c.req.param('intakeId'));
  if(!parsed.success||!intake.success)return c.json({error:'VALIDATION_ERROR',message:'Cần đợt và tài khoản quản lý hợp lệ.'},400);
  const actor=c.get('user');const db=createUserClient(c.get('env'),actor.accessToken);
- const manager=await db.from('profiles').select('role').eq('id',parsed.data.managerId).maybeSingle();
+ const manager=await db.from('profiles').select('role,account_status').eq('id',parsed.data.managerId).maybeSingle();
+ if(parsed.data.isActive && manager.data?.account_status!=='active')return c.json({error:'INACTIVE_MANAGER',message:'Tài khoản quản lý chưa hoạt động.'},400);
  if(manager.data?.role!=='manager')return c.json({error:'INVALID_ROLE',message:'Tài khoản chưa có vai trò quản lý tổng hợp.'},400);
  const result=await db.from('manager_scopes').upsert({intake_id:intake.data,manager_id:parsed.data.managerId,is_active:parsed.data.isActive,assigned_by:actor.id});
  if(result.error)return c.json({error:'ASSIGNMENT_FAILED',message:'Không lưu được phân công quản lý.'},400);
@@ -416,6 +417,25 @@ adminRoutes.post('/program-versions', async (c) => {
   });
 
   return c.json({ version: created }, 201);
+});
+
+// Save the changed defaults together so a rejected deadline cannot leave a new shift behind.
+adminRoutes.put('/settings', async c => {
+  const parsed = trainingSettingsSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({error:'VALIDATION_ERROR', message:'Kiểm tra ca chấm công và hạn nhật ký.'},400);
+  const env = c.get('env'), actor = c.get('user');
+  const db = createUserClient(env, actor.accessToken);
+  const updated_at = new Date().toISOString();
+  const rows = Object.entries(parsed.data).map(([key,value]) => ({
+    key, value:asJson(value), updated_by:actor.id, updated_at,
+  }));
+  const {error} = await db.from('system_settings').upsert(rows,{onConflict:'key'});
+  if (error) return c.json({error:'SETTINGS_UPDATE_FAILED',message:'Không lưu được cấu hình hệ thống.'},400);
+  await Promise.all(rows.map(row => appendAuditLog(env, {
+    actorId:actor.id, action:'UPDATE_SYSTEM_SETTING', entityType:'system_setting',
+    entityId:row.key, afterData:row.value, reason:'Cập nhật cấu hình đào tạo',
+  })));
+  return c.json({ok:true});
 });
 
 adminRoutes.put('/settings/:key', async (c) => {

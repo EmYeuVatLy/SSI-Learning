@@ -96,6 +96,7 @@ export interface UserProfile {
   membershipId?: string;
   membershipRevision?: number;
   cohortIds?: string[];
+  membershipPeriods?: Array<{ intakeId: string; start: string; end: string | null }>;
   cohortId: string;
   cohortName: string;
   mentorId?: string;
