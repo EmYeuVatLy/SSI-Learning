@@ -65,7 +65,7 @@ const managementPreview=createCourseManagementPreview({courses,enrollments,mater
 const examPreview=createExamPreview({quizzes,questions,seedAttempts,enrollments,getAnswerKeys:()=>managementPreview.scope('admin','admin-1').answerKeys});
 const supplementalPreview=createSupplementalWorkflowsPreview({courses,enrollments,profiles,memberships,checklistItems,materials,materialProgress});
 let sharedRevision=0;
-const health={ok:true,configured:true,missingVars:[],googleOAuthConfigured:false,storageBucket:'qa',serverVnNow:{date:today,time:'14:00',isoUtc:iso}};
+const health={ok:true,simulateAccountActions:true,configured:true,missingVars:[],googleOAuthConfigured:false,storageBucket:'qa',serverVnNow:{date:today,time:'14:00',isoUtc:iso}};
 const row=(profile,from,to,courseId)=>{
   const journalList=weeklyJournals.filter(j=>j.learner_id===profile.id&&(!courseId||j.course_id===courseId)&&from<=(j.period_code==='2026-W50'?'2026-12-13':'2026-12-20')&&to>=(j.period_code==='2026-W50'?'2026-12-07':'2026-12-14'));
   const current=journalList.at(-1);

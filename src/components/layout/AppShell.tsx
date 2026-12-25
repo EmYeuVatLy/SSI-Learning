@@ -1,4 +1,5 @@
 import { SystemSearch, type SearchTarget } from './SystemSearch';
+import { AccountDialog, accountInitials } from '../common/ProfileSettingsView';
 import { NotificationPanel } from './NotificationPanel';
 import { inboxState } from '../common/InboxActions';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -15,13 +16,11 @@ import {
   FileSpreadsheet,
   LayoutDashboard,
   CircleHelp,
-  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
   Settings,
   SlidersHorizontal,
-  User as UserIcon,
   Users,
   Menu,
   X,
@@ -35,7 +34,7 @@ import {
   WorkspaceSpace,
 } from '../../types/lms';
 import { SsiLogoMark } from '../common/BrandArtwork';
-import { buildAdminPath, buildLearnerPath } from '../../utils/router';
+import { buildAdminPath, buildLearnerPath, navigateToUrl } from '../../utils/router';
 
 interface AppShellProps {
   state: LmsStoreState;
@@ -51,7 +50,9 @@ interface AppShellProps {
   onSearchTarget: (target: SearchTarget) => void;
   onMarkAllRead: () => void;
   onRunInboxMutation: (fn:()=>Promise<unknown>,message?:string)=>Promise<boolean>;
-  onOpenProfile: () => void;
+  preview: boolean;
+  onPasswordChanged: () => Promise<void>;
+  onNotify: (type: 'success' | 'error' | 'info', message: string) => void;
   onLogout: () => void;
   children: React.ReactNode;
 }
@@ -106,7 +107,9 @@ export const AppShell: React.FC<AppShellProps> = ({
   onSearchTarget,
   onMarkAllRead,
   onRunInboxMutation,
-  onOpenProfile,
+  preview,
+  onPasswordChanged,
+  onNotify,
   onLogout,
   children,
 }) => {
@@ -127,7 +130,11 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [avatarOpen, setAvatarOpen] = useState(false);
 
   const bellRef = useRef<HTMLDivElement>(null);
-  const avatarRef = useRef<HTMLDivElement>(null);
+  const profileRoute = !actor.mustChangePassword && (space === 'learner' ? learnerNav : adminNav) === 'profile';
+  const closeAccount = () => {
+    setAvatarOpen(false);
+    if (profileRoute) navigateToUrl(space === 'learner' ? buildLearnerPath('overview') : buildAdminPath('dashboard'), true);
+  };
   const showSearch = () => {
     setMobileMenuOpen(false);
     setAvatarOpen(false);
@@ -154,7 +161,6 @@ export const AppShell: React.FC<AppShellProps> = ({
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
       if (bellRef.current && !bellRef.current.contains(target)) setBellOpen(false);
-      if (avatarRef.current && !avatarRef.current.contains(target)) setAvatarOpen(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -189,12 +195,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     onOpenNotification(noti);
   };
 
-  const initials = actor.name
-    .split(' ')
-    .slice(-2)
-    .map((p) => p[0])
-    .join('')
-    .toUpperCase();
+  const initials = accountInitials(actor);
 
   return (
     <div className="ssi-shell ssi-v4 min-h-screen flex bg-[#F5F6FA] text-[#24334B]">
@@ -373,15 +374,16 @@ export const AppShell: React.FC<AppShellProps> = ({
               )}
             </div>
 
-            <div ref={avatarRef} className="relative">
+            <div className="relative">
               <button
                 type="button"
                 onClick={() => {
-                  setAvatarOpen((o) => !o);
+                  setAvatarOpen(true);
                   setBellOpen(false);
                 }}
                 aria-label="Tài khoản"
-                aria-expanded={avatarOpen}
+                aria-haspopup="dialog"
+                aria-expanded={avatarOpen || profileRoute}
                 className="ssi-v4-account flex items-center gap-2.5 pl-1.5 pr-2.5 py-1 rounded-xl border border-[#E4E8F0] bg-white hover:bg-[#F5F6FA] transition-colors"
               >
                 <div className="w-8 h-8 rounded-lg bg-[#24334B] text-white text-xs font-semibold flex items-center justify-center">
@@ -397,45 +399,13 @@ export const AppShell: React.FC<AppShellProps> = ({
                 </div>
                 <ChevronDown className="w-4 h-4 text-[#5B6B84]" />
               </button>
-
-              {avatarOpen && (
-                <div className="ssi-popover absolute right-0 mt-2 w-72 bg-white border border-[#E4E8F0] rounded-2xl shadow-xl py-2 z-40">
-                  <div className="px-4 py-2.5 border-b border-[#E4E8F0]">
-                    <div className="text-sm font-semibold text-[#24334B]">{actor.name}</div>
-                    <div className="text-xs text-[#5B6B84]">{actor.roleLabel}</div>
-                    <div className="text-[11px] font-mono-num text-[#56657A] mt-0.5">
-                      {actor.email}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAvatarOpen(false);
-                      onOpenProfile();
-                    }}
-                    className="w-full px-4 py-2.5 text-left text-sm text-[#24334B] hover:bg-[#F5F6FA] flex items-center gap-2.5"
-                  >
-                    <UserIcon className="w-4 h-4 text-[#5B6B84]" />
-                    Hồ sơ cá nhân &amp; Đổi mật khẩu
-                  </button>
-                  <div className="my-1 border-t border-[#E4E8F0]" />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAvatarOpen(false);
-                      onLogout();
-                    }}
-                    className="w-full px-4 py-2.5 text-left text-sm text-[#D7193F] hover:bg-[#FDF2F4] flex items-center gap-2.5 font-medium"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    Đăng xuất
-                  </button>
-                </div>
-              )}
             </div>
           </div>
         </header>
 
+        {(avatarOpen || profileRoute) && <AccountDialog key={actor.id} actor={actor} state={state}
+          preview={preview} onPasswordChanged={onPasswordChanged} onNotify={onNotify}
+          initialPage={profileRoute ? 'profile' : 'menu'} close={closeAccount} logout={onLogout}/>}
         {searchOpen && <SystemSearch state={state} actor={actor} links={searchLinks}
           navigate={onSearchTarget} close={() => setSearchOpen(false)}/>}
         <main ref={contentRef} className="ssi-main flex-1 px-7 py-6 max-w-[1660px] w-full mx-auto">{children}</main>

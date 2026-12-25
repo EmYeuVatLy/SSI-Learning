@@ -122,18 +122,47 @@ test("forum creation uses a modal editor and safely renders formatting", async (
     page.locator("strong").filter({ hasText: "Một nội dung cần thảo luận QA" }),
   ).toBeVisible();
 });
+test("account dialog shows the signed-in staff profile and returns to the same course", async ({ page }) => {
+  await login(page, f.admin);
+  await openQaCourse(page, f, true);
+  const url = page.url();
+  const account = page.getByRole("button", { name: "Tài khoản", exact: true });
+  const dialog = page.getByRole("dialog");
+  await account.click();
+  await dialog.getByRole("button", { name: "Hồ sơ cá nhân" }).click();
+  await expect(dialog).toContainText(f.admin.username);
+  await expect(dialog).toContainText("Tất cả đợt đào tạo");
+  await expect(dialog).not.toContainText("Ngày nhận việc");
+  await dialog.getByRole("button", { name: "Quay lại" }).click();
+  await expect(dialog).toHaveAccessibleName("Tài khoản");
+  await dialog.getByRole("button", { name: "Đổi mật khẩu" }).click();
+  await expect(dialog).toHaveAccessibleName("Đổi mật khẩu");
+  await dialog.locator("#pwd-current").fill("qa-draft");
+  await dialog.getByRole("button", { name: "Quay lại" }).click();
+  await dialog.getByRole("button", { name: "Đổi mật khẩu" }).click();
+  await expect(dialog.locator("#pwd-current")).toHaveValue("");
+  await dialog.getByRole("button", { name: "Đóng cửa sổ" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(url);
+  await expect(account).toBeFocused();
+});
+
 test("password mismatch and successful change show timed messages before leaving the profile", async ({
   page,
 }) => {
   await login(page, f.peer);
   await page.goto("/hoc-vien/ho-so");
+  const profile = page.getByRole("dialog", { name: "Hồ sơ cá nhân" });
+  await expect(profile.getByText(f.peer.username, { exact: true })).toBeVisible();
+  await profile.getByRole("button", { name: "Quay lại" }).click();
+  await page.getByRole("dialog", { name: "Tài khoản" }).getByRole("button", { name: "Đổi mật khẩu" }).click();
   await expect(page.locator("#pwd-current")).toBeVisible();
   const next = randomBytes(18).toString("base64url");
   await page.locator("#pwd-current").fill(f.peer.password);
   await page.locator("#pwd-new").fill(next);
   await page.locator("#pwd-confirm").fill(next + "x");
   await page
-    .getByRole("button", { name: "Cập nhật mật khẩu", exact: true })
+    .getByRole("button", { name: "Lưu thay đổi", exact: true })
     .click();
   await expect(page.getByRole("alert")).toContainText(
     "Mật khẩu nhập lại phải giống nhau!",
@@ -142,7 +171,7 @@ test("password mismatch and successful change show timed messages before leaving
   await page.locator("#pwd-confirm").fill(next);
   const start = Date.now();
   await page
-    .getByRole("button", { name: "Cập nhật mật khẩu", exact: true })
+    .getByRole("button", { name: "Lưu thay đổi", exact: true })
     .click();
   await expect(page.getByRole("status")).toContainText(
     "Mật khẩu đã được thay đổi thành công!",

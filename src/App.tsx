@@ -26,7 +26,7 @@ import {
 import { SsiLogoMark } from './components/common/BrandArtwork';
 import { Panel, SkeletonRows, ToastBanner } from './components/common/UiPrimitives';
 import { LoginPage } from './components/auth/LoginPage';
-import { ProfileSettingsView } from './components/common/ProfileSettingsView';
+import { RequiredPasswordChange } from './components/common/ProfileSettingsView';
 import { AppShell } from './components/layout/AppShell';
 import { LearnerOverview } from './components/learner/LearnerOverview';
 import { LearnerCourses } from './components/learner/LearnerCourses';
@@ -210,7 +210,11 @@ export default function App() {
       }
       const raw = await apiClient.getWorkspace();
       workspaceSyncToken.current=String(raw.syncToken||'');
-      setHealth((raw.backendStatus as BackendHealthStatus) || await apiClient.getHealth());
+      const backend = (raw.backendStatus as BackendHealthStatus) || await apiClient.getHealth();
+      // Older running previews only identify themselves through the QA bucket and sync token.
+      const localPreview = ['127.0.0.1', 'localhost'].includes(window.location.hostname)
+        && backend.storageBucket === 'qa' && /^qa-(learner|admin)-\d+-\d+-\d+$/.test(workspaceSyncToken.current);
+      setHealth({ ...backend, simulateAccountActions: backend.simulateAccountActions ?? localPreview });
       workspaceRefreshedAt.current=Date.now();
       const mapped = mapWorkspacePayload(raw);
       setActor(mapped.actor);
@@ -401,15 +405,6 @@ export default function App() {
     if (searchTarget && searchTarget.kind !== 'course' && searchTarget.kind !== nav) setSearchTarget(undefined);
   }, [space, learnerNav, adminNav, searchTarget]);
 
-  const handleOpenProfile = useCallback(() => {
-    if (!actor) return;
-    if (actor.role === 'learner') {
-      handleSelectLearnerNav('profile');
-    } else {
-      handleSelectAdminNav('profile');
-    }
-  }, [actor, handleSelectLearnerNav, handleSelectAdminNav]);
-
   const handleLogout = useCallback(async () => {
     if(endingSession.current)return;
     endingSession.current=true;
@@ -565,16 +560,18 @@ export default function App() {
         onOpenNotification={openNotification}
         onMarkAllRead={handleMarkAllRead}
         onRunInboxMutation={runMutation}
-        onOpenProfile={handleOpenProfile}
+        preview={health?.simulateAccountActions === true}
+        onPasswordChanged={onPasswordChanged}
+        onNotify={(type, message) => showToast(type, message, 'left')}
         onLogout={() => void handleLogout()}
       >
         <Suspense fallback={<SkeletonRows rows={4} />} >
         {actor.mustChangePassword ? (
-          <ProfileSettingsView actor={actor} onPasswordChanged={onPasswordChanged} onNotify={(type,message)=>showToast(type,message,'left')} />
+          <RequiredPasswordChange preview={false} onPasswordChanged={onPasswordChanged} onNotify={(type,message)=>showToast(type,message,'left')} />
         ) : space === 'learner' ? (
           <>
             {learnerNav==='performance'&&<PerformanceDashboard key={actor.id+':'+actor.role} actor={actor} sync={workspaceSyncToken.current} learnerWorkspace={state} onOpenLearnerCourse={handleOpenCourse} onLearnerNavigate={handleSelectLearnerNav}/>}
-            {learnerNav === 'overview' && (
+            {(learnerNav === 'overview' || learnerNav === 'profile') && (
               <LearnerOverview onOpenNotification={openNotification}
                 state={state}
                 actor={actor}
@@ -656,14 +653,11 @@ export default function App() {
                 }}
               />
             )}
-            {learnerNav === 'profile' && (
-              <ProfileSettingsView actor={actor} onPasswordChanged={onPasswordChanged} onNotify={(type,message)=>showToast(type,message,'left')} />
-            )}
           </>
         ) : (
           <>
             {adminNav==='performance'&&actor.role!=='manager'&&<PerformanceDashboard key={actor.id+':'+actor.role} actor={actor} sync={workspaceSyncToken.current}/>}
-            {adminNav === 'dashboard' && (
+            {(adminNav === 'dashboard' || adminNav === 'profile') && (
               <AdminDashboard
                 state={state}
                 actor={actor}
@@ -753,9 +747,6 @@ export default function App() {
                   });
                 }}
               />
-            )}
-            {adminNav === 'profile' && (
-              <ProfileSettingsView actor={actor} onPasswordChanged={onPasswordChanged} onNotify={(type,message)=>showToast(type,message,'left')} />
             )}
           </>
         )}

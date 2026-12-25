@@ -199,6 +199,8 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
   const actor: UserProfile = actorInUsers
     ? {
         ...actorInUsers,
+        email: String(cur.displayEmail || userById.get(cur.id)?.display_email || ''),
+        department: cur.department || actorInUsers.department,
         username: cur.username,
         assignedCohortIds: cur.assignedIntakeIds || actorInUsers.assignedCohortIds,
       }
@@ -206,7 +208,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
         id: cur.id,
         code: cur.code,
         name: cur.fullName,
-        email: cur.displayEmail || cur.username,
+        email: cur.displayEmail || '',
         username: cur.username,
         role: cur.role,
         roleLabel: ROLE_LABELS[cur.role],
@@ -214,7 +216,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
         mustChangePassword: cur.mustChangePassword,
         department: cur.department,
         cohortId: '',
-        cohortName: 'Chi nhánh SSI',
+        cohortName: cur.role === 'learner' ? 'Chưa xếp đợt' : cur.department,
         joinDate: serverVnNow.date,
         lifecycleStatus: 'Đang tham gia',
         assignedCohortIds: cur.assignedIntakeIds || [],
