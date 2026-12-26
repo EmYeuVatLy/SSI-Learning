@@ -7,6 +7,7 @@ import './NotificationPanel.css';
 
 type Notice = AppNotification & { folder: InboxState };
 interface Props {
+  settings?: React.ReactNode;
   notices: Notice[];
   unreadCount: number;
   today: string;
@@ -42,7 +43,7 @@ function displayTime(value: string, today: string) {
   return value;
 }
 
-export function NotificationPanel({ notices, unreadCount, today, onOpen, onClose, onMarkAll, run }: Props) {
+export function NotificationPanel({ settings, notices, unreadCount, today, onOpen, onClose, onMarkAll, run }: Props) {
   const [folder, setFolder] = useState<InboxState>('active');
   const [filter, setFilter] = useState<keyof typeof filters>('all');
   const [confirmId, setConfirmId] = useState<string>();
@@ -86,6 +87,7 @@ export function NotificationPanel({ notices, unreadCount, today, onOpen, onClose
         </div>
       )}
       <div className="sn-list" key={folder + filter}>
+        {settings}
         {reminders.map(h => (
           <div className="sn-row" key={h.id}>
             <span className="sn-icon"><CalendarDays size={17}/></span>
