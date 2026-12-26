@@ -10,13 +10,15 @@ API `GET /api/performance` dùng user client và RPC **SECURITY INVOKER**. RLS v
 
 ## Bộ lọc và thời gian
 
-Khoảng `from`–`to` gồm hai ngày theo Asia/Ho_Chi_Minh, nội bộ `[from 00:00+07, to+1 00:00+07)`, tối đa 366 ngày. Membership giao thời gian thực tập với kỳ được chọn. Phân công là quyền **hiện tại**; không dựng quyền hay trạng thái quá khứ từ trạng thái hiện tại. Đợt/khóa, ID mentor (admin), ID TTS, trạng thái KPI và phân trang được áp dụng ở database.
+Khoảng `from`–`to` gồm hai ngày theo Asia/Ho_Chi_Minh, nội bộ `[from 00:00+07, to+1 00:00+07)`, tối đa 366 ngày. Membership giao thời gian thực tập với kỳ được chọn. Phân công là quyền **hiện tại**; không dựng quyền hay trạng thái quá khứ từ trạng thái hiện tại. Đợt, khóa, ID mentor (admin) và ID TTS được áp dụng tại cơ sở dữ liệu. Dashboard quản trị tải các trang thuộc phạm vi được phép, tối đa 100 dòng mỗi yêu cầu, rồi tìm kiếm, lọc trạng thái và chia trang hiển thị 20 dòng trong bộ nhớ. Các vai trò khác giữ cách lọc và phân trang tại cơ sở dữ liệu.
 
 Từ migration **0062**, KPI và nhật ký thuộc **tuần ISO báo cáo**, chọn khi tuần đó giao khoảng ngày; không dùng `due_at` làm ngày báo cáo. Ví dụ tuần 2026-W50 (07–13/12) có hạn nộp 18/12 vẫn xuất hiện khi xem đến 13/12 nếu KPI đã công bố. Hạn nộp và dữ liệu gốc được giữ nguyên. Tuần giao hai tháng có thể xuất hiện trong cả hai báo cáo tháng; không cộng các báo cáo tháng với nhau để suy tổng năm. Kỳ mới nhất được chọn bằng ngày bắt đầu tuần, không theo hạn nộp thay đổi.
 
 Quiz theo ngày nộp, hiển thị cả lượt chờ chấm tự luận; điểm tổng kết còn null không biến thành 0. Điểm ẩn và phản hồi đi kèm vẫn được che. Chi tiết bài tập hiển thị tối đa 30 bài theo hạn, bao gồm chưa nộp/chờ chấm/đã chấm và nộp muộn. Quiz tối đa 20 lượt gần nhất. Khoảng không có KPI có giải thích theo trạng thái nhật ký hoặc nút xem kỳ KPI gần nhất trong đúng quyền; không tự đưa KPI kỳ khác vào mẫu số hiện tại.
 
-Danh sách TTS đếm người duy nhất. Bộ lọc trạng thái áp dụng cho tổng và danh sách; biểu đồ trạng thái cố ý giữ phân bố của phạm vi đợt/khóa trước bộ lọc trạng thái để có thể đổi lựa chọn. Trend dùng người phù hợp bộ lọc và có n riêng từng kỳ. Mentor có tổng toàn phạm vi và danh sách phân trang; biểu đồ hiển thị tối đa 12 mentor của trang hiện tại, ghi rõ nhãn.
+Danh sách TTS đếm người duy nhất. Bộ lọc trạng thái áp dụng cho tổng và danh sách; biểu đồ trạng thái cố ý giữ phân bố của phạm vi đợt/khóa trước bộ lọc trạng thái để có thể đổi lựa chọn. Dashboard quản trị hiển thị “Chưa công bố” cho trạng thái “Thiếu dữ liệu” và tách “Chờ duyệt” khi có nhật ký đang chờ. Biểu đồ theo đợt dùng ngưỡng đạt của chương trình giống giao diện học viên. Khi một người thuộc nhiều đợt, tổng vẫn tính một lần. Cần chọn từng đợt để đưa kết quả của họ vào cột tương ứng.
+
+Ở tab mentor, “Kết quả” là tỷ lệ báo cáo đúng hạn trong các nhiệm vụ đã đến hạn. Mốc 100% tương ứng với tất cả báo cáo đúng hạn. Biểu đồ nhóm theo thứ Hai của tuần chứa hạn nộp, giờ Việt Nam. Nếu tổng theo tuần lệch với số liệu báo cáo, dashboard ẩn các cột và thông báo thiếu dữ liệu. Trạng thái ưu tiên việc quá hạn, báo cáo chờ duyệt, sau đó đến phân công hiện hành. Học viên được hướng dẫn được đếm một lần dù có nhiều mentor cùng đợt.
 
 ## Từ điển chỉ số
 

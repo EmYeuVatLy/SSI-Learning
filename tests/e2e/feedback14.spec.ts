@@ -25,7 +25,7 @@ test('notification bounds, menu, responsive grades, month picker and logout',asy
    }
    const bell=page.getByRole('button',{name:'Thông báo',exact:true});
    await bell.click();
-   const pop=page.locator('.ssi-popover');
+   const pop=page.getByRole('region',{name:'Thông báo',exact:true});
    await expect(pop).toBeVisible();
    const bounds=await pop.boundingBox();
    expect(bounds!.x).toBeGreaterThanOrEqual(0);expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(width);

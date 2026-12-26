@@ -27,13 +27,13 @@ test('notification archive can be restored on phone',async({page})=>{
  try{
  await page.setViewportSize({width:390,height:844});await login(page,f.learner);
  await page.locator('header').getByRole('button',{name:'Thông báo',exact:true}).click();
- const panel=page.locator('.ssi-popover'),title='Bạn được ghi danh: Khóa kiểm thử tự động';
- const item=panel.locator('div').filter({has:page.getByRole('button').filter({hasText:title})}).filter({has:page.getByRole('button',{name:'Lưu trữ',exact:true})}).last();
+ const panel=page.getByRole('region',{name:'Thông báo',exact:true}),title='Bạn được ghi danh: Khóa kiểm thử tự động';
+ const item=panel.getByRole('article').filter({hasText:title});
  await expect(item).toBeVisible();await item.getByRole('button',{name:'Lưu trữ',exact:true}).click();
  await expect(panel.getByText(title,{exact:true})).toHaveCount(0);
- await panel.getByRole('group',{name:'Lọc lưu trữ'}).getByRole('button',{name:'Lưu trữ',exact:true}).click();
+ await panel.getByRole('group',{name:'Thư mục thông báo'}).getByRole('button',{name:'Lưu trữ',exact:true}).click();
  await expect(panel.getByText(title,{exact:true})).toBeVisible();
  await panel.getByRole('button',{name:'Khôi phục',exact:true}).click();await expect(panel.getByText(title,{exact:true})).toHaveCount(0);
- await panel.getByRole('group',{name:'Lọc lưu trữ'}).getByRole('button',{name:'Đang hiển thị'}).click();await expect(panel.getByText(title,{exact:true})).toBeVisible();
+ await panel.getByRole('group',{name:'Thư mục thông báo'}).getByRole('button',{name:'Đang hiển thị'}).click();await expect(panel.getByText(title,{exact:true})).toBeVisible();
  }finally{await f.cleanup()}
 });

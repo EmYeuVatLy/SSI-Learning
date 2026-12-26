@@ -66,7 +66,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
   const rawUsers = (raw.users as Array<DbRow<'profiles'> & {username?:string}>) || [];
   const archivedUserIds=new Map(((raw.archivedUsers || []) as Array<{id:string;archived_at:string}>).map(u=>[u.id,u.archived_at]));
   const rawIntakes = (raw.intakes as Array<DbRow<'intakes'>>) || [];
-  const rawIntakeMentors = (raw.intakeMentors as Array<DbRow<'intake_mentors'>>) || [];
+  const rawIntakeMentors = ((raw.intakeMentors as Array<DbRow<'intake_mentors'>>) || []).filter(link=>link.is_active !== false);
   const rawMemberships = (raw.memberships as Array<(DbRow<'intake_memberships'> & {private_note?:string})>) || [];
   const rawLifecycle = (raw.lifecycleHistory as Array<DbRow<'lifecycle_history'>>) || [];
   const rawProgramVersions = (raw.programVersions as Array<DbRow<'program_versions'>>) || [];
@@ -178,6 +178,9 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
       department: String(u.department || 'Chi nhánh SSI'),
       membershipId: memb ? String(memb.id) : undefined,
       membershipRevision: memb ? Number(memb.revision || 1) : undefined,
+      membershipPeriods: rawMemberships.filter(m => m.user_id === id).map(m => ({
+        intakeId: m.intake_id, start: m.internship_start_date, end: m.end_date,
+      })),
       cohortIds: rawMemberships.filter(m=>m.user_id===id && m.status==='Đang tham gia').map(m=>m.intake_id),
       cohortId: cohort?.id || '',
       cohortName:
@@ -200,6 +203,8 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
   const actor: UserProfile = actorInUsers
     ? {
         ...actorInUsers,
+        email: String(cur.displayEmail || userById.get(cur.id)?.display_email || ''),
+        department: cur.department || actorInUsers.department,
         username: cur.username,
         assignedCohortIds: cur.assignedIntakeIds || actorInUsers.assignedCohortIds,
       }
@@ -207,7 +212,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
         id: cur.id,
         code: cur.code,
         name: cur.fullName,
-        email: cur.displayEmail || cur.username,
+        email: cur.displayEmail || '',
         username: cur.username,
         role: cur.role,
         roleLabel: ROLE_LABELS[cur.role],
@@ -215,7 +220,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
         mustChangePassword: cur.mustChangePassword,
         department: cur.department,
         cohortId: '',
-        cohortName: 'Chi nhánh SSI',
+        cohortName: cur.role === 'learner' ? 'Chưa xếp đợt' : cur.department,
         joinDate: serverVnNow.date,
         lifecycleStatus: 'Đang tham gia',
         assignedCohortIds: cur.assignedIntakeIds || [],
@@ -774,6 +779,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     detail: String(n.detail).replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3/$2/$1'),
     createdAt: formatVnDateTime(String(n.created_at)),
     read: Boolean(n.read_at),
+    eventKey: n.event_key ?? undefined,
     linkPath: n.link_path ? String(n.link_path) : undefined,
   }));
 
@@ -860,10 +866,10 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     auditLogs: rawAudits.map((a) => ({
       id: String(a.id),
       actorId: a.actor_id ? String(a.actor_id) : null,
-      serverTime: formatVnDateTime(String(a.server_time)),
+      serverTime: String(a.server_time),
       action: String(a.action),
       entityType: String(a.entity_type),
-      entityId: String(a.entity_id),
+      entityId: String(a.entity_id ?? ''),
       beforeData: a.before_data,
       afterData: a.after_data,
       reason: String(a.reason || ''),

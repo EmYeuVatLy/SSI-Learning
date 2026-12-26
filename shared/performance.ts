@@ -1,8 +1,8 @@
 import type {KpiEvaluationSummary} from './kpi';
 export const PERFORMANCE_STATUSES=['Đạt','Cần cải thiện','Cần hỗ trợ','Chờ duyệt','Thiếu dữ liệu'] as const;
 export interface PerformanceFilters {from:string;to:string;intakeId?:string;courseId?:string;mentorId?:string;learnerId?:string;status?:string;page?:number;pageSize?:number}
-export interface PerformanceLearner {id:string;code:string;name:string;kpi:number|null;classification:string|null;period_label:string|null;status:string;checklist_done:number;checklist_total:number;attendance_confirmed:number;attendance_pending:number;assignments_due:number;assignments_on_time:number;assignments_overdue:number;tasks_overdue:number;journals_pending:number;submissions_pending:number;quizzes_pending?:number;schedules_pending:number;exceptions_pending:number}
-export interface PerformanceMentor {id:string;code:string;name:string;learners:number;assigned:number;due:number;reported_on_time:number;approved:number;pending:number;overdue:number;reviews:number;meetings:number}
+export interface PerformanceLearner {intakeCodes?:string;mentorNames?:string;id:string;code:string;name:string;kpi:number|null;classification:string|null;period_label:string|null;status:string;checklist_done:number;checklist_total:number;attendance_confirmed:number;attendance_pending:number;assignments_due:number;assignments_on_time:number;assignments_overdue:number;tasks_overdue:number;journals_pending:number;submissions_pending:number;quizzes_pending?:number;schedules_pending:number;exceptions_pending:number}
+export interface PerformanceMentor {activity?:string;id:string;code:string;name:string;learners:number;assigned:number;due:number;reported_on_time:number;approved:number;pending:number;overdue:number;reviews:number;meetings:number}
 export interface PerformanceReport {
  asOf:string;trackingSince:string;from:string;to:string;role:string;scopeModel:string;journalPeriodBasis?:string;
  summary:{learners:number;published:number;kpiAverage:number|null;overdue:number;pending:number};

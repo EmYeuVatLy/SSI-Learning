@@ -132,7 +132,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}, allow
 
 export const apiClient = {
   getPerformance:(filters:PerformanceFilters)=>apiFetch<PerformanceReport>('/api/performance'+performanceQuery(filters)),
-  getOperations:()=>apiFetch<{readiness:{ok:boolean};metrics:{databaseBytes:number;storageBytes:number;storageObjects:number;cron:{active:boolean;schedule:string;lastStatus:string;lastFinishedAt:string}|null};api:{failures:number;lastFailureAt:string|null;scope:string}}>('/api/admin/operations'),
+  getOperations:()=>apiFetch<{readiness:{ok:boolean;checks?:{database:boolean;storage:boolean}};metrics:{checkedAt?:string;databaseBytes:number|null;storageBytes:number;storageObjects:number;cron:{active:boolean;schedule:string;lastStatus:string;lastFinishedAt:string}|null};api:{failures:number;lastFailureAt:string|null;scope:string}}>('/api/admin/operations'),
   getServerTime:()=>apiFetch<{serverUtcIso:string}>('/api/time'),
   getWorkspaceUpdates:(since:string)=>apiFetch<{changed:boolean;syncToken:string;serverVnNow:{date:string;time:string;isoUtc:string}}>(`/api/workspace/updates?since=${encodeURIComponent(since)}`),
   requestWorkException:(payload:{membershipId?:string|null;date:string;reason:string})=>apiFetch('/api/attendance/work-exceptions',{method:'POST',body:JSON.stringify(payload)}),
@@ -417,6 +417,9 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  updateTrainingSettings: (changes: import('../../shared/program-config').TrainingSettings) =>
+    apiFetch<{ok:boolean}>('/api/admin/settings', {method:'PUT', body: JSON.stringify(changes)}),
 
   updateSystemSetting: (key: string, value: Record<string, unknown>) =>
     apiFetch<{ setting: unknown }>(`/api/admin/settings/${encodeURIComponent(key)}`, {
@@ -785,8 +788,8 @@ export const apiClient = {
   setInboxState: (kind:import('../types/lms').InboxKind,id:string,state:import('../types/lms').InboxState) =>
     apiFetch<{ok:boolean}>('/api/reports/inbox/state',{method:'POST',body:JSON.stringify({kind,id,state})}),
 
-  markNotificationRead: (id: string) =>
-    apiFetch<{ ok: boolean }>(`/api/reports/notifications/${id}/read`, { method: 'POST' }),
+  markNotificationRead: (id: string, read = true) =>
+    apiFetch<{ ok: boolean }>(`/api/reports/notifications/${id}/${read ? 'read' : 'unread'}`, { method: 'POST' }),
 
   markAllNotificationsRead: () =>
     apiFetch<{ ok: boolean }>('/api/reports/notifications/mark-all-read', { method: 'POST' }),

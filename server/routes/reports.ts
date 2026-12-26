@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { buildSafeCsv } from '../../shared/csv.ts';
 import { requireAuth, requireConfiguredBackend, requireRoles, verifyOriginAndCsrf, type AppHonoEnv } from '../middleware/auth.ts';
-import { createAdminClient, createUserClient } from '../supabase.ts';
+import { appendAuditLog, createAdminClient, createUserClient } from '../supabase.ts';
 
 export const reportRoutes = new Hono<AppHonoEnv>();
 
@@ -28,12 +28,14 @@ reportRoutes.get('/export.csv',requireRoles('admin','mentor','manager'),async c=
  return c.text(csv,200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="ssi-bao-cao-tong-hop.csv"'});
 });
 
-reportRoutes.post('/notifications/:id/read', async (c) => {
+reportRoutes.post('/notifications/:id/:status{read|unread}', async (c) => {
   const env = c.get('env');
   const actor = c.get('user');
   const id = c.req.param('id')!;
   const db = createUserClient(env, actor.accessToken);
-  await db.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id).eq('recipient_id', actor.id);
+  const readAt = c.req.param('status') === 'read' ? new Date().toISOString() : null;
+  const { error } = await db.from('notifications').update({ read_at: readAt }).eq('id', id).eq('recipient_id', actor.id);
+  if (error) return c.json({ error: 'NOTIFICATION_UPDATE_FAILED', message: 'Không thể cập nhật thông báo.' }, 400);
   return c.json({ ok: true });
 });
 
@@ -41,11 +43,12 @@ reportRoutes.post('/notifications/mark-all-read', async (c) => {
   const env = c.get('env');
   const actor = c.get('user');
   const db = createUserClient(env, actor.accessToken);
-  await db
+  const { error } = await db
     .from('notifications')
     .update({ read_at: new Date().toISOString() })
     .eq('recipient_id', actor.id)
     .is('read_at', null);
+  if (error) return c.json({ error: 'NOTIFICATION_UPDATE_FAILED', message: 'Không thể cập nhật thông báo.' }, 400);
   return c.json({ ok: true });
 });
 
@@ -122,6 +125,10 @@ reportRoutes.post('/run-reminders', requireRoles('admin', 'mentor'), async (c) =
   const db = createUserClient(env, c.get('user').accessToken);
   const {data, error} = await db.rpc('rpc_send_due_reminders');
   if (error) return c.json({error: 'REMINDERS_FAILED', message: error.message},400);
+  await appendAuditLog(env, {
+    actorId:c.get('user').id, action:'SEND_DUE_REMINDERS', entityType:'notifications', entityId:'due',
+    afterData:{remindersCreated:data ?? 0}, reason:'Gửi '+(data ?? 0)+' nhắc hạn mới',
+  });
   return c.json({ ok: true, remindersCreated: data ?? 0 });
 });
 

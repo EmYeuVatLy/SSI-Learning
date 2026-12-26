@@ -156,9 +156,17 @@ try {
   await page.setViewportSize({width:1440,height:1000});
   if(stage==='after'){
     await page.keyboard.press('Control+k');
-    await page.locator('.ssi-search input').fill('M01');
-    await page.locator('.ssi-search').getByRole('button').first().waitFor();
-    await page.locator('.ssi-main h1').first().click();
+    const searchDialog = page.getByRole('dialog', {name:'Tìm kiếm toàn hệ thống'});
+    for (const name of ['Chức năng', 'Khóa học', 'Bài tập & kiểm tra', 'Nhật ký', 'Lịch học', 'Học liệu']) {
+      await searchDialog.getByRole('region', {name, exact:true}).waitFor();
+    }
+    const canScroll = await searchDialog.locator('.ss-list').evaluate(el =>
+      getComputedStyle(el).scrollbarWidth === 'none' && el.scrollHeight > el.clientHeight);
+    if (!canScroll) throw new Error('Expected scrollable search results with a hidden scrollbar');
+    await searchDialog.getByRole('searchbox').fill('M01');
+    await searchDialog.getByRole('button', {name:/Nền tảng SSI/}).first().waitFor();
+    await page.keyboard.press('Escape');
+    await searchDialog.waitFor({state:'hidden'});
     results.push({role,shared:'Ctrl+K search and search result'});
   }
 
@@ -245,8 +253,8 @@ try {
       results.push({role,approvals:'split list and details'});
       await page.goto(BASE+'/quan-tri/cau-hinh');
       const settings=page.getByRole('group',{name:'Phân mục cấu hình'});
-      for(const label of ['Vận hành','Phân quyền báo cáo','Nhật ký audit','Cấu hình']){await settings.getByRole('button',{name:label,exact:true}).click();assert.equal(await settings.getByRole('button',{name:label,exact:true}).getAttribute('aria-pressed'),'true');}
-      results.push({role,settings:'four settings tabs'});
+      for(const label of ['Trạng thái hệ thống','Phân quyền','Nhắc hạn','Nhật ký Audit','Cấu hình đào tạo']){await settings.getByRole('button',{name:label,exact:true}).click();assert.equal(await settings.getByRole('button',{name:label,exact:true}).getAttribute('aria-pressed'),'true');}
+      results.push({role,settings:'five settings tabs'});
       await page.goto(BASE+'/quan-tri/khoa-hoc');
       const menu=page.locator('.v4-course-action-menu').first();await menu.locator('summary').click();
       await menu.getByRole('button',{name:'Sửa',exact:true}).click();await page.getByRole('dialog').waitFor();await page.keyboard.press('Escape');

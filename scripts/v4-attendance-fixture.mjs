@@ -8,10 +8,11 @@ const nowVN = () => {
   }).formatToParts(now).map(p => [p.type,p.value]));
   return {date:parts.year+'-'+parts.month+'-'+parts.day,time:parts.hour+':'+parts.minute,isoUtc:now.toISOString()};
 };
-const shift = {shiftName:'Ca hành chính chi nhánh',shiftStart:'08:00',shiftEnd:'17:00',lateThreshold:'08:05',minAttendancePercent:85};
+const defaultShift = {shiftName:'Ca hành chính chi nhánh',shiftStart:'08:00',shiftEnd:'17:00',lateThreshold:'08:05',minAttendancePercent:85};
 export { nowVN as previewVietnamNow };
 
 export function createAttendancePreview(attendanceRecords, intakeId) {
+  const shift={...defaultShift};
   const base = { learner_id:'learner-1',intake_id:intakeId,membership_id:'membership-0',status:'approved',reviewed_by:'mentor-1',
     reviewed_at:'2026-12-13T04:00:00Z',review_note:'',revision:2,created_at:'2026-12-13T01:00:00Z' };
   const workSchedules = [{...base,id:'qa-schedule-1',weekdays:[1,2,3,4,5],effective_from:'2026-12-13',approved_from:'2026-12-13',note:''}];
@@ -138,5 +139,5 @@ export function createAttendancePreview(attendanceRecords, intakeId) {
     }
     return null;
   }
-  return {scope,handle};
+  return {scope,handle,shift};
 }

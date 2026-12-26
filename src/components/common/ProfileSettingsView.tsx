@@ -1,230 +1,191 @@
-import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle2, KeyRound, ShieldCheck, User as UserIcon } from 'lucide-react';
-import type { UserProfile } from '../../types/lms';
+import { useState, type FormEvent } from 'react';
+import { ArrowLeft, Check, LogOut, ShieldCheck, UserRound } from 'lucide-react';
+import type { LmsStoreState, UserProfile } from '../../types/lms';
 import { ApiError, apiClient } from '../../services/apiClient';
 import { formatVnDate } from '../../utils/lmsHelpers';
-import { Panel, StatusTag, mapWorkflowTone } from './UiPrimitives';
+import { Modal } from './UiPrimitives';
 import { PasswordInput } from './PasswordInput';
+import './ProfileSettingsView.css';
 
-interface ProfileSettingsViewProps {
-  actor: UserProfile;
+interface PasswordProps {
   onPasswordChanged: () => Promise<void>;
-  onNotify:(type:'success'|'error'|'info',message:string)=>void;
+  onNotify: (type: 'success' | 'error' | 'info', message: string) => void;
+  preview: boolean;
 }
 
-export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
-  actor,
-  onPasswordChanged,
-  onNotify,
-}) => {
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+type AccountPage = 'menu' | 'profile' | 'password';
+interface AccountProps extends PasswordProps {
+  actor: UserProfile;
+  state: LmsStoreState;
+  initialPage: AccountPage;
+  close: () => void;
+  logout: () => void;
+}
 
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    setSuccessMsg(null);
+export function accountInitials(actor: UserProfile) {
+  return (actor.name.trim() || actor.username).split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase();
+}
 
-    if (newPassword.length < 8) {
-      setErrorMsg('Mật khẩu mới phải có ít nhất 8 ký tự.');
-      onNotify('error','Mật khẩu mới phải có ít nhất 8 ký tự.');
+function Identity({ actor, profile }: { actor: UserProfile; profile: boolean }) {
+  const labels = profile ? [actor.code, actor.roleLabel] : [actor.roleLabel, actor.code];
+  return <div className="account-identity">
+    <span aria-hidden="true">{accountInitials(actor)}</span>
+    <div><strong>{actor.name}</strong><p>{labels.filter(Boolean).join(' · ')}</p></div>
+  </div>;
+}
+
+function Field({ label, value }: { label: string; value?: string | null }) {
+  return <div><dt>{label}</dt><dd>{value || 'Chưa cập nhật'}</dd></div>;
+}
+
+function ProfileDetails({ actor, state }: Pick<AccountProps, 'actor' | 'state'>) {
+  const learner = actor.role === 'learner';
+  const assigned = new Set([
+    ...(actor.assignedCohortIds || []),
+    ...(state.managerScopes || []).filter(s => s.managerId === actor.id && s.isActive).map(s => s.intakeId),
+  ]);
+  const scopes = state.cohorts.filter(c => assigned.has(c.id) || c.mentorIds.includes(actor.id));
+  const cohort = state.cohorts.find(c => c.id === actor.cohortId);
+  const otherCohorts = state.cohorts.filter(c => c.id !== actor.cohortId && actor.cohortIds?.includes(c.id));
+  return <>
+    <h3>Thông tin cá nhân</h3>
+    <dl>
+      <Field label="Email" value={actor.email}/>
+      <Field label="Tên đăng nhập" value={actor.username}/>
+      <Field label="Bộ phận" value={actor.department}/>
+    </dl>
+    {learner ? <>
+      <h3>Thông tin thực tập</h3>
+      <dl>
+        <Field label="Đợt thực tập" value={cohort?.name || actor.cohortName || 'Chưa xếp đợt'}/>
+        {otherCohorts.length > 0 && <Field label="Đợt khác đang tham gia" value={otherCohorts.map(c => c.name).join(' · ')}/>}
+        {actor.membershipId && <>
+          <Field label="Trạng thái" value={actor.lifecycleStatus}/>
+          <Field label="Mentor" value={actor.mentorName}/>
+          <Field label="Ngày nhận việc" value={formatVnDate(actor.joinDate)}/>
+          <Field label="Bắt đầu đào tạo" value={formatVnDate(actor.trainingStartDate)}/>
+          <Field label="Bắt đầu lộ trình" value={formatVnDate(actor.roadmapStartDate)}/>
+          <Field label="Ngày kết thúc dự kiến" value={formatVnDate(actor.endDate)}/>
+        </>}
+      </dl>
+    </> : <>
+      <h3>Thông tin công tác</h3>
+      <dl>
+        <Field label="Trạng thái tài khoản" value={actor.accountStatus === 'active' ? 'Đang hoạt động' : 'Đã khóa'}/>
+        <Field label="Phạm vi phụ trách" value={actor.role === 'admin' ? 'Tất cả đợt đào tạo' :
+          scopes.map(c => c.name).join(' · ') || 'Chưa phân công đợt'}/>
+      </dl>
+    </>}
+  </>;
+}
+
+function BackButton({ onBack, disabled }: { onBack: () => void; disabled?: boolean }) {
+  return <button type="button" className="account-button" onClick={onBack} disabled={disabled}>
+    <ArrowLeft size={16} aria-hidden="true"/>Quay lại
+  </button>;
+}
+
+function PasswordForm({ preview, onNotify, onPasswordChanged, back, busy, setBusy }: PasswordProps & {
+  back?: () => void;
+  busy: boolean;
+  setBusy: (value: boolean) => void;
+}) {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState('');
+  const fail = (message: string) => {
+    setError(message);
+    onNotify('error', message);
+  };
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy || !current || !next || !confirm) return;
+    if (next.length < 8) return fail('Mật khẩu mới phải có ít nhất 8 ký tự.');
+    if (next !== confirm) return fail('Mật khẩu nhập lại phải giống nhau!');
+    setError('');
+    if (preview) {
+      onNotify('success', 'Đã thử đổi mật khẩu. Mật khẩu đăng nhập vẫn được giữ nguyên.');
+      back?.();
       return;
     }
-    if (newPassword !== confirmPassword) {
-      setErrorMsg('Mật khẩu nhập lại phải giống nhau!');
-      onNotify('error','Mật khẩu nhập lại phải giống nhau!');
-      return;
-    }
-
-    setSubmitting(true);
+    setBusy(true);
     try {
-      await apiClient.changePassword(currentPassword, newPassword);
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
+      await apiClient.changePassword(current, next);
+      setCurrent('');
+      setNext('');
+      setConfirm('');
       await onPasswordChanged();
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMsg(err.message);
-      } else {
-        setErrorMsg('Không thể đổi mật khẩu. Vui lòng thử lại.');
-      }
-      onNotify('error',err instanceof ApiError?err.message:'Không thể đổi mật khẩu. Vui lòng thử lại.');
+      fail(err instanceof ApiError ? err.message : 'Không thể đổi mật khẩu. Vui lòng thử lại.');
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   };
 
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-[28px] font-bold tracking-tight text-[#24334B]">
-          Hồ sơ cá nhân &amp; Đổi mật khẩu
-        </h1>
-        <p className="text-sm text-[#5B6B84] mt-1">
-          Thông tin tài khoản nội bộ, 4 mốc thời gian thực tập và thiết lập mật khẩu đăng nhập.
-        </p>
-      </div>
-
-      {actor.mustChangePassword && (
-        <div className="p-4 rounded-2xl border border-amber-300 bg-amber-50 flex items-start gap-3 text-sm text-amber-950">
-          <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-          <div>
-            <div className="font-semibold">Bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên</div>
-            <p className="text-xs mt-1 leading-relaxed">
-              Vui lòng cập nhật mật khẩu mới bên dưới để tiếp tục sử dụng đầy đủ các tính năng của SSI Training.
-            </p>
-          </div>
-        </div>
-      )}
-
-      <div className="grid grid-cols-12 gap-6 items-start">
-        <Panel className="col-span-7 p-6 space-y-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <UserIcon className="w-5 h-5 text-[#D7193F]" />
-              <h2 className="text-base font-semibold text-[#24334B]">Thông tin tài khoản</h2>
-            </div>
-            <StatusTag label={actor.lifecycleStatus} tone={mapWorkflowTone(actor.lifecycleStatus)} />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div className="p-3.5 rounded-xl bg-[#FAFBFD] border border-[#E4E8F0]">
-              <div className="text-xs text-[#5B6B84]">Họ và tên</div>
-              <div className="font-semibold text-[#24334B] mt-0.5">{actor.name}</div>
-            </div>
-            <div className="p-3.5 rounded-xl bg-[#FAFBFD] border border-[#E4E8F0]">
-              <div className="text-xs text-[#5B6B84]">Mã nhân sự</div>
-              <div className="font-mono-num font-semibold text-[#24334B] mt-0.5">{actor.code}</div>
-            </div>
-            <div className="p-3.5 rounded-xl bg-[#FAFBFD] border border-[#E4E8F0]">
-              <div className="text-xs text-[#5B6B84]">Tên đăng nhập</div>
-              <div className="font-mono-num font-medium text-[#24334B] mt-0.5">{actor.username}</div>
-            </div>
-            <div className="p-3.5 rounded-xl bg-[#FAFBFD] border border-[#E4E8F0]">
-              <div className="text-xs text-[#5B6B84]">Vai trò &amp; Bộ phận</div>
-              <div className="font-medium text-[#24334B] mt-0.5">
-                {actor.roleLabel} · {actor.department}
-              </div>
-            </div>
-            <div className="p-3.5 rounded-xl bg-[#FAFBFD] border border-[#E4E8F0] col-span-2">
-              <div className="text-xs text-[#5B6B84]">Đợt / Phạm vi phụ trách</div>
-              <div className="font-medium text-[#24334B] mt-0.5">{actor.cohortName || '—'}</div>
-            </div>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-[#5B6B84] mb-2.5">
-              4 mốc thời gian hồ sơ thực tập
-            </h3>
-            <div className="grid grid-cols-4 gap-3 text-xs">
-              <div className="p-3 rounded-xl border border-[#E4E8F0]">
-                <div className="text-[#5B6B84]">Ngày nhận việc</div>
-                <div className="font-mono-num font-semibold text-[#24334B] mt-1">
-                  {formatVnDate(actor.joinDate)}
-                </div>
-              </div>
-              <div className="p-3 rounded-xl border border-[#E4E8F0]">
-                <div className="text-[#5B6B84]">Bắt đầu đào tạo</div>
-                <div className="font-mono-num font-semibold text-[#24334B] mt-1">
-                  {formatVnDate(actor.trainingStartDate)}
-                </div>
-              </div>
-              <div className="p-3 rounded-xl border border-[#E4E8F0]">
-                <div className="text-[#5B6B84]">Bắt đầu lộ trình</div>
-                <div className="font-mono-num font-semibold text-[#24334B] mt-1">
-                  {formatVnDate(actor.roadmapStartDate)}
-                </div>
-              </div>
-              <div className="p-3 rounded-xl border border-[#E4E8F0]">
-                <div className="text-[#5B6B84]">Ngày kết thúc</div>
-                <div className="font-mono-num font-semibold text-[#24334B] mt-1">
-                  {formatVnDate(actor.endDate)}
-                </div>
-              </div>
-            </div>
-          </div>
-        </Panel>
-
-        <Panel className="col-span-5 p-6 space-y-4">
-          <div className="flex items-center gap-2">
-            <KeyRound className="w-5 h-5 text-[#D7193F]" />
-            <h2 className="text-base font-semibold text-[#24334B]">Đổi mật khẩu đăng nhập</h2>
-          </div>
-
-          {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium">
-              {errorMsg}
-            </div>
-          )}
-
-          {successMsg && (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{successMsg}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleChangePassword} className="space-y-3.5">
-            <div>
-              <label htmlFor="pwd-current" className="block text-xs font-semibold text-[#24334B] mb-1">
-                Mật khẩu hiện tại
-              </label>
-              <PasswordInput
-                id="pwd-current"
-                autoComplete="current-password"
-                required
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-[#E4E8F0] text-sm"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="pwd-new" className="block text-xs font-semibold text-[#24334B] mb-1">
-                Mật khẩu mới (tối thiểu 8 ký tự)
-              </label>
-              <PasswordInput
-                id="pwd-new"
-                autoComplete="new-password"
-                required
-                minLength={8}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-[#E4E8F0] text-sm"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="pwd-confirm" className="block text-xs font-semibold text-[#24334B] mb-1">
-                Xác nhận mật khẩu mới
-              </label>
-              <PasswordInput
-                id="pwd-confirm"
-                autoComplete="new-password"
-                required
-                minLength={8}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-[#E4E8F0] text-sm"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              {submitting ? 'Đang lưu...' : 'Cập nhật mật khẩu'}
-            </button>
-          </form>
-        </Panel>
-      </div>
+  return <form onSubmit={save} className="account-form" autoComplete={preview ? 'off' : undefined}>
+    <div className="account-body">
+      <p className="account-hint">{preview
+        ? 'Chỉ dùng ký tự thử nghiệm, không nhập mật khẩu thật.'
+        : 'Mật khẩu mới cần ít nhất 8 ký tự. Sau khi lưu, bạn sẽ cần đăng nhập lại.'}</p>
+      {error && <p className="account-error">{error}</p>}
+      <label htmlFor="pwd-current">Mật khẩu hiện tại</label>
+      <PasswordInput id="pwd-current" required autoComplete={preview ? 'off' : 'current-password'}
+        disabled={busy} value={current} onChange={e => setCurrent(e.target.value)}/>
+      <label htmlFor="pwd-new">Mật khẩu mới</label>
+      <PasswordInput id="pwd-new" required minLength={8} autoComplete={preview ? 'off' : 'new-password'}
+        disabled={busy} value={next} onChange={e => setNext(e.target.value)}/>
+      <label htmlFor="pwd-confirm">Xác nhận mật khẩu</label>
+      <PasswordInput id="pwd-confirm" required minLength={8} autoComplete={preview ? 'off' : 'new-password'}
+        disabled={busy} value={confirm} onChange={e => setConfirm(e.target.value)}/>
     </div>
-  );
-};
+    <footer className="account-footer">
+      {back && <BackButton onBack={back} disabled={busy}/>}
+      <button type="submit" className="account-button account-save" disabled={busy || !current || !next || !confirm}>
+        <Check size={16} aria-hidden="true"/>{busy ? 'Đang lưu…' : 'Lưu thay đổi'}
+      </button>
+    </footer>
+  </form>;
+}
+
+export function RequiredPasswordChange(props: PasswordProps) {
+  const [busy, setBusy] = useState(false);
+  return <section className="account-required">
+    <h1>Bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên</h1>
+    <PasswordForm {...props} busy={busy} setBusy={setBusy}/>
+  </section>;
+}
+
+export function AccountDialog(props: AccountProps) {
+  const { actor, state, preview, initialPage, close, logout, onNotify, onPasswordChanged } = props;
+  const [page, setPage] = useState<AccountPage>(initialPage);
+  const [busy, setBusy] = useState(false);
+  const back = () => setPage('menu');
+  const title = page === 'menu' ? 'Tài khoản' : page === 'profile' ? 'Hồ sơ cá nhân' :
+    preview ? 'Đổi mật khẩu (mô phỏng)' : 'Đổi mật khẩu';
+
+  return <Modal key={page} open title={title} maxWidth="account-sheet" onClose={() => { if (!busy) close(); }}>
+    {page === 'password' ? (
+      <PasswordForm preview={preview} onPasswordChanged={onPasswordChanged} onNotify={onNotify}
+        busy={busy} setBusy={setBusy} back={back}/>
+    ) : <>
+      <div className="account-body">
+        <Identity actor={actor} profile={page === 'profile'}/>
+        {page === 'menu' ? (
+          <div className="account-choices">
+            <button type="button" onClick={() => setPage('profile')}><UserRound/>Hồ sơ cá nhân</button>
+            <button type="button" onClick={() => actor.mustChangePassword ? close() : setPage('password')}>
+              <ShieldCheck/>Đổi mật khẩu
+            </button>
+            <button type="button" onClick={() => {
+              close();
+              if (preview) onNotify('info', 'Đã mô phỏng đăng xuất. Phiên xem thử vẫn hoạt động.');
+              else logout();
+            }}><LogOut/>{preview ? 'Đăng xuất (mô phỏng)' : 'Đăng xuất'}</button>
+          </div>
+        ) : <ProfileDetails actor={actor} state={state}/>}
+      </div>
+      {page === 'profile' && <footer className="account-footer"><BackButton onBack={back}/></footer>}
+    </>}
+  </Modal>;
+}

@@ -1,0 +1,115 @@
+.ssi-dialog > .account-sheet, .account-required {
+  --account-ink: #17283e;
+  --account-muted: #546883;
+  --account-line: #dce5f1;
+  --account-pad: 22px;
+  color: var(--account-ink);
+  width: 100%;
+  max-width: 520px;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ssi-dialog > .account-sheet { max-height: calc(100dvh - 32px); }
+.account-required { margin: 16px auto; border: 1px solid var(--account-line); }
+.account-required h1, .account-sheet > div:first-child {
+  padding: 18px var(--account-pad);
+  align-items: center;
+  border-bottom: 1px solid var(--account-line);
+  flex: none;
+}
+.account-sheet > div:first-child button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 1px solid var(--account-line);
+  border-radius: 9px;
+}
+.account-sheet > div:first-child button svg { width: 17px; height: 17px; }
+.account-required h1, .account-sheet h2 { font-size: 20px; line-height: 1.35; color: var(--account-ink); font-weight: 700; }
+.account-sheet > div:last-child, .account-form { padding: 0; display: flex; flex-direction: column; min-height: 0; }
+.account-body { padding: var(--account-pad); overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+.account-identity { display: flex; align-items: center; gap: 12px; }
+.account-identity > span {
+  display: grid;
+  place-items: center;
+  width: 47px;
+  height: 47px;
+  border-radius: 10px;
+  background: #182f4b;
+  color: white;
+  font-size: 17px;
+  font-weight: 700;
+  flex: none;
+}
+.account-identity strong, .account-body h3 { font-size: 15px; font-weight: 700; }
+.account-identity p { margin-top: 3px; color: var(--account-muted); font-size: 13px; }
+.account-choices { margin-top: 10px; display: grid; gap: 6px; }
+.account-choices button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: #f6f8fb;
+  padding: 12px 14px;
+  text-align: left;
+  border-radius: 8px;
+  font-weight: 550;
+  font-size: 15px;
+  min-height: 47px;
+}
+.account-choices svg { width: 17px; height: 17px; flex: none; }
+.account-choices button:hover, .account-button:hover { background: #edf2f8; }
+.account-choices button:last-child:hover { color: #ba1135; background: #fff2f5; }
+.account-body h3 { margin: 13px 0 6px; }
+.account-body dl > div {
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 8px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e9eef5;
+}
+.account-body dl:last-child > div:last-child { border: 0; padding-bottom: 3px; }
+.account-body dd { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+.account-footer {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 15px var(--account-pad);
+  border-top: 1px solid var(--account-line);
+}
+.account-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 13px;
+  min-height: 41px;
+  border: 1px solid var(--account-line);
+  font-weight: 550;
+  border-radius: 9px;
+}
+.account-save { color: #fff; background: #c90c32; font-weight: 650; border-color: transparent; }
+.account-save:hover:not(:disabled) { background: #ad0e2e; }
+.account-save:disabled { background: #df8798; cursor: not-allowed; }
+.account-hint, .account-error { border-radius: 8px; font-size: 13px; padding: 12px 14px; color: var(--account-muted); background: #f6f8fb; }
+.account-error { margin-top: 10px; color: #a2102d; background: #fff0f3; }
+.account-form label { font-weight: 550; font-size: 13px; margin: 14px 0 6px; display: block; }
+.account-form input { width: 100%; min-height: 44px; border: 1px solid var(--account-line); border-radius: 9px; padding: 8px 44px 8px 12px; background: #fff; }
+.account-form input:focus { outline: 2px solid #ffd4dd; border-color: #d96981; }
+@media (max-width: 480px) {
+  .ssi-dialog > .account-sheet, .account-required { --account-pad: 16px; }
+  .account-body dl > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 3px 10px; }
+  .account-body dd { margin-left: auto; }
+  .account-form input { font-size: 16px; }
+  .account-footer { gap: 8px; }
+  .account-button { padding: 8px 10px; min-height: 44px; font-size: 13px; gap: 5px; }
+  .account-sheet h2 { font-size: 18px; }
+}

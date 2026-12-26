@@ -11,7 +11,6 @@ import {
   Printer,
   ArrowLeft,
   ArrowRight,
-  Info,
   CalendarDays,
 } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
@@ -33,6 +32,8 @@ import { performanceCsv } from '../../../shared/performanceCsv';
 import { exportReportCsv, printReport, isReportExportActive } from '../../services/reportExport';
 import type { UserProfile, LmsStoreState, CourseTabKey, LearnerNavKey } from '../../types/lms';
 import './performance.css';
+import { AdminPerformance } from './AdminPerformance';
+import { adminReport, mentorStates, statusLabel } from './adminReport';
 import { KpiChart } from './KpiChart';
 import { LearnerPerformanceDetail } from './LearnerPerformanceDetail';
 const number = (n: number | null | undefined, unit = '') =>
@@ -48,6 +49,7 @@ const vnDate = () =>
 const button = 'perf-button';
 const dateLabel = (value: string) =>
   new Date(value + 'T12:00:00+07:00').toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+type OpenCourse = (id: string, tab: CourseTabKey, itemId?: string) => void;
 const courseHref = (id: string) =>
   (location.pathname.startsWith('/hoc-vien') ? '/hoc-vien' : '/quan-tri') + '/khoa-hoc/' + id;
 
@@ -106,38 +108,6 @@ function ChecklistStat({ report }: { report: PerformanceReport }) {
       note={total ? `${percent(done, total)} mục đã duyệt` : 'Chưa có checklist'}
       icon={ClipboardCheck}
     />
-  );
-}
-function Bar({
-  label,
-  value,
-  max,
-  caption,
-  onClick,
-}: {
-  label: string;
-  value: number;
-  max: number;
-  caption?: string;
-  onClick?: () => void;
-}) {
-  const body = (
-    <>
-      <div className="perf-bar-label">
-        <span>{label}</span>
-        <strong>{caption ?? number(value)}</strong>
-      </div>
-      <div className="perf-track">
-        <div style={{ width: Math.max(0, Math.min(100, max > 0 ? (100 * value) / max : 0)) + '%' }} />
-      </div>
-    </>
-  );
-  return onClick ? (
-    <button type="button" className="perf-bar perf-bar-button" onClick={onClick}>
-      {body}
-    </button>
-  ) : (
-    <div className="perf-bar">{body}</div>
   );
 }
 function Trend({ rows }: { rows: PerformanceReport['trend'] }) { return <KpiChart rows={rows} />; }
@@ -215,6 +185,20 @@ function useReport(filters: PerformanceFilters, revision: number, actor?: UserPr
         }
       }
       const report = await apiClient.getPerformance(filters);
+      if (actor?.role === 'admin') {
+        // Search and group the entire filtered scope, even when the API paginates.
+        const pages = Math.ceil(Math.max(report.total, report.mentorTotal) / report.pageSize);
+        for (let page = 2; page <= pages; page++) {
+          if (cancelled || document.hidden) return;
+          const next = await apiClient.getPerformance({...filters, page});
+          if (next.page !== page || next.total !== report.total || next.mentorTotal !== report.mentorTotal)
+            throw new Error('Danh sách vừa thay đổi. Vui lòng tải lại.');
+          report.rows.push(...next.rows);
+          report.mentors.push(...next.mentors);
+        }
+        if (new Set(report.rows.map(p=>p.id)).size !== report.total || new Set(report.mentors.map(m=>m.id)).size !== report.mentorTotal)
+          throw new Error('Danh sách chưa đầy đủ. Vui lòng tải lại.');
+      }
       if (cancelled || document.hidden) return;
       if (actor && sync) lastReport.set(actor, { key, sync, at: performance.now(), report });
       setData(report);
@@ -236,7 +220,7 @@ function useReport(filters: PerformanceFilters, revision: number, actor?: UserPr
   return { data, error, loading };
 }
 function PersonalKpiTrend({ detail }: { detail: NonNullable<PerformanceReport['detail']> }) {
-  const rows = [...detail.journals].sort((a, b) => a.due_at.localeCompare(b.due_at));
+  const rows = [...detail.journals].sort((a,b) => (a.period_start ?? a.due_at).localeCompare(b.period_start ?? b.due_at));
   return (
     <Panel className="perf-panel">
       <h2>KPI theo tuần báo cáo</h2>
@@ -248,7 +232,7 @@ function PersonalKpiTrend({ detail }: { detail: NonNullable<PerformanceReport['d
         return {
           period_code: journal.id,
           label: journal.period_label,
-          due: journal.due_at,
+          due: journal.period_start ?? journal.due_at,
           count: value == null ? 0 : 1,
           value,
         };
@@ -262,7 +246,7 @@ function PersonalProgress({ person: p }: { person: PerformanceLearner }) {
     <Panel className="perf-panel perf-personal-progress" id="v4-progress">
       <h2>Tiến độ thực tập</h2>
       <strong>{rate === null ? '—' : number(rate, '%')}</strong>
-      <div className="perf-personal-progress-row"><span>Checklist đã duyệt</span><b>{p.checklist_done} / {p.checklist_total}</b></div>
+      <div className="perf-personal-progress-row"><span>Checklist đã duyệt</span><b>{p.checklist_total ? p.checklist_done+" / "+p.checklist_total : "—"}</b></div>
       <div className="perf-track" role="meter" aria-label="Checklist đã duyệt" aria-valuemin={0} aria-valuemax={100} aria-valuenow={rate ?? 0} aria-valuetext={rate === null ? 'Chưa có checklist áp dụng' : number(rate, '%')}>
         <div style={{ width: `${rate ?? 0}%` }} />
       </div>
@@ -312,8 +296,9 @@ function ScoreChart({ detail: d }: { detail: NonNullable<PerformanceReport['deta
     </Panel>
   );
 }
-export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLearnerCourse, onLearnerNavigate }: {
-  actor: UserProfile; sync: string; learnerWorkspace?: LmsStoreState;
+export function PerformanceDashboard({ actor, sync, adminWorkspace, onOpenCourse, learnerWorkspace, onOpenLearnerCourse, onLearnerNavigate }: {
+  actor: UserProfile; sync: string; adminWorkspace?: LmsStoreState; learnerWorkspace?: LmsStoreState;
+  onOpenCourse?: OpenCourse;
   onOpenLearnerCourse?: (courseId: string, tab?: CourseTabKey, itemId?: string) => void;
   onLearnerNavigate?: (nav: LearnerNavKey) => void;
 }) {
@@ -331,7 +316,32 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
     [mentor, setMentor] = useState<PerformanceMentor | null>(null),
     [exporting, setExporting] = useState(false),
     [exportError, setExportError] = useState('');
-  const { data, error, loading } = useReport(filters, revision, actor, sync),
+  const admin = actor.role === 'admin';
+  const [search, setSearch] = useState('');
+  const [activity, setActivity] = useState('');
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (event: Event) => {
+      if (menu.current && !menu.current.contains(event.target as Node)) menu.current.open = false;
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && menu.current?.open) {
+        menu.current.open = false;
+        menu.current.querySelector('summary')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown',close);
+    document.addEventListener('keydown',escape);
+    return () => {
+      document.removeEventListener('pointerdown',close);
+      document.removeEventListener('keydown',escape);
+    };
+  },[]);
+  const request = admin ? {...filters, page:1, pageSize:100, status:undefined} : filters;
+  const { data, error, loading } = useReport(request, revision, actor, sync),
+    view = React.useMemo(() => admin && data && adminWorkspace
+      ? adminReport(data,adminWorkspace,filters,tab === 'mentors',search,activity) : null,
+      [admin,data,adminWorkspace,filters,tab,search,activity]),
     identity = useRef(actor.id);
   useEffect(() => {
     if (identity.current !== actor.id) {
@@ -342,6 +352,7 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
     }
   }, [actor.id]);
   const update = (patch: Partial<PerformanceFilters>) => {
+    setExportError('');
     setSelected(null);
     setMentor(null);
     setFilters((f) => ({ ...f, ...patch, page: patch.page ?? 1 }));
@@ -354,11 +365,12 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
   const download = async () => {
     if (!data || exporting) return;
     setExporting(true);
+    if (menu.current) menu.current.open = false;
     setExportError('');
     try {
       await exportReportCsv(
-        performanceCsv(data, filters, tab === 'mentors' ? 'mentors' : 'learners'),
-        `SSI-hieu-suat-${filters.from}-${filters.to}-trang-${data.page}.csv`,
+        performanceCsv(view?.report ?? data, {...filters, page:view?.report.page ?? filters.page, ...(search && {search}), ...(activity && {activity})}, tab === 'mentors' ? 'mentors' : 'learners'),
+        `SSI-hieu-suat-${filters.from}-${filters.to}-trang-${view?.report.page ?? data.page}.csv`,
       );
     } catch {
       setExportError('Chưa xuất được báo cáo. Hãy thử lại.');
@@ -367,6 +379,24 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
     }
   };
   if (actor.role === 'manager') return null;
+  const courses = data?.courses.filter(c => !admin || !filters.intakeId ||
+    adminWorkspace?.courses.some(course => course.id === c.id && course.cohortId === filters.intakeId));
+  const selectedCourse = courses?.find(c => c.id === filters.courseId);
+  const coursePicker = (
+    <label className={admin ? 'ap-course' : undefined}>
+      {admin ? <span aria-hidden="true">{selectedCourse ? selectedCourse.code + ' · ' + selectedCourse.name : 'Tất cả khóa học'}</span> : 'Khóa học'}
+      <select
+        aria-label="Khóa học"
+        value={filters.courseId ?? ''}
+        onChange={e => update({ courseId: e.target.value || undefined })}
+      >
+        <option value="">Tất cả khóa học</option>
+        {courses?.map(c => (
+          <option key={c.id} value={c.id}>{c.code} · {c.name}</option>
+        ))}
+      </select>
+    </label>
+  );
   return (
     <section className="performance-dashboard" data-role={actor.role} aria-labelledby="performance-title">
       <header className="perf-heading">
@@ -378,20 +408,20 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
                 ? 'Hiệu suất nhóm phụ trách'
                 : 'Dashboard hiệu suất'}
           </h1>
-          <p>{actor.role === 'learner' ? [actor.name, actor.code, learnerWorkspace?.cohorts.find(c => c.id === actor.cohortId)?.code || actor.cohortName].filter(Boolean).join(' · ') : 'KPI, tiến độ học tập và kết quả hướng dẫn'}</p>
+          <p>{actor.role === 'learner' ? [actor.name, actor.code, learnerWorkspace?.cohorts.find(c => c.id === actor.cohortId)?.code || actor.cohortName].filter(Boolean).join(' · ') : admin ? 'KPI, tiến độ và kết quả mentor' : 'KPI, tiến độ học tập và kết quả hướng dẫn'}</p>
         </div>
         <div className="perf-tools">
           <button className={button} onClick={() => setRevision((n) => n + 1)} disabled={loading}>
             <RefreshCw size={16} />
             Tải lại
           </button>
-          <details className="v4-export-menu"><summary className={button+" perf-export"}><Download size={16}/> Xuất báo cáo</summary><div className="v4-export-options">          <button aria-label="CSV trang này" className={button + " perf-export"} onClick={() => void download()} disabled={!data || loading || exporting}>
+          <details ref={menu} className="v4-export-menu"><summary className={button+" perf-export"}><Download size={16}/> Xuất báo cáo</summary><div className="v4-export-options">          <button aria-label="CSV trang này" className={button + " perf-export"} onClick={() => void download()} disabled={!data || loading || exporting}>
             <Download size={16} />
-            Xuất CSV
+            CSV trang này
           </button>
           <button
             className={button}
-            onClick={() => void printReport().catch(() => setExportError('Chưa mở được hộp thoại in.'))}
+            onClick={() => { if(menu.current) menu.current.open = false; void printReport().catch(() => setExportError('Chưa mở được hộp thoại in.')); }}
             disabled={!data || loading}
           >
             <Printer size={16} />
@@ -400,6 +430,13 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
           </div></details>
         </div>
       </header>
+      {view && <p className="ap-print">{[
+        dateLabel(filters.from) + ' – ' + dateLabel(filters.to),
+        data?.intakes.find(i=>i.id===filters.intakeId)?.code,
+        data?.courses.find(c=>c.id===filters.courseId)?.name,
+        adminWorkspace?.users.find(u=>u.id===filters.mentorId)?.name,
+        filters.status && statusLabel(filters.status), activity, search,
+      ].filter(Boolean).join(' · ')}</p>}
       <nav aria-label="Chế độ dashboard" className="perf-tabs">
         {(actor.role === 'admin'
           ? [
@@ -416,8 +453,10 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
             aria-current={tab === key ? 'page' : undefined}
             onClick={() => {
               setTab(key as typeof tab);
-              update({ page: 1 });
-              setMentor(null);
+              if (tab !== key) {
+                setSearch(''); setActivity('');
+                update({page:1, status:undefined, mentorId:undefined});
+              }
             }}
           >
             {label}
@@ -425,7 +464,7 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
         ))}
       </nav>
       <div className="perf-filter-panel">
-      <div className="perf-presets" role="group" aria-label="Chọn nhanh khoảng ngày">
+      <div className="perf-presets" role="group" aria-label={admin ? "Khoảng ngày và khóa học" : "Chọn nhanh khoảng ngày"}>
         {(
           [
             ['month', 'Tháng này'],
@@ -445,7 +484,7 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
             </button>
           );
         })}
-        <button type="button" className={button} onClick={()=>document.querySelector<HTMLInputElement>('[data-report-filter] input[type=date]')?.focus()}>{actor.role === 'learner' && <CalendarDays size={16} aria-hidden="true"/>} Khoảng tùy chỉnh</button>
+        {admin ? coursePicker : <button type="button" className={button} onClick={()=>document.querySelector<HTMLInputElement>('[data-report-filter] input[type=date]')?.focus()}>{actor.role === 'learner' && <CalendarDays size={16} aria-hidden="true"/>} Khoảng tùy chỉnh</button>}
       </div>
       <form
         className="perf-filters"
@@ -470,7 +509,7 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
               update({ intakeId: e.target.value || undefined, courseId: undefined, mentorId: undefined })
             }
           >
-            <option value="">Tất cả đợt</option>
+            <option value="">Tất cả các đợt</option>
             {data?.intakes.map((i) => (
               <option key={i.id} value={i.id}>
                 {i.code} · {i.name}
@@ -478,24 +517,10 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
             ))}
           </select>
         </label>
-        <label>
-          Khóa học
-          <select
-            aria-label="Khóa học"
-            value={filters.courseId ?? ''}
-            onChange={(e) => update({ courseId: e.target.value || undefined })}
-          >
-            <option value="">Tất cả khóa học</option>
-            {data?.courses.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.code} · {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!admin && coursePicker}
         {actor.role !== 'learner' && tab !== 'mentors' && (
           <label>
-            Trạng thái KPI
+            {admin ? 'Trạng thái' : 'Trạng thái KPI'}
             <select
               aria-label="Trạng thái KPI"
               value={filters.status ?? ''}
@@ -503,12 +528,18 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
             >
               <option value="">Tất cả</option>
               {PERFORMANCE_STATUSES.map((s) => (
-                <option key={s}>{s}</option>
+                <option key={s} value={s}>{admin ? statusLabel(s) : s}</option>
               ))}
             </select>
           </label>
         )}
+        {tab==='mentors' && <label>Trạng thái
+          <select aria-label="Trạng thái mentor" value={activity} onChange={e=>{setActivity(e.target.value);update({});}}>
+            <option value="">Tất cả</option>{mentorStates.map(v=><option key={v}>{v}</option>)}
+          </select>
+        </label>}
         <button type="button" className={button} onClick={() => {
+          setSearch(''); setActivity(''); setExportError('');
           setSelected(null);
           setMentor(null);
           setFilters({ ...performancePeriod(today, 'month'), page: 1, pageSize: 20 });
@@ -536,18 +567,15 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
       )}
       {data && !loading && !error && (
         <>
-          {tab === 'mentors' ? (
-            <MentorDashboard
-              report={data}
-              onPage={(page) => update({ page })}
-              rows={data.mentors}
-              onSelect={setMentor}
-              onLearners={(id) => {
-                update({ mentorId: id });
-                setTab('team');
-              }}
-            />
-          ) : (
+          {view ? <AdminPerformance view={view} tab={tab} search={search} status={filters.status}
+            onSearch={text=>{setSearch(text);update({});}}
+            onStatus={label=>{
+              if(tab==='mentors'){setTab('team');setSearch('');setActivity('');}
+              update({status:filters.status===label?undefined:label, mentorId:tab==='mentors' && view.total===1 ? view.report.mentors[0].id : filters.mentorId});
+            }}
+            onPage={page=>update({page})} onLearner={setSelected} onMentor={setMentor}
+            onLearners={mentorId=>{setTab('team');setSearch('');setActivity('');update({mentorId,status:undefined});}}
+          /> : (
             <>
               {tab !== 'personal' && (
                 <div className="perf-stats">
@@ -697,43 +725,6 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
               )}
             </>
           )}
-          {actor.role !== 'learner' && <><details className="perf-method">
-            <summary>Cách tính và giới hạn dữ liệu</summary>
-            <ul>
-              <li>
-                KPI dùng snapshot đã công bố, chọn kỳ gần nhất mỗi người. Nếu cùng người/kỳ có nhiều khóa, chọn
-                snapshot công bố mới nhất; không cộng trùng. Mở chi tiết để xem nguồn khóa và kỳ.
-              </li>
-              <li>
-                Checklist là trạng thái hiện tại, không phải KPI hoặc ảnh chụp quá khứ. Bài tập và nhiệm vụ được
-                chọn theo hạn trong kỳ, công theo ngày làm. Chỉ tính hai đầu ca đã xác nhận; chờ duyệt không phải
-                vắng.
-              </li>
-              <li>
-                Báo cáo hiện tại đúng hạn dựa trên submitted_at hiện hành và due_at. Sau nộp lại/đổi hạn chỉ mô tả
-                bản hiện hành, chưa suy ra lần nộp đầu.
-              </li>
-              <li>
-                Lượt phản hồi/duyệt chỉ tính từ{' '}
-                {new Date(data.trackingSince).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} UTC+7; số
-                0 trước đó không chứng minh không hoạt động. Không dùng số lượt hoặc KPI TTS để tự xếp loại mentor.
-                Chưa đủ lịch sử để tính SLA phản hồi.
-              </li>
-              <li>
-                KPI/nhật ký theo tuần ISO giao khoảng ngày, độc lập hạn nộp; bài tập theo hạn, quiz theo ngày nộp.
-                Khoảng ngày lọc đối tượng và kỳ KPI, quyền dựa trên phân công hiện tại. Không tái dựng trạng thái
-                lịch sử. Điểm 0 khác thiếu dữ liệu; tỷ lệ có mẫu số 0 hiển thị —.
-              </li>
-              <li>
-                CSV và bản in dùng đúng số liệu đã tải của trang này; không chứa ghi chú riêng. Khi cần toàn danh
-                sách hãy đổi trang, không coi trang hiện tại là toàn bộ export.
-              </li>
-            </ul>
-          </details>
-          <footer className="perf-footer">
-            Chốt số liệu: {new Date(data.asOf).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })} UTC+7 ·
-            Nguồn: dữ liệu được phép đọc tại SSI Training
-          </footer></>}
         </>
       )}
       {selected && (
@@ -745,6 +736,7 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
               : 'Tất cả khóa được phép'}
           </p>
           <DetailLoader
+            onOpenCourse={onOpenCourse}
             filters={{ ...filters, status: undefined, page: 1, learnerId: selected.id }}
             revision={revision}
             onPeriod={latestPeriod}
@@ -767,7 +759,7 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
               <div>
                 <dt>Báo cáo hiện tại đúng hạn</dt>
                 <dd>
-                  {mentor.reported_on_time}/{mentor.due} · {percent(mentor.reported_on_time, mentor.due)}
+                  {mentor.due ? mentor.reported_on_time+"/"+mentor.due+" · "+percent(mentor.reported_on_time, mentor.due) : "Chưa có báo cáo đến hạn"}
                 </dd>
               </div>
               <div>
@@ -794,49 +786,49 @@ export function PerformanceDashboard({ actor, sync, learnerWorkspace, onOpenLear
           </div>
         </Modal>
       )}
-      {actor.role !== 'learner' && <details className="perf-period-note">
-        <summary className="cursor-pointer">Phạm vi và cách chọn kỳ báo cáo</summary>
-      <p className="perf-scope">
-        <Info size={15} aria-hidden="true" />
-        {actor.role === 'admin'
-          ? 'Admin · Toàn bộ dữ liệu trong bộ lọc'
-          : 'Mentor · Chỉ các đợt đang được admin phân công'}{' '}
-        · UTC+7 · {dateLabel(filters.from)} – {dateLabel(filters.to)}
-      </p>
-        KPI và nhật ký được chọn theo{' '}
-        <strong>tuần báo cáo</strong> giao khoảng ngày trên, kể cả khi hạn nộp ở tuần sau. Công theo ngày làm; bài
-        tập theo hạn nộp; bài kiểm tra theo ngày nộp.
-      </details>}
     </section>
   );
 }
 function DetailLoader({
+  onOpenCourse,
   filters,
   revision,
   onPeriod,
 }: {
   filters: PerformanceFilters;
   revision: number;
+  onOpenCourse?: OpenCourse;
   onPeriod: (start: string) => void;
 }) {
-  const { data, error, loading } = useReport(filters, revision);
+  const [retry, setRetry] = useState(0);
+  const { data, error, loading } = useReport(filters, revision + retry);
   return loading ? (
     <Loading />
   ) : error ? (
-    <p role="alert">{error}</p>
-  ) : data?.detail ? (
-    <LearnerDetail detail={data.detail} onPeriod={onPeriod} />
+    <div><p role="alert">{error}</p><button className={button} onClick={()=>setRetry(n=>n+1)}>Thử lại</button></div>
+  ) : data?.detail && data.detail.learner.id===filters.learnerId ? (
+    <LearnerDetail onOpenCourse={onOpenCourse} detail={data.detail} onPeriod={onPeriod} />
   ) : (
     <p>Không có hồ sơ thực tập giao với khoảng ngày đã chọn. Kiểm tra kỳ và đợt.</p>
   );
 }
 function LearnerDetail({
+  onOpenCourse,
   detail: d,
   onPeriod,
 }: {
   detail: NonNullable<PerformanceReport['detail']>;
+  onOpenCourse?: OpenCourse;
   onPeriod: (start: string) => void;
 }) {
+  const courseLink = (id: string, tab: CourseTabKey, item?: string | null) => ({
+    href: courseHref(id),
+    onClick: (e: React.MouseEvent<HTMLAnchorElement>) => {
+      if (!onOpenCourse || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      onOpenCourse(id,tab,item ?? undefined);
+    },
+  });
   const [activityTab, setActivityTab] = useState<"all"|"todo"|"submitted"|"feedback">("all");
   const p = d.learner,
     applied = d.kpi?.metrics?.filter((m) => m.target != null) ?? [],
@@ -850,24 +842,18 @@ function LearnerDetail({
             {p.code} · {d.period ?? 'Chưa có KPI công bố trong kỳ đã chọn'}
           </p>
         </div>
-        <Status value={p.status} />
+        <Status value={statusLabel(p.status)} />
       </div>
-      {d.kpiDemo && (
-        <div className="perf-notice">
-          <strong>DỮ LIỆU MÔ PHỎNG</strong>
-          <p>Điểm và trạng thái mẫu để kiểm tra dashboard, không phải đánh giá của mentor thật.</p>
-        </div>
-      )}
       {p.kpi == null && (
         <div className="perf-notice" role="status">
           <strong>Chưa có KPI công bố trong kỳ đã chọn</strong>
           <p>{missingKpiReason(d)}</p>
-          <a className={button} href="#v4-journals">Xem nhật ký</a>
+          <div className="ap-notice-actions"><button className={button} onClick={()=>document.getElementById("v4-journals")?.scrollIntoView()}>Xem nhật ký</button>
           {d.outsidePeriod?.latestStart && (
             <button className={button} onClick={() => onPeriod(d.outsidePeriod!.latestStart!)}>
               Xem kỳ KPI gần nhất
             </button>
-          )}
+          )}</div>
         </div>
       )}
       <div className="perf-stats">
@@ -903,7 +889,7 @@ function LearnerDetail({
         <Stat
           label="Checklist được duyệt"
           href="#v4-progress" footer="Xem tiến độ" tone="teal" progress={safePercent(p.checklist_done,p.checklist_total)}
-          value={`${p.checklist_done}/${p.checklist_total}`}
+          value={p.checklist_total ? `${p.checklist_done}/${p.checklist_total}` : "—"}
           note={
             p.checklist_total
               ? percent(p.checklist_done, p.checklist_total) + ' mục hiện tại'
@@ -913,21 +899,21 @@ function LearnerDetail({
         />
       </div>
       <p className="perf-caption v4-pending-caption">
-        Đang chờ: {p.submissions_pending} bài tập, {p.quizzes_pending ?? 0} bài kiểm tra, {p.journals_pending} nhật
+        Đang chờ: {p.attendance_pending} bản ghi công, {p.submissions_pending} bài tập, {p.quizzes_pending ?? 0} bài kiểm tra, {p.journals_pending} nhật
         ký. Lịch: {p.schedules_pending}; ngoại lệ: {p.exceptions_pending}.
       </p>
       <div className="perf-columns perf-v4-overview">
         <PersonalKpiTrend detail={d} />
         <div className="perf-detail-stack">
           <PersonalProgress person={p} />
-          <Panel className="perf-panel"><div className="perf-panel-heading"><h2>Sắp đến hạn</h2><a className="v4-link" href="#v4-activities">Xem tất cả</a></div>
-            {d.todo.slice(0,3).map(t => <div className="v4-list-row" key={t.id}><i><Clock size={17}/></i><span><strong>{t.title}</strong><small>{t.kind} · {new Date(t.due_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</small></span>{t.course_id && <a className="v4-link" href={courseHref(t.course_id)}>Mở</a>}</div>)}
+          <Panel className="perf-panel"><div className="perf-panel-heading"><h2>Việc cần hoàn thành</h2><button className="v4-link" onClick={()=>{setActivityTab("todo"); document.getElementById("v4-activities")?.scrollIntoView();}}>Xem tất cả</button></div>
+            {d.todo.slice(0,3).map(t => <div className="v4-list-row" key={t.id}><i><Clock size={17}/></i><span><strong>{t.title}</strong><small>{t.kind} · {new Date(t.due_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</small></span>{t.course_id && <a className="v4-link" {...courseLink(t.course_id, t.kind === "task" || t.kind.startsWith("Nhiệm vụ") ? "mentoring" : "training", t.id)}>Mở</a>}</div>)}
             {!d.todo.length && <p className="v4-muted">Không có nhiệm vụ chưa nộp trong kỳ.</p>}
           </Panel>
         </div>
       </div>
       <Panel className="perf-panel" id="v4-journals">
-        <div className="perf-panel-heading"><h2>Nhật ký theo tuần báo cáo</h2>{d.courseId && <a className="v4-link" href={courseHref(d.courseId)}>Mở nhật ký</a>}</div>
+        <div className="perf-panel-heading"><h2>Nhật ký theo tuần báo cáo</h2>{d.courseId && <a className="v4-link" {...courseLink(d.courseId, "journal_kpi", d.kpiSource)}>Mở nhật ký</a>}</div>
         <div className="perf-table"><table><thead><tr><th>Tuần báo cáo</th><th>Hạn nộp</th><th>Trạng thái</th><th>KPI</th></tr></thead><tbody>
         {d.journals.map(j => <tr key={j.id}><td><strong>{j.period_label}</strong></td><td>{new Date(j.due_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td><td>{j.status}</td><td>{j.kpi_published ? 'Đã công bố' : 'Chưa công bố'}</td></tr>)}
         {!d.journals.length && <tr><td colSpan={4} className="perf-empty">Chưa có nhật ký trong kỳ.</td></tr>}
@@ -942,7 +928,7 @@ function LearnerDetail({
         <Panel className="perf-panel">
           <h2>Bài tập và phản hồi</h2>
           {d.assignments
-            ? d.assignments.map((a) => (
+            ? d.assignments.filter(a=>activityTab!=='submitted'||a.submitted_at).map((a) => (
                 <div className="perf-kpi" key={a.id}>
                   <div>
                     <strong>{a.title}</strong>
@@ -958,7 +944,7 @@ function LearnerDetail({
                           : 'Chưa có điểm'}
                     </p>
                     {a.feedback && <p>{a.feedback}</p>}
-                    <a className={button} href={courseHref(a.course_id)}>
+                    <a className={button} {...courseLink(a.course_id,"training",a.id)}>
                       Mở bài tập trong khóa
                     </a>
                   </div>
@@ -974,8 +960,8 @@ function LearnerDetail({
                   </div>
                 </div>
               ))}
-          {!(d.assignments?.length ?? d.feedback.length) && (
-            <p>Không có bài tập đến hạn trong khoảng ngày đã chọn.</p>
+          {!(d.assignments?.some(a=>activityTab!=='submitted'||a.submitted_at) ?? d.feedback.length) && (
+            <p>{activityTab==='submitted'?'Chưa có bài tập đã nộp trong kỳ.':'Không có bài tập đến hạn trong khoảng ngày đã chọn.'}</p>
           )}
         </Panel>
         <Panel className="perf-panel">
@@ -993,7 +979,7 @@ function LearnerDetail({
                       : `Điểm: ${number(q.total_score)}/${q.max_score}`}
                 </p>
                 {q.course_id && (
-                  <a className={button} href={courseHref(q.course_id)}>
+                  <a className={button} {...courseLink(q.course_id,"exam",q.quiz_id)}>
                     Mở bài kiểm tra trong khóa
                   </a>
                 )}
@@ -1013,7 +999,7 @@ function LearnerDetail({
                 {t.kind} · {new Date(t.due_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
               </p>
               {t.course_id && (
-                <a className={button} href={courseHref(t.course_id)}>
+                <a className={button} {...courseLink(t.course_id, t.kind === "task" || t.kind.startsWith("Nhiệm vụ") ? "mentoring" : "training", t.id)}>
                   Mở khóa học
                 </a>
               )}
@@ -1057,141 +1043,11 @@ function LearnerDetail({
             <><div className="perf-table"><table><thead><tr><th>Chỉ số</th><th>Thực tế</th><th>Mục tiêu</th><th>Tiến độ</th><th>Trạng thái</th></tr></thead><tbody>{KPI_DEFINITIONS.map(m=><tr key={m.key}><td><strong>{m.label}</strong></td><td>—</td><td>—</td><td>—</td><td><StatusTag label="Chưa công bố" tone="neutral"/></td></tr>)}</tbody></table></div><p className="perf-caption">Điểm và mục tiêu của kỳ chỉ hiển thị khi có dữ liệu công bố hợp lệ.</p></>
           )}
           {d.courseId && (
-            <a className={button} href={courseHref(d.courseId)}>
+            <a className={button} {...courseLink(d.courseId, "journal_kpi", d.kpiSource)}>
               Mở khóa học và nhật ký
             </a>
           )}
         </Panel>
     </div>
-  );
-}
-function MentorDashboard({
-  report,
-  onPage,
-  rows,
-  onSelect,
-  onLearners,
-}: {
-  report: PerformanceReport;
-  onPage: (page: number) => void;
-  rows: PerformanceMentor[];
-  onSelect: (m: PerformanceMentor) => void;
-  onLearners: (id: string) => void;
-}) {
-  const total = (key: keyof PerformanceMentor) =>
-    Number(
-      report.mentorSummary[
-        (key === 'reported_on_time' ? 'onTime' : key) as keyof PerformanceReport['mentorSummary']
-      ] ?? 0,
-    );
-  return (
-    <>
-      <div className="perf-stats">
-        <Stat
-          label="Mentor trong phạm vi"
-          value={report.mentorTotal}
-          note="Có phân công hoặc nhiệm vụ trong kỳ"
-          icon={Users}
-        />
-        <Stat
-          label="Báo cáo hiện tại đúng hạn"
-          value={`${total('reported_on_time')}/${total('due')}`}
-          note={percent(total('reported_on_time'), total('due')) + ' nhiệm vụ đến hạn'}
-          icon={ClipboardCheck}
-        />
-        <Stat label="Chờ admin duyệt" value={total('pending')} note="Tách khỏi chưa hoàn thành" icon={Clock} />
-        <Stat
-          label="Phản hồi / duyệt mới"
-          value={total('reviews')}
-          note="Chỉ sự kiện từ khi bật dashboard"
-          icon={BarChart3}
-        />
-      </div>
-      <div className="perf-columns">
-        <Panel className="perf-panel">
-          <h2>Báo cáo hiện tại đúng hạn</h2>
-          <p className="perf-caption">Tối đa 12 mentor đầu trên trang hiện tại.</p>
-          {rows.slice(0, 12).map((m) => (
-            <Bar
-              key={m.id}
-              label={m.name}
-              value={m.reported_on_time}
-              max={m.due}
-              caption={`${m.reported_on_time}/${m.due} · ${percent(m.reported_on_time, m.due)}`}
-            />
-          ))}
-          {!rows.length && <p className="perf-empty">Chưa có mentor thuộc bộ lọc.</p>}
-        </Panel>
-        <Panel className="perf-panel">
-          <h2>Khối lượng và kết quả phê duyệt</h2>
-          <Bar label="Đã giao" value={total('assigned')} max={total('assigned')} />
-          <Bar label="Đã được admin duyệt" value={total('approved')} max={total('assigned')} />
-          <Bar label="Báo cáo chờ admin" value={total('pending')} max={total('assigned')} />
-          <Bar label="Quá hạn chưa báo cáo / cần sửa" value={total('overdue')} max={total('assigned')} />
-          <p className="perf-caption">Các chỉ số mô tả khối lượng hiện tại, không tự tạo điểm xếp hạng mentor.</p>
-        </Panel>
-      </div>
-      <Panel className="perf-panel">
-        <h2>Đối chiếu mentor</h2>
-        <div className="perf-table" role="region" aria-label="Bảng hiệu suất mentor" tabIndex={0}>
-          <table>
-            <thead>
-              <tr>
-                <th>Mentor</th>
-                <th>TTS</th>
-                <th>Đã giao</th>
-                <th>Đúng hạn / đến hạn</th>
-                <th>Đã duyệt</th>
-                <th>Phản hồi mới</th>
-                <th>Chi tiết</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((m) => (
-                <tr key={m.id}>
-                  <td>
-                    <strong>{m.name}</strong>
-                    <small>{m.code}</small>
-                  </td>
-                  <td>
-                    <button className={button} onClick={() => onLearners(m.id)}>
-                      {m.learners} TTS
-                    </button>
-                  </td>
-                  <td>{m.assigned}</td>
-                  <td>
-                    {m.reported_on_time}/{m.due}
-                  </td>
-                  <td>{m.approved}</td>
-                  <td>{m.reviews}</td>
-                  <td>
-                    <button className={button} onClick={() => onSelect(m)} aria-label={'Xem mentor ' + m.code}>
-                      Xem
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="perf-pagination">
-          <span>
-            Trang {report.page} · {report.mentorTotal} mentor
-          </span>
-          <div>
-            <button className={button} disabled={report.page <= 1} onClick={() => onPage(report.page - 1)}>
-              Trước
-            </button>
-            <button
-              className={button}
-              disabled={report.page * report.pageSize >= report.mentorTotal}
-              onClick={() => onPage(report.page + 1)}
-            >
-              Sau
-            </button>
-          </div>
-        </div>
-      </Panel>
-    </>
   );
 }

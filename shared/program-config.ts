@@ -5,6 +5,13 @@ const percentage=z.number().finite().min(0).max(100);
 export const clockTime=z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const shiftSchema=z.object({shiftName:z.string().trim().min(1).max(100).default('Ca hành chính chi nhánh'),shiftStart:clockTime,shiftEnd:clockTime,lateThreshold:clockTime,minAttendancePercent:percentage.default(85)}).refine(x=>x.shiftStart<x.shiftEnd&&x.lateThreshold>=x.shiftStart&&x.lateThreshold<x.shiftEnd,{message:'Giờ ca và ngưỡng trễ phải nằm trong cùng một ca hợp lệ.'});
 export const journalDeadlineSchema=z.object({dayOfWeek:z.enum(WEEK_DAYS),hour:z.number().int().min(0).max(23),minute:z.number().int().min(0).max(59)});
+export const trainingSettingsSchema = z.object({
+  attendance_shift: shiftSchema.optional(),
+  journal_deadline: journalDeadlineSchema.optional(),
+}).strict().refine(settings => settings.attendance_shift || settings.journal_deadline, {
+  message: 'Chọn ít nhất một cấu hình cần lưu.',
+});
+export type TrainingSettings = z.infer<typeof trainingSettingsSchema>;
 const metricKeys=z.enum(['video','livestream','avg_duration','views','end_follower','avg_concurrent_viewers','end_community_members','new_vips','new_accounts','activity_ratio','channel_checklist']);
 export const kpiInputSchema=z.partialRecord(metricKeys,z.object({value:z.number().finite().min(0).max(1e12).nullable().optional(),notApplicable:z.boolean().optional(),rangeText:z.string().max(100).optional(),weightCount:z.number().finite().min(0).max(1e12).nullable().optional(),numerator:z.number().finite().min(0).max(1e12).nullable().optional(),denominator:z.number().finite().min(0).max(1e12).nullable().optional()}).strict()).superRefine((x,ctx)=>{
  const r=x.activity_ratio;if(r?.numerator!=null&&r.denominator!=null&&r.numerator>r.denominator)ctx.addIssue({code:'custom',message:'Tử số tỷ lệ hoạt động không vượt mẫu số.',path:['activity_ratio']});

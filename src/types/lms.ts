@@ -62,6 +62,7 @@ export type AttendanceVerifyStatus = 'Chờ duyệt' | 'Đã xác nhận' | 'T�
 export type LifecycleStatus = 'Đang tham gia' | 'Tạm dừng' | 'Hoàn thành' | 'Rút khỏi đợt';
 
 export interface BackendHealthStatus {
+  simulateAccountActions?: boolean;
   androidRelease?: {version:string;build:number};
   ok: boolean;
   configured: boolean;
@@ -95,6 +96,7 @@ export interface UserProfile {
   membershipId?: string;
   membershipRevision?: number;
   cohortIds?: string[];
+  membershipPeriods?: Array<{ intakeId: string; start: string; end: string | null }>;
   cohortId: string;
   cohortName: string;
   mentorId?: string;
@@ -432,8 +434,17 @@ export interface ProgramVersion {
   };
 }
 
+export type ActivityTarget =
+  | { kind: 'course'; id: string; tab?: CourseTabKey; item?: string }
+  | { kind: 'calendar'; date: string; entryId?: string }
+  | { kind: 'attendance'; id: string }
+  | { kind: 'people'; code: string };
+
 export interface AppNotification {
   createdMs?: number;
+  target?: ActivityTarget;
+  requiresAction?: boolean;
+  eventKey?: string;
   id: string;
   targetSpace: WorkspaceSpace;
   title: string;

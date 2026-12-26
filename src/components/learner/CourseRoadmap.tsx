@@ -7,7 +7,8 @@ import type {
   UserProfile,
 } from "../../types/lms";
 import { apiClient } from "../../services/apiClient";
-import { Panel, StatusTag } from "../common/UiPrimitives";
+import { ChevronDown, Paperclip, Pencil, Send, UploadCloud, X } from "lucide-react";
+import { StatusTag } from "../common/UiPrimitives";
 
 export function CourseRoadmap({
   course,
@@ -45,9 +46,9 @@ export function CourseRoadmap({
     } catch(error) { await onRunMutation(async()=>{throw error}); }
   };
   return (
-    <Panel className="p-6 space-y-4">
-      <div className="flex justify-between gap-3">
-        <h2 className="text-lg font-semibold">Lộ trình học tập theo tuần</h2>
+    <section className="lc-card lc-roadmap">
+      <div className="lc-between lc-heading flex-wrap">
+        <h2>Lộ trình đào tạo</h2>
         {actor.role === "admin" && !editing && (
           <button
             type="button"
@@ -55,9 +56,9 @@ export function CourseRoadmap({
               setDraft(course.roadmap.map((p) => ({ ...p })));
               setEditing(true);
             }}
-            className="px-3 py-2 border rounded-xl text-xs"
+            className="lc-btn"
           >
-            Chỉnh lộ trình khóa
+            <Pencil size={15}/> Chỉnh lộ trình khóa
           </button>
         )}
       </div>
@@ -65,7 +66,7 @@ export function CourseRoadmap({
         <div className="space-y-3">
           {draft.map((p, i) => (
             <div key={p.id} className="p-4 border rounded-xl space-y-2">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid sm:grid-cols-2 gap-2">
                 <label className="text-xs">
                   Tuần / giai đoạn
                   <input
@@ -151,7 +152,7 @@ export function CourseRoadmap({
               </button>
             </div>
           ))}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() =>
@@ -202,8 +203,9 @@ export function CourseRoadmap({
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
-          {course.roadmap.map((p, i) => {
+        <div className="lc-timeline">
+          {!course.roadmap.length && <p>Khóa học chưa có lộ trình đào tạo.</p>}
+          {course.roadmap.map((p) => {
             const submissions = state.roadmapSubmissions.filter(
               (s) =>
                 s.courseId === course.id &&
@@ -211,32 +213,37 @@ export function CourseRoadmap({
                 (staff || s.learnerId === actor.id),
             );
             const own = submissions.find((s) => s.learnerId === actor.id);
+            const response = text[p.id] ?? (own?.status === "Yêu cầu sửa" ? own.content : "");
+            const attachedFiles = files[p.id] || [];
             const canSubmit =
               actor.role === "learner" &&
               course.status === "Đang mở" &&
               (!own || own.status === "Yêu cầu sửa");
             return (
-              <details
-                key={p.id}
-                className="border border-[#E4E8F0] rounded-xl"
-                open={i === 0}
-              >
-                <summary className="cursor-pointer p-4 text-sm font-semibold">
-                  <span className="text-[#D7193F]">{p.weekLabel}</span> —{" "}
-                  {p.title}
-                  <span className="ml-2 text-xs font-normal text-[#5B6B84]">
-                    {own?.status || p.status}
+              <details key={p.id} className="lc-phase" data-stage={p.status}>
+                <summary>
+                  <span className="lc-phase-info">
+                    <strong>{p.title}</strong>
+                    <small>{p.status === "Sắp tới" ? "Tiếp theo" : p.status}</small>
                   </span>
+                  <span className="lc-phase-meta">
+                    {own && <StatusTag label={own.status} tone={own.status === 'Đã duyệt' ? 'success' : 'warning'}/>}
+                    {staff && submissions.length > 0 && <span>{submissions.length} bài nộp</span>}
+                    <span>{p.weekLabel}</span>
+                  </span>
+                  <ChevronDown size={17} aria-hidden="true"/>
                 </summary>
-                <div className="px-4 pb-4 space-y-3">
-                  <p className="text-sm whitespace-pre-wrap">
-                    {p.targetOutcome ||
+                <div className="lc-phase-content space-y-3">
+                  <div className="lc-requirement">
+                    <strong>Yêu cầu giai đoạn</strong>
+                    <p className="whitespace-pre-wrap">{p.targetOutcome ||
                       "Nộp kết quả thực hiện giai đoạn này bằng nội dung hoặc tệp."}
-                  </p>
+                    </p>
+                  </div>
                   {submissions.map((s) => (
                     <div
                       key={s.id}
-                      className="rounded-xl bg-[#F5F6FA] p-3 space-y-2"
+                      className="lc-response space-y-2"
                     >
                       {staff && (
                         <strong className="text-xs">
@@ -279,7 +286,7 @@ export function CourseRoadmap({
                             rows={2}
                             className="w-full border rounded-lg p-2 text-sm"
                           />
-                          <div className="flex gap-2">
+                          <div className="flex flex-wrap gap-2">
                             {(["Đã duyệt", "Yêu cầu sửa"] as const).map(
                               (status) => (
                                 <button
@@ -299,7 +306,7 @@ export function CourseRoadmap({
                                       "Đã lưu nhận xét bài lộ trình.",
                                     )
                                   }
-                                  className="px-3 py-2 rounded-lg border text-xs disabled:opacity-50"
+                                  className={status === "Đã duyệt" ? "lc-btn lc-primary" : "lc-btn"}
                                 >
                                   {status === "Đã duyệt" ? "Duyệt bài" : status}
                                 </button>
@@ -311,59 +318,63 @@ export function CourseRoadmap({
                     </div>
                   ))}
                   {canSubmit && (
-                    <div className="space-y-2">
-                      <textarea
-                        aria-label={`Bài nộp ${p.title}`}
-                        value={
-                          text[p.id] ??
-                          (own?.status === "Yêu cầu sửa" ? own.content : "")
-                        }
-                        onChange={(e) =>
-                          setText((t) => ({ ...t, [p.id]: e.target.value }))
-                        }
-                        rows={4}
-                        className="w-full border rounded-xl p-3 text-sm"
-                        placeholder="Viết kết quả thực hiện hoặc tải tệp bên dưới..."
-                      />
-                      <label className="block text-xs">
-                        Tệp bài nộp (mọi định dạng, tối đa 15 MB/tệp, 10 tệp)
-                        <input
-                          aria-label={`Tệp bài nộp ${p.title}`}
-                          type="file"
-                          multiple
-                          disabled={uploading !== null}
-                          onChange={async (e) => {
-                            const selected = Array.from(e.target.files || []);
-                            e.target.value = "";
-                            setUploading(p.id);
-                            await onRunMutation(async () => {
-                              const attached = [...(files[p.id] || [])];
-                              if (attached.length + selected.length > 10)
-                                throw new Error("Tối đa 10 tệp mỗi bài nộp.");
-                              for (const file of selected) {
-                                const f = await apiClient.uploadPrivateFile(
-                                  file,
-                                  {
-                                    entityType: "roadmap_evidence",
-                                    entityId: course.id,
-                                    courseId: course.id,
-                                  },
-                                );
-                                attached.push({
-                                  fileId: f.fileId,
-                                  name: f.name,
-                                });
-                              }
-                              setFiles((all) => ({ ...all, [p.id]: attached }));
-                            });
-                            setUploading(null);
-                          }}
-                          className="block mt-2 text-xs"
+                    <div className="lc-submit">
+                      <label className="lc-result">Kết quả thực hiện
+                        <textarea
+                          aria-label={`Bài nộp ${p.title}`}
+                          value={response}
+                          onChange={(e) =>
+                            setText((t) => ({ ...t, [p.id]: e.target.value }))
+                          }
+                          rows={3}
+                          className="w-full border rounded-lg p-3 text-sm"
+                          placeholder="Mô tả kết quả thực hiện hoặc đính kèm tệp…"
                         />
                       </label>
-                      {(files[p.id] || []).map((f) => (
-                        <div key={f.fileId} className="text-xs">
-                          {f.name}{" "}
+                      <div className="lc-attachments">
+                        <label className="lc-btn lc-upload">
+                          <UploadCloud size={17}/> {uploading === p.id ? 'Đang tải…' : 'Chọn tệp'}
+                          <input
+                            aria-label={`Tệp bài nộp ${p.title}`}
+                            type="file"
+                            multiple
+                            disabled={uploading !== null || saving}
+                            onChange={async (e) => {
+                              const selected = Array.from(e.target.files || []);
+                              e.target.value = "";
+                              if (!selected.length) return;
+                              setUploading(p.id);
+                              await onRunMutation(async () => {
+                                const attached = [...(files[p.id] || [])];
+                                if (attached.length + selected.length > 10)
+                                  throw new Error("Tối đa 10 tệp mỗi bài nộp.");
+                                if (selected.some(file => file.size > 15 * 1024 * 1024))
+                                  throw new Error("Kích thước tối đa 15 MB mỗi tệp.");
+                                for (const file of selected) {
+                                  const f = await apiClient.uploadPrivateFile(
+                                    file,
+                                    {
+                                      entityType: "roadmap_evidence",
+                                      entityId: course.id,
+                                      courseId: course.id,
+                                    },
+                                  );
+                                  attached.push({
+                                    fileId: f.fileId,
+                                    name: f.name,
+                                  });
+                                }
+                                setFiles((all) => ({ ...all, [p.id]: attached }));
+                              });
+                              setUploading(null);
+                            }}
+                          />
+                        </label>
+                        <small>Mọi định dạng · Tối đa 10 tệp, 15 MB/tệp</small>
+                      </div>
+                      {attachedFiles.map((f) => (
+                        <div key={f.fileId} className="lc-file">
+                          <Paperclip size={15}/><span>{f.name}</span>
                           <button
                             type="button"
                             onClick={() =>
@@ -375,26 +386,24 @@ export function CourseRoadmap({
                               }))
                             }
                             className="text-[#D7193F]"
+                            disabled={uploading !== null || saving}
+                            aria-label={`Bỏ tệp ${f.name}`}
                           >
-                            Bỏ tệp
+                            <X size={16}/>
                           </button>
                         </div>
                       ))}
                       <button
                         type="button"
-                        disabled={saving || uploading !== null}
+                        disabled={saving || uploading !== null || (!response.trim() && !attachedFiles.length)}
                         onClick={async () => {
                           setSaving(true);
                           const ok = await onRunMutation(
                             () =>
                               apiClient.submitRoadmap(course.id, {
                                 phaseId: p.id,
-                                content:
-                                  text[p.id] ??
-                                  (own?.status === "Yêu cầu sửa"
-                                    ? own.content
-                                    : ""),
-                                attachments: files[p.id] || [],
+                                content: response,
+                                attachments: attachedFiles,
                               }),
                             "Đã nộp bài lộ trình.",
                           );
@@ -404,8 +413,9 @@ export function CourseRoadmap({
                             setFiles((f) => ({ ...f, [p.id]: [] }));
                           }
                         }}
-                        className="px-4 py-2 rounded-lg bg-[#D7193F] text-white text-xs disabled:opacity-50"
+                        className="lc-btn lc-primary"
                       >
+                        <Send size={16}/>
                         {uploading === p.id
                           ? "Đang tải tệp..."
                           : "Nộp bài giai đoạn"}
@@ -418,6 +428,6 @@ export function CourseRoadmap({
           })}
         </div>
       )}
-    </Panel>
+    </section>
   );
 }

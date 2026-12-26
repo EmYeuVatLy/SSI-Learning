@@ -1,4 +1,7 @@
 // Temporary local preview harness only; serves the actual built duplicate.
+import { createPreviewInbox } from './v4-notifications.mjs';
+import { createSettingsPreview } from './v4-settings.mjs';
+import { previewPerformance } from './v4-performance.mjs';
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
@@ -31,6 +34,15 @@ const courses = [
   {id:'m2',code:'M02-TTS',name:'Module 2 – Phân tích đầu tư',status:'Đang mở'},
   {id:'m0',code:'M00-TTS',name:'Hội nhập SSI',status:'Đã đóng'}
 ].map(c=>({...c,intake_id:intake.id,start_date:'2026-12-01',end_date:'2027-03-31',created_at:iso,description:'Chương trình thực tập SSI',pass_score:c.id==='m0'?70:80,completion_criteria:{minMaterialPercent:80,minAttendancePercent:85,requireChecklistApproved:true},roadmap:[]}));
+// Only the sample module has a configured roadmap. Other courses exercise the empty state.
+courses.find(c => c.id === 'm1').roadmap = [
+  {id:'m1-intro', weekLabel:'Tuần 1', title:'Hội nhập', status:'Hoàn thành',
+    targetOutcome:'Hoàn thành phần Định hướng SSI và đọc quy trình thực tập.'},
+  {id:'m1-foundation', weekLabel:'Tuần 2–4', title:'Nền tảng đầu tư', status:'Đang thực hiện',
+    targetOutcome:'Ôn các loại chứng khoán, lệnh giao dịch và cách đọc bảng giá. Ghi lại những điều đã học.'},
+  {id:'m1-practice', weekLabel:'Tuần 5–6', title:'Thực hành phân tích', status:'Sắp tới',
+    targetOutcome:'Áp dụng kiến thức phân tích cơ bản và kỹ thuật để phân tích biến động của chỉ số VN-Index.'},
+];
 const learnerIds=['learner-1','learner-2'];
 const enrollments=courses.flatMap(c=>learnerIds.map(user_id=>({course_id:c.id,user_id,status:'active'})));
 const memberships=learnerIds.map((user_id,i)=>({id:'membership-'+i,user_id,intake_id:intake.id,is_current:true,status:'Đang tham gia',revision:1,internship_start_date:'2026-12-01',training_start_date:'2026-12-01',roadmap_start_date:'2026-12-01',end_date:'2027-03-31'}));
@@ -53,24 +65,13 @@ const quiz2={...quiz,id:'quiz-2',course_id:'m2',title:'Bài kiểm tra cuối k�
 const quizzes=[quiz,quiz2];
 const managementPreview=createCourseManagementPreview({courses,enrollments,materials,assignments,quizzes,questions,trainingSessions,submissions,seedAttempts});
 const examPreview=createExamPreview({quizzes,questions,seedAttempts,enrollments,getAnswerKeys:()=>managementPreview.scope('admin','admin-1').answerKeys});
-const supplementalPreview=createSupplementalWorkflowsPreview({courses,enrollments,profiles,memberships,checklistItems});
+const supplementalPreview=createSupplementalWorkflowsPreview({courses,enrollments,profiles,memberships,checklistItems,materials,materialProgress});
+const settingsPreview=createSettingsPreview({
+  shift:attendancePreview.shift,
+  intake,profiles,storage:supplementalPreview.storage,
+});
 let sharedRevision=0;
-const health={ok:true,configured:true,missingVars:[],googleOAuthConfigured:false,storageBucket:'qa',serverVnNow:{date:today,time:'14:00',isoUtc:iso}};
-const row=(profile,from,to,courseId)=>{
-  const journalList=weeklyJournals.filter(j=>j.learner_id===profile.id&&(!courseId||j.course_id===courseId)&&from<=(j.period_code==='2026-W50'?'2026-12-13':'2026-12-20')&&to>=(j.period_code==='2026-W50'?'2026-12-07':'2026-12-14'));
-  const current=journalList.at(-1);
-  const attendance=attendanceRecords.filter(a=>a.user_id===profile.id&&a.work_date>=from&&a.work_date<=to);
-  const due=assignments.filter(a=>(!courseId||a.course_id===courseId)&&a.due_at.slice(0,10)>=from&&a.due_at.slice(0,10)<=to);
-  const checklist=checklistItems.filter(c=>c.learner_id===profile.id&&(!courseId||c.course_id===courseId));
-  const mySubmissions=submissions.filter(s=>s.learner_id===profile.id);
-  return {id:profile.id,name:profile.full_name,code:profile.code,kpi:current?.kpi_summary.overallPercent??null,classification:current?.kpi_summary.classification??null,
-  period_label:current?.period_label??null,status:current?.kpi_summary.classification??'Thiếu dữ liệu',checklist_done:checklist.filter(c=>c.status==='Đã duyệt').length,checklist_total:checklist.length,
-  attendance_confirmed:attendance.filter(a=>a.check_in_status==='Đã xác nhận'&&a.check_out_status==='Đã xác nhận').length,
-  attendance_pending:attendance.filter(a=>a.check_in_status==='Chờ duyệt'||a.check_out_status==='Chờ duyệt').length,
-  assignments_due:due.length,assignments_on_time:due.filter(a=>mySubmissions.some(s=>s.assignment_id===a.id&&!s.is_late)).length,
-  assignments_overdue:due.filter(a=>a.due_at.slice(0,10)<today&&!mySubmissions.some(s=>s.assignment_id===a.id)).length,
-  tasks_overdue:0,journals_pending:0,submissions_pending:0,quizzes_pending:0,schedules_pending:0,exceptions_pending:0};
-};
+const health={ok:true,simulateAccountActions:true,configured:true,missingVars:[],googleOAuthConfigured:false,storageBucket:'qa',serverVnNow:{date:today,time:'14:00',isoUtc:iso}};
 const paths={
  learner:['/hoc-vien/hieu-suat','/hoc-vien','/hoc-vien/khoa-hoc','/hoc-vien/cham-cong','/hoc-vien/lich-hoc','/hoc-vien/ket-qua','/hoc-vien/ho-tro'],
  admin:['/quan-tri/hieu-suat','/quan-tri','/quan-tri/khoa-hoc','/quan-tri/nhan-su','/quan-tri/lich-hoc','/quan-tri/cham-cong','/quan-tri/duyet','/quan-tri/chuong-trinh','/quan-tri/bao-cao','/quan-tri/cau-hinh']
@@ -87,8 +88,12 @@ const who=profiles.find(p=>p.role===role);
   const events=new Map();
   const eventIds=[];
   let firstExitResponseLost=false;
-  const workspace=()=>({
-   currentUser:me, backendStatus:health, serverVnNow:previewVietnamNow(), syncToken:'qa-'+role+'-'+revision+'-'+sharedRevision,
+  const syncInbox = createPreviewInbox(role, me.id);
+  const inboxStates = new Map();
+  const token = () => ['qa', role, revision, sharedRevision, Math.floor(Date.now()/60000)].join('-');
+  const workspace=()=>{
+   const data = {
+   currentUser:me, backendStatus:health, serverVnNow:previewVietnamNow(), syncToken:token(),
    users:role==='learner'?profiles.filter(p=>['learner-1','mentor-1'].includes(p.id)):profiles,
    intakes:[intake],intakeMentors:[{intake_id:intake.id,mentor_id:'mentor-1'}],memberships:role==='learner'?memberships.slice(0,1):memberships,
    programVersions:[{id:'ver-1',program_id:'program-1',version_code:'V1',title:'Chương trình thực tập SSI',effective_from:'2026-12-01',status:'Đang áp dụng',created_by:'admin-1',created_at:iso}],
@@ -98,35 +103,14 @@ const who=profiles.find(p=>p.role===role);
    ...examPreview.scope(role,me.id),
    assignments,submissions,attendanceRecords,checklistItems:role==='learner'?checklistItems.filter(i=>i.learner_id===me.id):checklistItems,
    ...attendancePreview.scope(role,me.id),
+   ...settingsPreview.scope(role),
    trainingSessions,calendarEntries:personalCalendarEntries,
    weeklyJournals,
-   notifications:[{id:'n1',target_space:role,title:'Buổi học sắp tới',detail:'Kinh tế vĩ mô · 23/12',created_at:iso}],
+   inboxStates: Array.from(inboxStates.values()),
    ...supplementalPreview.scope(role,me.id),
-  });
-  const perf=q=>{
-    const from=q.get('from')||'2026-12-01',to=q.get('to')||today,courseId=q.get('courseId')||undefined;
-    const selected=(role==='learner'?[profiles[0]]:profiles.filter(p=>p.role==='learner'&&enrollments.some(e=>e.user_id===p.id&&e.status==='active'&&(!courseId||e.course_id===courseId)))).map(p=>row(p,from,to,courseId));
-    const r=selected.find(p=>p.id===q.get('learnerId'))||selected[0];
-    const reports=weeklyJournals.filter(j=>j.learner_id===r.id&&(!courseId||j.course_id===courseId)&&from<=(j.period_code==='2026-W50'?'2026-12-13':'2026-12-20')&&to>=(j.period_code==='2026-W50'?'2026-12-07':'2026-12-14'));
-    const current=reports.at(-1),scored=selected.filter(x=>x.kpi!==null);
-    const due=assignments.filter(a=>(!courseId||a.course_id===courseId)&&a.due_at.slice(0,10)>=from&&a.due_at.slice(0,10)<=to);
-    return {asOf:iso,trackingSince:'2026-12-01',from,to,role,scopeModel:'QA',
-     summary:{learners:selected.length,published:scored.length,kpiAverage:scored.length?scored.reduce((sum,x)=>sum+x.kpi,0)/scored.length:null,overdue:selected.reduce((sum,x)=>sum+x.assignments_overdue,0),pending:selected.reduce((sum,x)=>sum+x.attendance_pending,0)},
-     statuses:['Đạt','Cần cải thiện','Cần hỗ trợ','Chờ duyệt','Thiếu dữ liệu'].map(status=>({status,count:selected.filter(x=>x.status===status).length})),
-     trend:weeklyJournals.filter(j=>(!courseId||j.course_id===courseId)&&from<=(j.period_code==='2026-W50'?'2026-12-13':'2026-12-20')&&to>=(j.period_code==='2026-W50'?'2026-12-07':'2026-12-14')).map(j=>({period_code:j.period_code,label:j.period_label,due:j.due_at.slice(0,10),count:1,value:j.kpi_summary.overallPercent})),
-     rows:selected,total:selected.length,page:1,pageSize:20,mentors:[],mentorTotal:0,mentorSummary:{count:0,assigned:0,due:0,onTime:0,approved:0,pending:0,overdue:0,reviews:0,meetings:0},
-     intakes:[{id:intake.id,code:intake.code,name:intake.name}],courses:courses.map(({id,code,name})=>({id,code,name})),
-     detail:role==='learner'||q.get('learnerId')?{
-       learner:r,kpi:current?.kpi_summary??null,kpiSource:current?.id??null,period:current?.period_label??null,courseId:current?.course_id??null,courseName:courses.find(c=>c.id===current?.course_id)?.name??null,
-       periodCode:current?.period_code??null,periodStart:current?(current.period_code==='2026-W50'?'2026-12-07':'2026-12-14'):null,periodEnd:current?(current.period_code==='2026-W50'?'2026-12-13':'2026-12-20'):null,
-       journals:reports.map(j=>({id:j.id,course_id:j.course_id,period_label:j.period_label,due_at:j.due_at,status:j.status,kpi_published:j.kpi_published,published_summary:j.kpi_summary})),
-       assignments:due.map(a=>{const sub=submissions.find(s=>s.learner_id===r.id&&s.assignment_id===a.id);return {id:a.id,course_id:a.course_id,title:a.title,due_at:a.due_at,status:sub?.status??'Chưa nộp',submitted_at:sub?.submitted_at??null,is_late:sub?.is_late??null,score_hidden:false,score:sub?.score??null,max_score:a.max_score,feedback:null};}),
-       todo:due.filter(a=>!submissions.some(s=>s.learner_id===r.id&&s.assignment_id===a.id)).map(a=>({id:a.id,course_id:a.course_id,title:a.title,due_at:a.due_at,kind:'assignment'})),
-       feedback:[],quizzes:examPreview.scope(role,me.id).attempts.filter(a=>a.learner_id===r.id&&a.submitted_at&&a.submitted_at.slice(0,10)>=from&&a.submitted_at.slice(0,10)<=to&&(!courseId||quizzes.find(q=>q.id===a.quiz_id)?.course_id===courseId)).map(a=>({quiz_id:a.quiz_id,attempt_id:a.id,course_id:quizzes.find(q=>q.id===a.quiz_id)?.course_id,title:quizzes.find(q=>q.id===a.quiz_id)?.title,total_score:a.total_score,max_score:quizzes.find(q=>q.id===a.quiz_id)?.max_score??100,status:a.status,score_hidden:!!quizzes.find(q=>q.id===a.quiz_id)?.is_hidden_score,submitted_at:a.submitted_at}))
-     }:null
-    };
+   };
+   return {...data, notifications:settingsPreview.inbox(me.id,syncInbox(data))};
   };
-
  const server=http.createServer(async (req,res)=>{
    res.setHeader('Cache-Control','no-store');
    res.setHeader('X-Content-Type-Options','nosniff');
@@ -142,18 +126,37 @@ let body,status=200;
    const managementAction=attendanceAction?null:managementPreview.handle(role,me.id,path,method,data);
    const examAction=attendanceAction||managementAction?null:examPreview.handle(role,me.id,path,method,data);
    const supplementalAction=attendanceAction||managementAction||examAction?null:supplementalPreview.handle(role,me.id,path,method,data);
-   if(attendanceAction){({body,status}=attendanceAction);if(attendanceAction.changed){revision++;sharedRevision++;}}
+   const settingsAction=settingsPreview.handle(role,me.id,path,method,data,workspace);
+   if(settingsAction){({body,status}=settingsAction);if(settingsAction.changed){revision++;sharedRevision++;}}
+   else if(attendanceAction){({body,status}=attendanceAction);if(attendanceAction.changed){revision++;sharedRevision++;}}
    else if(managementAction){({body,status}=managementAction);if(managementAction.changed){revision++;sharedRevision++;}}
    else if(examAction){({body,status}=examAction);if(examAction.changed){revision++;sharedRevision++;}}
    else if(supplementalAction){({body,status}=supplementalAction);if(supplementalAction.changed){revision++;sharedRevision++;}}
+   else if(method==='POST' && path==='/api/reports/notifications/mark-all-read'){
+     for(const n of workspace().notifications) n.read_at ??= isoNow();
+     revision++;body={ok:true};
+   }
+   else if(method==='POST' && path.startsWith('/api/reports/notifications/')){
+     const [,id,action]=path.match(/^\/api\/reports\/notifications\/([^/]+)\/(read|unread)$/)||[];
+     const n=workspace().notifications.find(item=>item.id===id);
+     if(!n){status=404;body={error:'NOT_FOUND'};}
+     else{n.read_at=action==='read'?isoNow():null;revision++;body={ok:true};}
+   }
+   else if(method==='POST' && path==='/api/reports/inbox/state' && data.kind==='notification'){
+     if(!workspace().notifications.some(n=>n.id===data.id)||!['active','archive','trash'].includes(data.state)){
+       status=400;body={error:'INVALID_INBOX_STATE'};
+     }else{
+       inboxStates.set(data.id,{kind:data.kind,item_id:data.id,state:data.state});
+       revision++;body={ok:true};
+     }
+   }
    else if(path==='/api/auth/me')body={user:me};
    else if(path==='/api/health')body={...health,serverVnNow:previewVietnamNow()};
    else if(path==='/api/workspace')body=workspace();
-   else if(path==='/api/workspace/updates')body={changed:u.searchParams.get('since')!=='qa-'+role+'-'+revision+'-'+sharedRevision,syncToken:'qa-'+role+'-'+revision+'-'+sharedRevision,serverVnNow:previewVietnamNow()};
+   else if(path==='/api/workspace/updates')body={changed:u.searchParams.get('since')!==token(),syncToken:token(),serverVnNow:previewVietnamNow()};
    else if(path==='/api/time')body={serverUtcIso:isoNow()};
-   else if(path==='/api/performance')body=perf(u.searchParams);
+   else if(path==='/api/performance')body=previewPerformance(workspace(),u.searchParams);
    else if(path==='/api/reports/summary')body={intakes:[intake],summaryRows:[{intakeId:intake.id,intakeCode:intake.code,intakeName:intake.name,intakeStatus:intake.status,activeLearners:memberships.filter(m=>m.status==='Đang tham gia').length,totalLearners:memberships.length,attendanceConfirmedOnTime:attendanceRecords.filter(a=>a.conclusion==='Đúng giờ').length,attendanceConfirmedLate:attendanceRecords.filter(a=>a.conclusion==='Trễ').length,avgPublishedKpiPercent:weeklyJournals.at(-1).kpi_summary.overallPercent}],asOf:iso,historical:false,limitations:''};
-   else if(path==='/api/admin/operations')body={readiness:{ok:true},metrics:{databaseBytes:10240,storageBytes:0,storageObjects:0,cron:null},api:{failures:0,lastFailureAt:null,scope:'QA'}};
    else if(role==='learner'&&((path==='/api/calendar-entries'&&method==='POST')||(path.startsWith('/api/calendar-entries/')&&['PATCH','DELETE'].includes(method)))){
      const entryId=path==='/api/calendar-entries'?null:path.slice('/api/calendar-entries/'.length);
      const index=entryId?personalCalendarEntries.findIndex(e=>e.id===entryId&&e.owner_id===me.id):-1;
@@ -177,14 +180,16 @@ let body,status=200;
    }
    else{status=501;body={error:'PREVIEW_ONLY',message:'Chức năng ghi dữ liệu này cần backend Supabase thật. Bản xem thử không thay đổi dữ liệu production.'};}
 
+     if(status>=500)settingsPreview.failure();
      res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','x-server-time':isoNow(),'Set-Cookie':'ssi_csrf=preview-only; Path=/; SameSite=Lax'});res.end(JSON.stringify(body));return;
     }
+    if(path==='/pwa-config.json'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({enabled:false}));return;}
     if(path==='/sw.js'){res.writeHead(404);res.end();return;}
     let file=resolve(root,'.'+decodeURIComponent(path));
     if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403);res.end();return;}
     try { if(!(await stat(file)).isFile())throw Error('not file'); }catch{ if(extname(path)){res.writeHead(404);res.end();return;}file=resolve(root,'index.html'); }
     const content=await readFile(file);res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Set-Cookie':'ssi_csrf=preview-only; Path=/; SameSite=Lax'});res.end(content);
-   }catch(e){console.error(role,e);res.writeHead(500,{'Content-Type':'application/json'});res.end(JSON.stringify({message:'Bản xem thử gặp lỗi.'}));}
+   }catch(e){settingsPreview.failure();console.error(role,e);res.writeHead(500,{'Content-Type':'application/json'});res.end(JSON.stringify({message:'Bản xem thử gặp lỗi.'}));}
  });
  server.listen(port,'127.0.0.1',()=>console.log(role+' preview http://127.0.0.1:'+port));
 }
