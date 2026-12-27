@@ -24,6 +24,25 @@ export function createExamPreview({quizzes,questions,seedAttempts,enrollments,ge
   }
   function submit(attempt,forceReview=false){attempt.submitted_at=now();return calculate(attempt,forceReview);}
   function handle(role,userId,path,method,d) {
+    const change=path.match(/^\/api\/quizzes\/([^/]+)\/(schedule|review-policy)$/);
+    if(method==='PATCH'&&change){
+      if(role!=='admin')return fail('Không có quyền cập nhật kỳ kiểm tra.',403);
+      const quiz=getQuiz(change[1]);
+      if(!quiz)return fail('Không tìm thấy kỳ kiểm tra.',404);
+      if(change[2]==='schedule'){
+        const opens=d.opensAt===undefined?quiz.opens_at:d.opensAt;
+        if(!(Date.parse(d.dueAt)>Date.now())||(opens!=null&&!(Date.parse(opens)<Date.parse(d.dueAt))))
+          return fail('Hạn đóng phải ở tương lai và sau giờ mở bài.');
+        quiz.opens_at=opens;
+        quiz.due_at=d.dueAt;
+      } else {
+        if(!Array.isArray(d.attempts)||d.attempts.some(n=>!Number.isInteger(n)||n<1||n>quiz.max_attempts))
+          return fail('Lượt xem lại không hợp lệ.');
+        quiz.review_attempts=[...new Set(d.attempts)];
+        quiz.allow_review_answers=quiz.review_attempts.length>0;
+      }
+      return result({ok:true});
+    }
     if(method!=='POST')return null;
     const start=path.match(/^\/api\/quizzes\/([^/]+)\/start$/);
     const action=path.match(/^\/api\/quiz-attempts\/([^/]+)\/(answer|submit|fullscreen-exit|grade-essay)$/);
@@ -78,8 +97,23 @@ export function createExamPreview({quizzes,questions,seedAttempts,enrollments,ge
   }
   function scope(role,userId){
     const visible=attempts.filter(a=>role==='admin'||a.learner_id===userId);
-    const ids=new Set(visible.filter(a=>role==='admin'||a.status==='Đang làm').map(a=>a.id));
-    return {attempts:visible.map(a=>role==='admin'||!getQuiz(a.quiz_id)?.is_hidden_score?a:{...a,total_score:null,feedback:''}),answers:answers.filter(a=>ids.has(a.attempt_id)).map(a=>role==='admin'?a:{...a,awarded_points:null,grader_feedback:''}),quizFullscreenStates:visible.filter(a=>fullscreen.has(a.id)).map(a=>({attempt_id:a.id,exit_count:fullscreen.get(a.id)}))};
+    const reviewable=visible.filter(a=>{
+      const quiz=getQuiz(a.quiz_id);
+      return role==='learner'&&a.status==='Đã chấm'&&a.total_score!=null&&!quiz?.is_hidden_score
+        &&quiz?.allow_review_answers&&quiz.review_attempts?.includes(a.attempt_number);
+    });
+    const reviewIds=new Set(reviewable.map(a=>a.id));
+    const ids=new Set(visible.filter(a=>role==='admin'||a.status==='Đang làm'||reviewIds.has(a.id)).map(a=>a.id));
+    const keys=new Map(getAnswerKeys().map(k=>[k.question_id,k.correct_indices]));
+    return {
+      attempts:visible.map(a=>role==='admin'||!getQuiz(a.quiz_id)?.is_hidden_score?a:{...a,total_score:null,feedback:''}),
+      answers:answers.filter(a=>ids.has(a.attempt_id)).map(a=>role==='admin'||reviewIds.has(a.attempt_id)?a:{...a,awarded_points:null,grader_feedback:''}),
+      quizReviewableAttempts:reviewable.map(a=>({attempt_id:a.id})),
+      quizReviews:reviewable.flatMap(a=>getQuestions(a.quiz_id).filter(q=>q.question_type!=='essay').map(q=>({
+        attempt_id:a.id,question_id:q.id,solution:keys.get(q.id)||[]
+      }))),
+      quizFullscreenStates:visible.filter(a=>fullscreen.has(a.id)).map(a=>({attempt_id:a.id,exit_count:fullscreen.get(a.id)}))
+    };
   }
   return {handle,scope,attempts};
 }

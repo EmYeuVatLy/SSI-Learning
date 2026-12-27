@@ -61,7 +61,6 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({ recordId,
   const shiftName = String(shiftCfg.shiftName || DEFAULT_SHIFT_CONFIG.shiftName);
   const shiftStart = String(shiftCfg.shiftStart || DEFAULT_SHIFT_CONFIG.shiftStart);
   const shiftEnd = String(shiftCfg.shiftEnd || DEFAULT_SHIFT_CONFIG.shiftEnd);
-  const lateThreshold = String(shiftCfg.lateThreshold || DEFAULT_SHIFT_CONFIG.lateThreshold);
 
   useEffect(() => {
     const t = window.setInterval(() => {
@@ -249,10 +248,6 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({ recordId,
           <div className="v4-attendance-info">
             <Info size={16}/><span>Giờ công chỉ được tính sau khi quản trị xác nhận.</span>
           </div>
-          <details className="v4-attendance-policy">
-            <summary>Quy định chấm công</summary>
-            <p>Ngưỡng trễ: {lateThreshold}. Mỗi ngày bắt đầu ca mới theo giờ Việt Nam. Quên bấm ra hôm trước vẫn được bắt đầu ca hôm nay. Giờ tự khai được gửi tới quản trị để xác nhận.</p>
-          </details>
           {actionMessage && <div role="alert" className="v4-attendance-warning">
             <p>{actionMessage}</p>
             <button type="button" disabled={submitting} className="v4-btn"

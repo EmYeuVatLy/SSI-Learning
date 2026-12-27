@@ -8,18 +8,23 @@ async function login(page:Page,u:QaUser){
 test('reviewer archives, trashes and restores a journal while dashboard data remains available',async({page})=>{
  const f=await createFixture();
  try{
- const r=await api(f.learner,'/practice/journals','POST',{courseId:f.courseId,periodCode:computeRoadmapWeekInfo(getVnNow().date,getVnNow().date).calendarWeekCode,periodLabel:'QA nhật ký lưu trữ'});expect(r.status).toBe(201);
+ const periodLabel='QA nhật ký lưu trữ '+f.courseId;
+ const r=await api(f.learner,'/practice/journals','POST',{courseId:f.courseId,periodCode:computeRoadmapWeekInfo(getVnNow().date,getVnNow().date).calendarWeekCode,periodLabel});expect(r.status).toBe(201);
  await login(page,f.admin);await page.getByRole('navigation').getByRole('button',{name:'Nhật ký/KPI chờ duyệt',exact:true}).click();
- const card=page.locator('div.rounded-2xl').filter({has:page.getByRole('heading',{name:'Nhật ký KPI · QA nhật ký lưu trữ',exact:true})}).last();
+ const tabs=page.getByRole('group',{name:'Trạng thái hồ sơ'});
+ await tabs.getByRole('button',{name:'Tất cả',exact:true}).click();
+ const search=page.getByLabel('Tìm hồ sơ',{exact:true});
+ await search.fill(periodLabel);
+ const card=page.locator('.approval-detail').filter({has:page.getByRole('heading',{name:'Nhật ký tuần / KPI — '+periodLabel,exact:true})});
  await expect(card).toBeVisible();
  await card.getByRole('button',{name:'Lưu trữ',exact:true}).click();await expect(card).toHaveCount(0);
- await page.getByRole('group',{name:'Trạng thái hồ sơ'}).getByRole('button',{name:'Lưu trữ',exact:true}).click();await expect(card).toBeVisible();
- await page.reload();await page.getByRole('group',{name:'Trạng thái hồ sơ'}).getByRole('button',{name:'Lưu trữ',exact:true}).click();await expect(card).toBeVisible();
+ await tabs.getByRole('button',{name:'Lưu trữ',exact:true}).click();await expect(card).toBeVisible();
+ await page.reload();await tabs.getByRole('button',{name:'Lưu trữ',exact:true}).click();await search.fill(periodLabel);await expect(card).toBeVisible();
  await card.getByRole('button',{name:'Xóa khỏi danh sách'}).click();const dialog=page.getByRole('dialog',{name:'Chuyển vào thùng rác'});
  await dialog.getByRole('button',{name:'Chuyển vào thùng rác',exact:true}).click();await expect(card).toHaveCount(0);
- await page.getByRole('group',{name:'Trạng thái hồ sơ'}).getByRole('button',{name:'Thùng rác'}).click();await expect(card).toBeVisible();
+ await tabs.getByRole('button',{name:'Thùng rác'}).click();await expect(card).toBeVisible();
  await card.getByRole('button',{name:'Khôi phục'}).click();await expect(card).toHaveCount(0);
- await page.getByRole('group',{name:'Trạng thái hồ sơ'}).getByRole('button',{name:'Tất cả',exact:true}).click();await expect(card).toBeVisible();
+ await tabs.getByRole('button',{name:'Tất cả',exact:true}).click();await expect(card).toBeVisible();
  }finally{await f.cleanup()}
 });
 test('notification archive can be restored on phone',async({page})=>{

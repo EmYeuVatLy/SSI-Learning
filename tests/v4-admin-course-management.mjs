@@ -50,6 +50,7 @@ try{
   await dialog.getByPlaceholder('Lựa chọn A').fill('Hai');
   await dialog.getByPlaceholder('Lựa chọn B').fill('Ba');
   await dialog.getByPlaceholder('Lựa chọn C').fill('Bốn');
+  await dialog.getByLabel('Đáp án đúng A câu 1').check();
   await dialog.getByRole('button',{name:'Lưu vào khóa học'}).click();
   await dialog.waitFor({state:'hidden'});
   await admin.getByText('QA Đề kiểm tra',{exact:true}).waitFor();

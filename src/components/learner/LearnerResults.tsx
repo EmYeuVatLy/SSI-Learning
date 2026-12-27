@@ -140,6 +140,5 @@ export const LearnerResults: React.FC<LearnerResultsProps> = ({ state, actor, on
         <ResultListRow icon={<Clock size={17}/>} tone="blue" title="Chờ duyệt" detail={attendance.pendingDays+' ngày chưa tính công'}/>
       </Panel>
     </div>
-    <details className="v4-strict-note"><summary>Cách tính điểm</summary><p>Điểm tạm tính chuẩn hóa về thang 100 trên tỷ trọng đã chấm và công bố. Không đưa điểm ẩn hoặc chưa chấm vào mẫu số, không gộp KPI hay chuyên cần vào điểm học tập.</p></details>
   </div>;
 };

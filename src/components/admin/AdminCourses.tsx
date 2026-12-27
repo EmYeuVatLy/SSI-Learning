@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   CalendarRange,
-  CheckSquare,
+  CheckSquare, ClipboardCheck, UserCheck,
   CircleX,
   Download,
   Edit3,
@@ -29,7 +29,8 @@ import { apiClient, type QuizQuestionInput } from '../../services/apiClient';
 import { formatVnDate, formatVnDateTime } from '../../utils/lmsHelpers';
 import { EmptyState, Modal, Panel, StatusTag, mapWorkflowTone } from '../common/UiPrimitives';
 import { QuizReviewOptions } from '../common/QuizReviewOptions';
-
+import { blankQuestion, prepareQuestion, QuizQuestionEditor } from './QuizQuestionEditor';
+import '../../design-system/course-tools.css';
 export type CourseManagementAction = 'material' | 'assignment' | 'quiz' | 'session' | 'submissions' | 'quizzes' | 'sessions' | 'manual' | 'config';
 export type CourseManagementRequest = { courseId: string; action: CourseManagementAction; itemId?: string };
 
@@ -136,32 +137,23 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
   const [quizDuration, setQuizDuration] = useState(15);
   const [quizMaxAttempts, setQuizMaxAttempts] = useState(2);
   const [quizAllowReview, setQuizAllowReview] = useState(false);
-  const [qType, setQType] = useState<'single_choice' | 'multi_choice' | 'essay'>('single_choice');
-  const [quizQuestionPrompt, setQuizQuestionPrompt] = useState('');
-  const [quizOptions,setQuizOptions]=useState(['','','']);
+  const [draftQuestion,setDraftQuestion]=useState(blankQuestion);
+  const hasDraft=!!draftQuestion.prompt.trim() || (draftQuestion.questionType==='essay'
+    ? !!draftQuestion.rubricNote.trim() : draftQuestion.options.some(o=>o.trim())||draftQuestion.correctIndices.length>0);
   const [reviewAttempts,setReviewAttempts]=useState<number[]>([]);
-  const [quizRubric, setQuizRubric] = useState('');
-  const [quizCorrect, setQuizCorrect] = useState('A');
+
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestionInput[]>([]);
   const [importingQuiz, setImportingQuiz] = useState(false);
   const [contentError, setContentError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const readManualQuestion = (): QuizQuestionInput => {
-    const opts=qType==='essay'?[]:quizOptions.map(x=>x.trim());
-    while(opts.length&&!opts.at(-1))opts.pop();
-    if(opts.some(x=>!x))throw new Error('Hãy nhập đủ các lựa chọn ở giữa.');;
-    if(qType!=='essay' && !/^[A-Z](\s*[,;]\s*[A-Z])*$/i.test(quizCorrect.trim()))throw new Error('Đáp án đúng cần ghi A, B, C hoặc nhiều chữ ngăn cách bằng dấu phẩy.');
-    const answerLetters=[...new Set(quizCorrect.toUpperCase().match(/[A-Z]/g)||[])];
-    const answerIndices=answerLetters.map(letter=>letter.charCodeAt(0)-65);
-    if(quizQuestionPrompt.trim().length<2)throw new Error('Cần nhập nội dung câu hỏi.');
-    if(qType!=='essay' && (opts.length<2 || answerIndices.length<1 || answerIndices.some(i=>i>=opts.length) || (qType==='single_choice'&&answerIndices.length!==1)))throw new Error('Câu trắc nghiệm cần ít nhất 2 lựa chọn và đáp án đúng khớp các lựa chọn.');
-    return {questionType:qType,prompt:quizQuestionPrompt.trim(),options:opts,points:1,correctIndices:qType==='essay'?[]:answerIndices,rubricNote:quizRubric.trim()};
-  };
-
   const addManualQuestion = () => {
-    try {const question=readManualQuestion();setQuizQuestions(prev=>[...prev,question]);setQuizQuestionPrompt('');setQuizOptions(['','','']);setQuizCorrect('A');setQuizRubric('');setContentError(null);}
-    catch(error){setContentError(error instanceof Error?error.message:'Câu hỏi không hợp lệ.');}
+    try {
+      const question=prepareQuestion(draftQuestion,quizQuestions.length);
+      setQuizQuestions(prev=>[...prev,question]);
+      setDraftQuestion(blankQuestion());
+      setContentError(null);
+    } catch(error) {setContentError(error instanceof Error?error.message:'Câu hỏi không hợp lệ.');}
   };
 
   // Grading & Session Attendance modal
@@ -395,15 +387,21 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
       document.getElementById('content-title')?.focus();
       return;
     }
-    const stagedQuestions=[...quizQuestions];
+    let stagedQuestions: QuizQuestionInput[]=[];
     if (contentKind === 'quiz') {
       if(!Number.isInteger(quizDuration)||quizDuration<1||quizDuration>240){setContentError('Nhập thời lượng từ 1 đến 240 phút.');return;}
       if(!Number.isInteger(quizMaxAttempts)||quizMaxAttempts<1||quizMaxAttempts>10){setContentError('Chọn từ 1 đến 10 lượt.');return;}
       if(quizAllowReview&&!itemHidden&&!reviewAttempts.some(n=>n>=1&&n<=quizMaxAttempts)){setContentError('Chọn ít nhất một lượt được xem lại.');return;}
-      if (quizQuestionPrompt.trim()) {try{stagedQuestions.push(readManualQuestion());}catch(error){setContentError(error instanceof Error?error.message:'Câu hỏi không hợp lệ.');return;}}
-      if(!stagedQuestions.length){setContentError('Cần thêm hoặc nhập ít nhất một câu hỏi.');return;}
-      if(stagedQuestions.length>200){setContentError('Tối đa 200 câu hỏi mỗi bài kiểm tra.');return;}
-      if(stagedQuestions.some(q=>q.prompt.trim().length<2 || !Number.isFinite(q.points) || q.points<=0 || q.points>1000 || Number(q.points.toFixed(2))!==q.points || (q.questionType!=='essay' && (q.options.length<2 || q.options.some(x=>!x.trim()) || q.correctIndices.length<1 || q.correctIndices.some(i=>i<0||i>=q.options.length) || (q.questionType==='single_choice'&&q.correctIndices.length!==1))))){setContentError('Cần kiểm tra lại nội dung, lựa chọn, đáp án và điểm của từng câu.');return;}
+      if(!Number.isFinite(itemMaxScore)||itemMaxScore<=0||itemMaxScore>1000||
+         !Number.isFinite(itemPassThreshold)||itemPassThreshold<0||itemPassThreshold>itemMaxScore||
+         !Number.isFinite(itemWeight)||itemWeight<0||itemWeight>100){
+        setContentError('Kiểm tra thang điểm, ngưỡng đạt và tỷ trọng. Ngưỡng đạt không được vượt thang điểm.');return;
+      }
+      const questions=hasDraft?[...quizQuestions,draftQuestion]:quizQuestions;
+      if(!questions.length){setContentError('Cần thêm hoặc nhập ít nhất một câu hỏi.');return;}
+      if(questions.length>200){setContentError('Tối đa 200 câu hỏi mỗi bài kiểm tra.');return;}
+      try {stagedQuestions=questions.map(prepareQuestion);}
+      catch(error){setContentError(error instanceof Error?error.message:'Câu hỏi không hợp lệ.');return;}
     }
 
     const dueDate = new Date(`${itemDueAt}:00+07:00`);
@@ -471,15 +469,30 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
       setItemDesc('');
       setMatFile(null);
       setMatUrl('');
-      setQuizQuestionPrompt('');
-      setQuizOptions(['','','']);
-      setQuizRubric('');
-      setQuizCorrect('A');
+      setDraftQuestion(blankQuestion());
       setQuizQuestions([]);
     }
   };
 
-  // Share the existing authoring and grading workbench with the course detail.
+  const openContent=(c:Course,action:typeof contentKind)=>{
+    setContentCourse(c);setContentKind(action);setContentError(null);
+    setItemTitle('');setItemDesc('');setMatFile(null);setMatUrl('');setItemHidden(false);
+    setMatType('Tài liệu PDF');setMatDuration('20 phút đọc');setItemMaxScore(100);setItemPassThreshold(70);setItemWeight(20);
+    setQuizDuration(15);setQuizMaxAttempts(2);
+    setItemDueAt(new Date(Date.parse(state.serverVnNow.date)+7*86400000).toISOString().slice(0,10)+'T17:30');
+    setQuizOpensAt(state.serverVnNow.date+'T00:00');setReviewAttempts([]);setQuizAllowReview(false);
+    setQuizQuestions([]);setDraftQuestion(blankQuestion());
+  };
+
+  const openGrading=(c:Course,action:typeof gradingTab,itemId?:string)=>{
+    setGradingCourse(c);setGradingTab(action);setGradingItemId(itemId);
+    setGradingSub(null);setGradingAttempt(null);setManualGradeTarget(null);
+  };
+  const gradingTitles={
+    submissions:gradingItemId?'Bài tập đã nộp':'Chấm bài tập',
+    quizzes:gradingItemId?'Lượt nộp bài kiểm tra':'Chấm bài kiểm tra',
+    sessions:'Điểm danh buổi học',manual:'Bổ sung điểm'
+  };
   useEffect(() => {
     if (!managementRequest || !['admin','mentor'].includes(actor.role)) return;
     const { courseId, action, itemId } = managementRequest;
@@ -488,16 +501,10 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
     if (action === 'config') { if (actor.role === 'admin') openEditCourseModal(c); return; }
     if (action === 'session') { openSessionEditor(c.id, state.trainingSessions.find(s => s.courseId === c.id && s.id === itemId) || null); return; }
     if (action === 'material' || action === 'assignment' || action === 'quiz') {
-      setContentCourse(c); setContentKind(action); setContentError(null);
-      setItemTitle(''); setItemDesc(''); setMatFile(null); setMatUrl(''); setItemHidden(false);
-      setMatType('Tài liệu PDF'); setMatDuration('20 phút đọc'); setItemMaxScore(100); setItemPassThreshold(70); setItemWeight(20);
-      setQuizDuration(15); setQuizMaxAttempts(2); setQType('single_choice');
-      setItemDueAt(new Date(Date.parse(state.serverVnNow.date) + 7*86400000).toISOString().slice(0,10)+'T17:30');
-      setQuizOpensAt(state.serverVnNow.date+'T00:00'); setReviewAttempts([]); setQuizAllowReview(false);
-      setQuizQuestions([]); setQuizQuestionPrompt(''); setQuizOptions(['','','']); setQuizRubric(''); setQuizCorrect('A');
+      openContent(c,action);
       return;
     }
-    setGradingCourse(c); setGradingTab(action); setGradingItemId(itemId);
+    openGrading(c,action,itemId);
     // Only explicit requests open forms; a workspace refresh must not reset edits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [managementRequest]);
@@ -795,35 +802,18 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                       <>
                         <button
                           type="button"
-                          onClick={() => {
-                            setContentCourse(course);
-                            setContentKind('material');
-                            setContentError(null);
-                            setItemDueAt(`${new Date(Date.parse(state.serverVnNow.date)+7*86400000).toISOString().slice(0,10)}T17:30`);
-                          }}
+                          onClick={()=>openContent(course,'material')}
                           className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E4E8F0] text-xs font-medium text-[#24334B] hover:border-[#D7193F]"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           Thêm học liệu
                         </button>
-                        <button type="button" onClick={()=>{setContentCourse(course);setContentKind('assignment');setItemTitle('');setContentError(null);setItemDueAt(`${new Date(Date.parse(state.serverVnNow.date)+7*86400000).toISOString().slice(0,10)}T17:30`);}} className="px-3 py-2 rounded-xl border border-[#E4E8F0] text-xs font-medium">Tạo bài nộp tệp</button>
-                        <button type="button" onClick={()=>{setContentCourse(course);setContentKind('quiz');setReviewAttempts([]);setQuizAllowReview(false);setQuizOptions(['','','']);setQuizCorrect('A');setItemTitle('');setQuizQuestions([]);setQuizQuestionPrompt('');setContentError(null);setItemDueAt(`${new Date(Date.parse(state.serverVnNow.date)+7*86400000).toISOString().slice(0,10)}T17:30`);}} className="px-3 py-2 rounded-xl border border-[#E4E8F0] text-xs font-medium">Tạo kỳ kiểm tra / tự luận</button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setGradingCourse(course); setGradingItemId(undefined);
-                            setGradingTab('submissions');
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#D7193F]/40 bg-[#FDF2F4] text-xs font-semibold text-[#D7193F] hover:bg-[#FBE4E8]"
-                        >
-                          <CheckSquare className="w-3.5 h-3.5" />
-                          Chấm bài &amp; Điểm danh
-                          {(pendingSubs > 0 || pendingEssay > 0) && (
-                            <span className="font-mono-num px-1.5 py-0.5 rounded bg-[#D7193F] text-white text-[10px]">
-                              {pendingSubs + pendingEssay}
-                            </span>
-                          )}
-                        </button>
+                        <button type="button" className="v4-btn" onClick={()=>openContent(course,'assignment')}>Tạo bài nộp tệp</button>
+                        <button type="button" className="v4-btn" onClick={()=>openContent(course,'quiz')}>Tạo kỳ kiểm tra / tự luận</button>
+                        <button type="button" className="v4-btn" onClick={()=>openGrading(course,'submissions')}><CheckSquare size={16}/>Chấm bài tập {pendingSubs>0&&('('+pendingSubs+')')}</button>
+                        <button type="button" className="v4-btn" onClick={()=>openGrading(course,'quizzes')}><ClipboardCheck size={16}/>Chấm bài kiểm tra {pendingEssay>0&&('('+pendingEssay+')')}</button>
+                        <button type="button" className="v4-btn" onClick={()=>openGrading(course,'sessions')}><UserCheck size={16}/>Điểm danh buổi học</button>
+                        <button type="button" className="v4-btn" onClick={()=>openGrading(course,'manual')}><Plus size={16}/>Bổ sung điểm</button>
                       </>
                     )}
                     <button
@@ -1166,13 +1156,13 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
       {/* ADD MATERIAL / ASSIGNMENT / QUIZ MODAL */}
       <Modal
         open={Boolean(contentCourse)}
-        onClose={() => setContentCourse(null)}
+        onClose={() => {if(!importingQuiz&&!saving)setContentCourse(null);}}
         title={`${contentKind==='material'?'Thêm học liệu':contentKind==='assignment'?'Tạo bài nộp tệp':'Tạo kỳ kiểm tra / tự luận'}: ${contentCourse?.code || ''}`}
-        subtitle={contentKind==='quiz'?'Tạo đề có câu hỏi, thời lượng và lượt làm riêng.':'Học viên nộp nội dung hoặc tệp và nhận phản hồi từ người phụ trách.'}
-        maxWidth="max-w-2xl"
+        subtitle={contentKind==='quiz'?contentCourse?.name:'Học viên nộp nội dung hoặc tệp và nhận phản hồi từ người phụ trách.'}
+        maxWidth={contentKind==='quiz'?'max-w-3xl quiz-builder':'max-w-2xl'}
       >
         <div className="space-y-4">
-          {contentCourse&&<div className="rounded-xl bg-[#F5F6FA] border border-[#E4E8F0] p-4 space-y-2"><div className="text-xs font-semibold text-[#24334B]">Tổng quan nội dung khóa</div><div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"><span>Học liệu: <strong>{contentCourse.materials.length}</strong></span><span>Bài tập: <strong>{contentCourse.assignments.length}</strong></span><span>Kiểm tra: <strong>{contentCourse.quizzes.length}</strong></span><span>Lộ trình: <strong>{contentCourse.roadmap.length} giai đoạn</strong></span></div><p className="text-xs text-[#5B6B84]">Checklist: {contentCourse.completionCriteria.checklistMode==='assignment_count'?`${contentCourse.completionCriteria.requiredAssignmentCount} bài nộp được chấm`:'20 bước minh chứng'} · Việc mentor: {state.mentorWorkTasks.filter(t=>t.courseId===contentCourse.id).length}</p></div>}
+          {contentKind!=='quiz'&&contentCourse&&<div className="rounded-xl bg-[#F5F6FA] border border-[#E4E8F0] p-4 space-y-2"><div className="text-xs font-semibold text-[#24334B]">Tổng quan nội dung khóa</div><div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"><span>Học liệu: <strong>{contentCourse.materials.length}</strong></span><span>Bài tập: <strong>{contentCourse.assignments.length}</strong></span><span>Kiểm tra: <strong>{contentCourse.quizzes.length}</strong></span><span>Lộ trình: <strong>{contentCourse.roadmap.length} giai đoạn</strong></span></div><p className="text-xs text-[#5B6B84]">Checklist: {contentCourse.completionCriteria.checklistMode==='assignment_count'?`${contentCourse.completionCriteria.requiredAssignmentCount} bài nộp được chấm`:'20 bước minh chứng'} · Việc mentor: {state.mentorWorkTasks.filter(t=>t.courseId===contentCourse.id).length}</p></div>}
           {contentError && (
             <div role="alert" className="sticky top-0 z-10 flex items-center gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800 shadow-sm">
               <CircleX className="w-5 h-5 shrink-0" aria-hidden="true" />
@@ -1189,7 +1179,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
               type="text"
               value={itemTitle}
               onChange={(e) => {setItemTitle(e.target.value);setContentError(null)}}
-              placeholder="VD: Bài tập Tuần 2 · Rà soát quy trình mở tài khoản"
+              placeholder={contentKind==='quiz'?'VD: Kiểm tra kiến thức nền tảng':'VD: Bài tập Tuần 2 · Rà soát quy trình mở tài khoản'}
               className="w-full px-3.5 py-2 rounded-xl border border-[#E4E8F0] text-sm"
             />
           </div>
@@ -1262,12 +1252,12 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                 </label>
               </div>
             </div>
-          ) : (
+          ) : contentKind==='assignment' ? (
             <div className="space-y-3">
               <div className="grid grid-cols-4 gap-3">
                 <div className="col-span-2">
                   <label className="block text-xs font-semibold text-[#24334B] mb-1">
-                    {contentKind==='quiz'?'Hạn đóng kỳ kiểm tra':'Hạn nộp'}
+                    Hạn nộp
                   </label>
                   <input
                     type="datetime-local"
@@ -1329,58 +1319,39 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                 </label>
               </div>
             </div>
-          )}
+          ) : null}
 
           {contentKind === 'quiz' && (
-            <div className="p-4 rounded-xl bg-[#FAFBFD] border border-[#E4E8F0] space-y-3">
-              <label className="block text-xs">Thời gian bắt đầu kỳ kiểm tra <span className="text-red-600">*</span><input aria-label="Thời gian mở kỳ kiểm tra" type="datetime-local" value={quizOpensAt} onChange={e=>setQuizOpensAt(e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#E4E8F0] bg-white"/></label>
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-[11px] text-[#5B6B84] mb-1">Thời lượng (phút)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={240}
-                    aria-label="Thời lượng (phút)"
-                    value={Number.isFinite(quizDuration)?quizDuration:''}
-                    onChange={(e) => setQuizDuration(e.target.valueAsNumber)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-[#E4E8F0] bg-white text-xs font-mono-num"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] text-[#5B6B84] mb-1">Số lượt tối đa</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={10}
-                    aria-label="Số lượt tối đa"
-                    value={Number.isFinite(quizMaxAttempts)?quizMaxAttempts:''}
-                    onChange={(e) => {setQuizMaxAttempts(e.target.valueAsNumber);setReviewAttempts(e.target.value?[e.target.valueAsNumber]:[])}}
-                    className="w-full px-3 py-1.5 rounded-lg border border-[#E4E8F0] bg-white text-xs font-mono-num"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] text-[#5B6B84] mb-1">Loại câu hỏi #1</label>
-                  <select
-                    value={qType}
-                    onChange={(e) => setQType(e.target.value as typeof qType)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-[#E4E8F0] bg-white text-xs"
-                  >
-                    <option value="single_choice">Một lựa chọn</option>
-                    <option value="multi_choice">Nhiều lựa chọn</option>
-                    <option value="essay">Tự luận (chấm tay)</option>
-                  </select>
-                </div>
+            <div className="quiz-config">
+              <h3>Lịch kiểm tra <small>Giờ Việt Nam (UTC+7)</small></h3>
+              <div className="quiz-fields">
+                <label>Mở bài<input aria-label="Thời gian mở kỳ kiểm tra" type="datetime-local" value={quizOpensAt} onChange={e=>setQuizOpensAt(e.target.value)}/></label>
+                <label>Đóng bài<input aria-label="Hạn đóng kỳ kiểm tra" type="datetime-local" value={itemDueAt} onChange={e=>setItemDueAt(e.target.value)}/></label>
+                <label>Thời lượng (phút)<input type="number" min={1} max={240} value={Number.isFinite(quizDuration)?quizDuration:''}
+                  onChange={e=>setQuizDuration(e.target.valueAsNumber)}/></label>
+                <label>Số lượt tối đa<input type="number" min={1} max={10} value={Number.isFinite(quizMaxAttempts)?quizMaxAttempts:''}
+                  onChange={e=>{
+                    const count=e.target.valueAsNumber;
+                    setQuizMaxAttempts(count);
+                    if(count>=1&&count<=10)setReviewAttempts(old=>old.length===1&&old[0]===quizMaxAttempts?[count]:old.filter(n=>n<=count));
+                  }}/></label>
               </div>
-
+              <h3>Điểm và kết quả</h3>
+              <div className="quiz-fields scores">
+                <label>Thang điểm tối đa<input type="number" min={0.01} max={1000} value={Number.isFinite(itemMaxScore)?itemMaxScore:''} onChange={e=>setItemMaxScore(e.target.valueAsNumber)}/></label>
+                <label>Ngưỡng đạt<input type="number" min={0} max={Number.isFinite(itemMaxScore)?itemMaxScore:1000} value={Number.isFinite(itemPassThreshold)?itemPassThreshold:''} onChange={e=>setItemPassThreshold(e.target.valueAsNumber)}/></label>
+                <label>Tỷ trọng (%)<input type="number" min={0} max={100} value={Number.isFinite(itemWeight)?itemWeight:''} onChange={e=>setItemWeight(e.target.valueAsNumber)}/></label>
+              </div>
+              <label className="flex gap-2 items-center"><input type="checkbox" checked={itemHidden} onChange={e=>setItemHidden(e.target.checked)}/>Ẩn điểm bài này</label>
               <QuizReviewOptions enabled={quizAllowReview} attempts={reviewAttempts} maxAttempts={quizMaxAttempts}
                 hiddenScore={itemHidden} onAttemptsChange={setReviewAttempts} onToggle={enabled => {
                   setQuizAllowReview(enabled);
                   setReviewAttempts(enabled ? [quizMaxAttempts] : []);
                 }} />
 
-              <div className="rounded-xl border border-[#E4E8F0] bg-white p-3 space-y-2">
-                <div className="text-xs font-semibold text-[#24334B]">Nhập nhiều câu hỏi từ Word hoặc Excel</div>
+              <h3>Nội dung đề</h3>
+              <details className="quiz-import">
+                <summary>Nhập nhiều câu hỏi từ Word hoặc Excel</summary>
                 <p className="text-[11px] text-[#5B6B84]">Word (.docx) dùng các dòng “Câu 1. …”, “A. …”, “B. …”, “Đáp án: A”, “Điểm: 2,5”. Excel (.xlsx) gồm các cột Câu hỏi, A, B, Đáp án, có thể thêm C–H và Điểm. Nếu bỏ qua điểm, mỗi câu mặc định 1 điểm.</p>
                 <input type="file" accept=".docx,.xlsx" aria-label="Chọn tệp đề Word hoặc Excel" disabled={importingQuiz} onChange={e=>{
                   const file=e.target.files?.[0];e.target.value='';if(!file||!contentCourse)return;
@@ -1388,65 +1359,27 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                   void apiClient.importQuizPreview(contentCourse.id,file).then(result=>setQuizQuestions(prev=>[...prev,...result.questions])).catch(error=>setContentError(error instanceof Error?error.message:'Không đọc được tệp đề.')).finally(()=>setImportingQuiz(false));
                 }} className="block w-full text-xs file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border file:border-[#E4E8F0] file:bg-[#FAFBFD]" />
                 {importingQuiz && <p className="text-xs text-[#5B6B84]">Đang đọc và kiểm tra câu hỏi...</p>}
-              </div>
-
-              {quizQuestions.length>0 && <div className="max-h-80 overflow-y-auto space-y-2" aria-label="Câu hỏi đã thêm">
-                <div className="text-xs font-semibold">{quizQuestions.length} câu hỏi đã nhập</div>
-                {quizQuestions.map((q,index)=><div key={index} className="p-3 rounded-xl border border-[#E4E8F0] bg-white space-y-2">
-                  <div className="flex flex-wrap gap-2 items-center"><strong className="text-xs mr-auto">Câu {index+1}</strong>
-                    <label className="text-xs">Điểm trọng số câu <input type="number" min={0} step={1} max={1000}
-                      value={Number.isFinite(q.points)?q.points:''}
-                      onChange={e=>{const points=e.target.valueAsNumber;setQuizQuestions(prev=>prev.map((item,i)=>i===index?{...item,points}:item))}}
-                      className="ml-1 w-20 px-2 py-1 rounded border" /></label>
-                    <button type="button" onClick={()=>setQuizQuestions(prev=>prev.filter((_,i)=>i!==index))} className="text-xs text-[#D7193F]">Bỏ câu</button></div>
-                  <textarea value={q.prompt} onChange={e=>setQuizQuestions(prev=>prev.map((item,i)=>i===index?{...item,prompt:e.target.value}:item))} rows={2} aria-label={`Nội dung câu ${index+1}`} className="w-full px-3 py-2 rounded-lg border border-[#E4E8F0] text-xs" />
-                  {q.questionType==='essay'?<p className="text-xs">Tự luận · Chấm tay</p>:<>
-                  <select value={q.questionType} onChange={e=>setQuizQuestions(prev=>prev.map((item,i)=>i===index?{...item,questionType:e.target.value as QuizQuestionInput['questionType'],correctIndices:item.correctIndices.slice(0,e.target.value==='single_choice'?1:undefined)}:item))} className="px-2 py-1 rounded-lg border text-xs"><option value="single_choice">Một đáp án</option><option value="multi_choice">Nhiều đáp án</option></select>
-                  <div className="grid grid-cols-2 gap-2">{q.options.map((option,optionIndex)=><label key={optionIndex} className="flex items-center gap-1.5 text-xs"><input type={q.questionType==='single_choice'?'radio':'checkbox'} name={`correct-${index}`} checked={q.correctIndices.includes(optionIndex)} onChange={()=>setQuizQuestions(prev=>prev.map((item,i)=>i===index?{...item,correctIndices:item.questionType==='single_choice'?[optionIndex]:item.correctIndices.includes(optionIndex)?item.correctIndices.filter(n=>n!==optionIndex):[...item.correctIndices,optionIndex]}:item))} /><span>{String.fromCharCode(65+optionIndex)}.</span><input value={option} onChange={e=>setQuizQuestions(prev=>prev.map((item,i)=>i===index?{...item,options:item.options.map((x,n)=>n===optionIndex?e.target.value:x)}:item))} className="min-w-0 flex-1 px-2 py-1 rounded border border-[#E4E8F0]" /></label>)}</div>
-                  {q.options.length<26&&<button type="button" className="border rounded-lg px-2 py-1 text-xs" aria-label={'Thêm lựa chọn câu '+(index+1)} onClick={()=>setQuizQuestions(prev=>prev.map((x,i)=>i===index?{...x,options:[...x.options,'']}:x))}>+ Thêm lựa chọn</button>}</>}
-                </div>)}
-              </div>}
-
-              <input
-                type="text"
-                value={quizQuestionPrompt}
-                onChange={(e) => setQuizQuestionPrompt(e.target.value)}
-                placeholder="Nhập thêm một câu hỏi..."
-                className="w-full px-3 py-2 rounded-lg border border-[#E4E8F0] bg-white text-xs"
-              />
-
-              {qType !== 'essay' ? (
-                <div className="grid grid-cols-3 gap-2">
-                  {quizOptions.map((v,i)=><input key={i} type="text" value={v} placeholder={'Lựa chọn '+String.fromCharCode(65+i)}
-                    onChange={e=>setQuizOptions(old=>old.map((x,j)=>i===j?e.target.value:x))}
-                    className="px-3 py-1.5 rounded-lg border border-[#E4E8F0] bg-white text-xs"/>)}
-                  {quizOptions.length<26&&<button type="button" className="border rounded-lg text-sm" onClick={()=>setQuizOptions(old=>[...old,''])}>+ Thêm lựa chọn</button>}
-                  <input type="text" value={quizCorrect} onChange={e=>setQuizCorrect(e.target.value)} placeholder="Đáp án đúng: A hoặc A,C" aria-label="Đáp án đúng của câu đang nhập" className="col-span-3 px-3 py-1.5 rounded-lg border border-[#E4E8F0] bg-white text-xs" />
-                </div>
-              ) : (
-                <input
-                  type="text"
-                  value={quizRubric}
-                  onChange={(e) => setQuizRubric(e.target.value)}
-                  placeholder="Thang chấm gợi ý cho Mentor (ẩn khỏi học viên khi đang thi)..."
-                  className="w-full px-3 py-1.5 rounded-lg border border-[#E4E8F0] bg-white text-xs"
-                />
-              )}
-              <button type="button" onClick={addManualQuestion} className="px-3 py-1.5 rounded-lg border border-[#D7193F] text-[#D7193F] text-xs font-semibold">+ Thêm câu đang nhập</button>
+              </details>
+              {quizQuestions.map((question,index)=><QuizQuestionEditor key={index} index={index} question={question}
+                change={q=>setQuizQuestions(prev=>prev.map((item,i)=>i===index?q:item))}
+                remove={()=>setQuizQuestions(prev=>prev.filter((_,i)=>i!==index))}/>)}
+              <QuizQuestionEditor index={quizQuestions.length} question={draftQuestion} change={setDraftQuestion}/>
+              <button type="button" className="v4-btn" onClick={addManualQuestion} disabled={importingQuiz||saving}>+ Thêm câu đang nhập</button>
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#E4E8F0]">
+          <div className="quiz-footer flex justify-end gap-2 pt-2 border-t border-[#E4E8F0]">
+            {contentKind==='quiz'&&<span aria-live="polite">{quizQuestions.length+Number(hasDraft)} câu hỏi · {quizQuestions.reduce((n,q)=>n+(q.points||0),hasDraft?draftQuestion.points||0:0).toLocaleString('vi-VN')} điểm gốc</span>}
             <button
               type="button"
-              onClick={() => setContentCourse(null)}
+              disabled={importingQuiz||saving} onClick={() => setContentCourse(null)}
               className="px-4 py-2 rounded-xl border border-[#E4E8F0] text-sm font-medium"
             >
               Hủy
             </button>
             <button
               type="button"
-              disabled={saving}
+              disabled={saving||importingQuiz}
               onClick={() => void handleSaveContent()}
               className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:opacity-50"
             >
@@ -1465,41 +1398,16 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
           setGradingAttempt(null);
           setManualGradeTarget(null);
         }}
-        title={`Chấm điểm & Điểm danh buổi học: ${liveGradingCourse?.code || ''}`}
-        subtitle={liveGradingCourse?.name}
-        maxWidth="max-w-4xl"
+        title={gradingSub?'Chấm bài tập':gradingAttempt?'Chi tiết bài kiểm tra':gradingTitles[gradingTab]}
+        subtitle={liveGradingCourse ? liveGradingCourse.code+' · '+liveGradingCourse.name : undefined}
+        maxWidth="max-w-4xl course-grading"
       >
         {liveGradingCourse && (
           <div className="space-y-4">
-            <div className="flex flex-wrap gap-2 border-b border-[#E4E8F0] pb-2">
-              {(
-                [
-                  { k: 'submissions', label: `Bài tập (${liveGradingCourse.assignments.length})` },
-                  { k: 'quizzes', label: `Kiểm tra (${liveGradingCourse.quizzes.length})` },
-                  {
-                    k: 'sessions',
-                    label: `Điểm danh buổi học (${state.trainingSessions.filter((s) => s.courseId === liveGradingCourse.id).length})`,
-                  },
-                  { k: 'manual', label: 'Bổ sung điểm' },
-                ] as const
-              ).map((t) => (
-                <button
-                  key={t.k}
-                  type="button"
-                  onClick={() => { setGradingTab(t.k); setGradingItemId(undefined); }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                    gradingTab === t.k ? 'bg-[#24334B] text-white' : 'text-[#5B6B84] hover:bg-[#F5F6FA]'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            {gradingItemId && <button type="button" className="v4-link" onClick={() => setGradingItemId(undefined)}>Xem tất cả nội dung</button>}
-            {gradingTab === 'submissions' && (
-              <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
-                {liveGradingCourse.assignments.filter(a => !gradingItemId || a.id === gradingItemId).map((asg) => (
+            {gradingTab === 'submissions' && !gradingSub && (
+              <div className="space-y-3">
+                {!liveGradingCourse.assignments.length&&<p>Khóa học chưa có bài tập.</p>}
+                {liveGradingCourse.assignments.filter(a => !gradingItemId || a.id === gradingItemId).map(a=>({...a,submissions:a.submissions.filter(s=>s.status!=='Nháp')})).map((asg) => (
                   <div key={asg.id} className="p-4 rounded-xl border border-[#E4E8F0] space-y-2.5">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-semibold text-[#24334B]">{asg.title}</div>
@@ -1573,9 +1481,11 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
               </div>
             )}
 
-            {gradingTab === 'quizzes' && (
-              <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
-                {liveGradingCourse.quizzes.filter(q => !gradingItemId || q.id === gradingItemId).map((qz) => (
+            {gradingTab === 'quizzes' && !gradingAttempt && (
+              <div className="space-y-3">
+                {!liveGradingCourse.quizzes.length&&<p>Khóa học chưa có bài kiểm tra.</p>}
+                {liveGradingCourse.quizzes.filter(q=>!gradingItemId||q.id===gradingItemId)
+                  .map(q=>({...q,attempts:q.attempts.filter(a=>a.status!=='Đang làm')})).map((qz) => (
                   <div key={qz.id} className="p-4 rounded-xl border border-[#E4E8F0] space-y-2.5">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-semibold text-[#24334B]">{qz.title}</div>
@@ -1584,7 +1494,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                       </span>
                     </div>
                     {qz.attempts.length === 0 ? (
-                      <div className="text-xs text-[#56657A]">Chưa có lượt làm bài nào.</div>
+                      <div className="text-xs text-[#56657A]">Chưa có lượt nộp bài.</div>
                     ) : (
                       <div className="divide-y divide-[#EEF1F6]">
                         {qz.attempts.map((att) => {
@@ -1610,7 +1520,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                                 <span className="font-mono-num font-bold text-[#24334B]">
                                   {att.score !== null ? `${att.score}/${qz.maxScore}` : 'Chưa chấm'}
                                 </span>
-                                {att.learnerId !== actor.id && att.status !== 'Đang làm' && (
+                                {att.learnerId !== actor.id && (
                                   <button
                                     type="button"
                                     onClick={() => {
@@ -1628,7 +1538,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                                     }}
                                     className="px-3 py-1 rounded-lg border border-[#E4E8F0] hover:border-[#D7193F] font-semibold"
                                   >
-                                    Chấm tự luận / Chi tiết
+                                    {qz.questions.some(q=>q.questionType==='essay')?'Chấm tự luận':'Xem chi tiết'}
                                   </button>
                                 )}
                               </div>
@@ -1643,8 +1553,9 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
             )}
 
             {gradingTab === 'sessions' && (
-              <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
-                <button type="button" onClick={()=>openSessionEditor(liveGradingCourse.id,null)} className="text-sm font-semibold text-[#D7193F] border rounded-xl px-4 py-2">Thêm buổi đào tạo</button>
+              <div className="space-y-3">
+                {!gradingItemId&&<button type="button" onClick={()=>openSessionEditor(liveGradingCourse.id,null)} className="v4-btn"><Plus size={16}/> Thêm buổi đào tạo</button>}
+                {!state.trainingSessions.some(s=>s.courseId===liveGradingCourse.id)&&<p>Khóa học chưa có buổi đào tạo.</p>}
                 {state.trainingSessions
                   .filter((s) => s.courseId === liveGradingCourse.id && (!gradingItemId || s.id === gradingItemId))
                   .sort((a, b) => a.sessionOrder - b.sessionOrder)
@@ -1716,7 +1627,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
               </div>
             )}
 
-            {gradingTab === 'manual' && (
+            {gradingTab === 'manual' && !manualGradeTarget && (
               <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
                 {state.gradeItems.filter(
                   (gi) => gi.courseId === liveGradingCourse.id && gi.itemType === 'manual'
@@ -1786,13 +1697,16 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
             {/* Sub-form: Grade Assignment */}
             {gradingSub && (
               <div className="p-4 rounded-xl bg-[#FAFBFD] border border-[#D7193F]/30 space-y-3">
-                <div className="text-xs font-semibold text-[#24334B]">
+                <p>{state.users.find(u=>u.id===gradingSub.sub.learnerId)?.name||gradingSub.sub.learnerId}</p>
+                <div className="text-sm font-semibold text-[#24334B]">
                   Chấm bài tập: {gradingSub.title} (Thang /{gradingSub.maxScore})
                 </div>
-                <div className="grid grid-cols-3 gap-3">
+                <p className="whitespace-pre-wrap break-words">{gradingSub.sub.text}</p>
+                {gradingSub.sub.attachments.map((file,i)=><button key={i} className="v4-btn" type="button" onClick={()=>void downloadPrivateAttachment(file.fileId)}><Download size={16}/>{file.name}</button>)}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label htmlFor="assignment-grade-score" className="block text-[11px] text-[#5B6B84] mb-1">
-                      Điểm (0 = 0 điểm; trống = chưa chấm)
+                      Điểm (trống nếu chưa chấm)
                     </label>
                     <input
                       type="number"
@@ -1800,12 +1714,13 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                       max={gradingSub.maxScore}
                       step="0.5"
                       value={gScore}
+                      disabled={gResubmit}
                       id="assignment-grade-score"
                       onChange={(e) => setGScore(e.target.value)}
                       className="w-full px-3 py-1.5 rounded-lg border border-[#E4E8F0] bg-white text-xs font-mono-num"
                     />
                   </div>
-                  <div className="col-span-2">
+                  <div className="sm:col-span-2">
                     <label htmlFor="assignment-grade-feedback" className="block text-[11px] text-[#5B6B84] mb-1">Nhận xét</label>
                     <input
                       type="text"
@@ -1831,12 +1746,13 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                     onClick={() => setGradingSub(null)}
                     className="px-3 py-1.5 rounded-lg border border-[#E4E8F0] text-xs"
                   >
-                    Đóng
+                    Quay lại
                   </button>
                   <button
                     type="button"
+                    disabled={!gResubmit&&(!Number.isFinite(Number(gScore))||Number(gScore)<0||Number(gScore)>gradingSub.maxScore)}
                     onClick={() => {
-                      const numScore = gScore.trim() === '' ? null : Number(gScore);
+                      const numScore = gResubmit||!gScore.trim() ? null : Number(gScore);
                       void onRunMutation(
                         () =>
                           apiClient.gradeSubmission(gradingSub.sub.id, {
@@ -1851,7 +1767,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                     }}
                     className="px-3.5 py-1.5 rounded-lg bg-[#D7193F] text-white text-xs font-semibold"
                   >
-                    Lưu điểm
+                    {gResubmit?'Gửi yêu cầu nộp lại':'Lưu điểm'}
                   </button>
                 </div>
               </div>
@@ -1860,18 +1776,17 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
             {/* Sub-form: Grade Quiz Essay */}
             {gradingAttempt && (
               <div className="p-4 rounded-xl bg-[#FAFBFD] border border-[#D7193F]/30 space-y-3">
-                <div className="text-xs font-semibold text-[#24334B]">
-                  Chấm phần tự luận / kiểm tra · Lượt #{gradingAttempt.attempt.attemptNumber}
-                </div>
+                <h3 className="text-base font-semibold">{gradingAttempt.quiz.title}</h3>
+                <p>{state.users.find(u=>u.id===gradingAttempt.attempt.learnerId)?.name||gradingAttempt.attempt.learnerId} · Lượt #{gradingAttempt.attempt.attemptNumber} · {gradingAttempt.attempt.status}</p>
                 {gradingAttempt.attempt.answerRows.length === 0 ? (
-                  <p className="text-xs text-[#5B6B84]">Chưa có câu trả lời nào được lưu.</p>
+                  <><p>Chưa có câu trả lời nào được lưu.</p><button className="v4-btn" onClick={()=>setGradingAttempt(null)}>Quay lại</button></>
                 ) : (
                   <div className="space-y-2.5">
                     {gradingAttempt.quiz.questions.map((q) => {
                       const row = gradingAttempt.attempt.answerRows.find(r=>r.questionId===q.id);
                       if(q.questionType!=='essay'){
                         const choices=(ids:number[]=[])=>ids.map(i=>String.fromCharCode(i+65)+'. '+q.options[i]).join(' · ')||'Bỏ trống';
-                        return <div key={q.id} className="p-3 rounded-lg bg-white border text-xs space-y-1">
+                        return <div key={q.id} className="p-3 rounded-lg bg-white border border-[#E4E8F0] text-xs space-y-1">
                           <strong>{q.prompt}</strong>
                           <p>Đã chọn: {choices(row?.selectedIndices)}</p><p>Đáp án đúng: {choices(q.correctIndices)}</p>
                           <p>Điểm tự động: {row?.awardedPoints??0}/{q.points}</p></div>;
@@ -1882,12 +1797,14 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                           <div className="font-semibold text-[#24334B]">
                             {q?.prompt || 'Câu hỏi'} (Tối đa {q?.points ?? 10} đ)
                           </div>
+                          {q.rubricNote&&<p>Hướng dẫn chấm · {q.rubricNote}</p>}
                           {row.essayText && (
                             <div className="p-2 rounded bg-[#F5F6FA] text-[#24334B]">
                               Trả lời: {row.essayText}
                             </div>
                           )}
-                          <div className="grid grid-cols-3 gap-2">
+                          <div className="essay-fields">
+                            <label>Điểm tự luận (tối đa {q.points})
                             <input
                               type="number"
                               min={0}
@@ -1901,33 +1818,34 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                               }
                               className="px-2.5 py-1 rounded border border-[#E4E8F0] font-mono-num"
                             />
-                            <input
-                              type="text"
-                              placeholder="Nhận xét từng câu"
+                            </label>
+                            <label>Nhận xét từng câu
+                            <textarea rows={2}
+                              aria-label={'Nhận xét từng câu '+q.prompt} placeholder="Nhận xét từng câu"
                               value={essayFeedbacks[row.id] ?? ''}
                               onChange={(e) =>
                                 setEssayFeedbacks((prev) => ({ ...prev, [row.id]: e.target.value }))
                               }
-                              className="col-span-2 px-2.5 py-1 rounded border border-[#E4E8F0]"
-                            />
+                              className="px-2.5 py-1 rounded border border-[#E4E8F0]"
+                            /></label>
                           </div>
                         </div>
                       );
                     })}
-                    {essayRows.length>0&&<input
-                      type="text"
+                    {essayRows.length>0&&<label className="block">Nhận xét chung
+                      <textarea rows={2}
                       placeholder="Nhận xét tổng quát bài kiểm tra"
                       value={overallQuizFeedback}
                       onChange={(e) => setOverallQuizFeedback(e.target.value)}
                       className="w-full px-3 py-1.5 rounded-lg border border-[#E4E8F0] bg-white text-xs"
-                    />}
+                    /></label>}
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => setGradingAttempt(null)}
                         className="px-3 py-1.5 rounded-lg border border-[#E4E8F0] text-xs"
                       >
-                        Đóng
+                        Quay lại
                       </button>
                       {essayRows.length>0&&<button
                         type="button"
@@ -1963,7 +1881,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
             {manualGradeTarget && (
               <div className="p-4 rounded-xl bg-[#FAFBFD] border border-[#D7193F]/30 space-y-2.5 text-xs">
                 <div className="font-semibold text-[#24334B]">
-                  Cập nhật đầu điểm: {manualGradeTarget.title}
+                  {state.users.find(u=>u.id===manualGradeTarget.learnerId)?.name||manualGradeTarget.learnerId} · {manualGradeTarget.title} (/{manualGradeTarget.maxScore})
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <input

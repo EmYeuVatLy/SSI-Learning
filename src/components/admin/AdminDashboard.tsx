@@ -1,3 +1,4 @@
+import { inboxState } from '../common/InboxActions';
 import { AdminSupportInbox } from './AdminSupportInbox';
 import {MetricCard} from '../v4/Primitives';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -126,9 +127,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ state, actor, on
       state.approvals.filter(
         (a) =>
           visibleIds.has(a.learnerId) &&
-          (a.status === 'Chờ duyệt' || a.status === 'Đã gửi' || a.status === 'Yêu cầu sửa')
+          inboxState(state,a.sourceKind,a.id) === 'active' &&
+          (a.status === 'Chờ duyệt' || a.status === 'Đã gửi')
       ),
-    [state.approvals, visibleIds]
+    [state, visibleIds]
   );
 
   const learnerRows = useMemo(() => {

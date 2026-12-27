@@ -92,9 +92,8 @@ test('quiz shows separate scores and opens details only when the mentor enables 
   await expect(exam.getByText('Đáp án đúng')).toHaveCount(0);
   await login(staff,f.admin);
   await staff.getByRole('button',{name:'Khóa học & đợt',exact:true}).click();
-  await (await qaCourseCard(staff,f)).getByRole('button',{name:'Chấm bài & Điểm danh'}).click();
+  await (await qaCourseCard(staff,f)).getByRole('button',{name:/^Chấm bài kiểm tra/}).click();
   const grade=staff.getByRole('dialog');
-  await grade.getByRole('button',{name:/^Kiểm tra/}).click();
   await grade.getByRole('button',{name:/Chấm tự luận/}).click();
   await expect(grade.getByText('Đã chọn: A. Hai')).toBeVisible();
   const save=grade.getByRole('button',{name:'Lưu điểm kiểm tra'});
@@ -171,7 +170,7 @@ test('choice D, integer spin and per-attempt publication settings persist',async
   await form.getByPlaceholder('Nhập thêm một câu hỏi...').fill('Chọn số 4');
   await form.getByRole('button',{name:'+ Thêm lựa chọn',exact:true}).click();
   for(const [i,c] of Array.from('ABCD').entries())await form.getByPlaceholder('Lựa chọn '+c,{exact:true}).fill(String(i+1));
-  await form.getByLabel('Đáp án đúng của câu đang nhập').fill('D');
+  await form.getByLabel('Đáp án đúng D câu 1').check();
   await form.getByRole('button',{name:/Thêm câu đang nhập/}).click();
   const points=form.getByLabel('Điểm trọng số câu');
   await points.clear();await expect(points).toHaveValue('');

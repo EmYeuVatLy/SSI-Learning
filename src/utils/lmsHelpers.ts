@@ -1,3 +1,4 @@
+import { isoWeekMonday } from '../../shared/internship-policy';
 import { parseBulkEnrollmentTokens } from '../../shared/csv';
 import { evaluateCourseGrades, type CourseGradeSummary } from '../../shared/grading';
 import { canViewPrivateNotes, canViewUserDirectoryOrPii } from '../../shared/rbac';
@@ -36,6 +37,16 @@ export function formatVnDate(yyyyMmDd?: string | null): string {
   if (!yyyyMmDd) return '—';
   const clean = yyyyMmDd.slice(0, 10);
   return formatVnDateLabel(clean);
+}
+
+export function formatReportWeek(code: string) {
+  try {
+    const start = isoWeekMonday(code);
+    const end = new Date(Date.parse(start) + 6 * 86400000).toISOString();
+    return formatVnDate(start) + ' – ' + formatVnDate(end);
+  } catch {
+    return code || 'Chưa xác định';
+  }
 }
 
 export function formatVnDateTime(isoOrString?: string | null): string {

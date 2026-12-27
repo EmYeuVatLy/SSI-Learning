@@ -1,7 +1,6 @@
 import { ArrowLeft, NotebookText, Plus } from 'lucide-react';
-import { isoWeekMonday } from '../../../shared/internship-policy';
 import type { Course, UserProfile, WeeklyJournalRow } from '../../types/lms';
-import { formatVnDate, formatVnDateTime } from '../../utils/lmsHelpers';
+import { formatReportWeek, formatVnDateTime } from '../../utils/lmsHelpers';
 import { EmptyState, Modal, mapWorkflowTone } from '../common/UiPrimitives';
 import { CourseBadge } from './CourseSummary';
 import './CourseJournal.css';
@@ -12,16 +11,6 @@ const published = (j: Journal) => j.status === 'Đã duyệt' && j.kpiPublished;
 const deadline = (j: Journal) => formatVnDateTime(j.dueAt).replace(' ', ' · ');
 const score = (j: Journal) => !published(j) ? 'Chưa công bố' :
   j.overallPercent == null || !Number.isFinite(j.overallPercent) ? 'Chưa có điểm' : number.format(j.overallPercent) + '/100';
-
-function reportWeek(code: string) {
-  try {
-    const start = isoWeekMonday(code);
-    const end = new Date(Date.parse(start) + 6 * 86400000).toISOString();
-    return formatVnDate(start) + ' – ' + formatVnDate(end);
-  } catch {
-    return code || 'Chưa xác định';
-  }
-}
 
 interface Context {
   course: Course;
@@ -39,7 +28,7 @@ function Facts({course,actor,users,item}: Context & {item: Journal}) {
   return <dl className="cj-facts">
     <div><dt>Khóa học</dt><dd>{course.name}</dd></div>
     {actor.role !== 'learner' && <div><dt>Học viên</dt><dd>{owner(item, users)}</dd></div>}
-    <div><dt>Tuần báo cáo</dt><dd>{reportWeek(item.periodCode)}</dd></div>
+    <div><dt>Tuần báo cáo</dt><dd>{formatReportWeek(item.periodCode)}</dd></div>
     <div><dt>Hạn nộp</dt><dd>{deadline(item)}</dd></div>
     <div><dt>Nhật ký</dt><dd><CourseBadge label={item.status} tone={mapWorkflowTone(item.status)}/></dd></div>
     <div><dt>KPI</dt><dd><CourseBadge label={live ? 'Đã công bố' : 'Chưa công bố'} tone={live ? 'success' : 'neutral'}/></dd></div>

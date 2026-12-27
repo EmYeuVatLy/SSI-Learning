@@ -1,4 +1,5 @@
 // Temporary local preview harness only; serves the actual built duplicate.
+import { createApprovalPreview } from './v4-approvals.mjs';
 import { createPreviewInbox } from './v4-notifications.mjs';
 import { createSettingsPreview } from './v4-settings.mjs';
 import { previewPerformance } from './v4-performance.mjs';
@@ -47,6 +48,7 @@ const learnerIds=['learner-1','learner-2'];
 const enrollments=courses.flatMap(c=>learnerIds.map(user_id=>({course_id:c.id,user_id,status:'active'})));
 const memberships=learnerIds.map((user_id,i)=>({id:'membership-'+i,user_id,intake_id:intake.id,is_current:true,status:'Đang tham gia',revision:1,internship_start_date:'2026-12-01',training_start_date:'2026-12-01',roadmap_start_date:'2026-12-01',end_date:'2027-03-31'}));
 const {materials,materialProgress,assignments,submissions,seedAttempts,attendanceRecords,checklistItems,weeklyJournals}=createResultsFixture(iso,intake.id);
+const approvalPreview=createApprovalPreview(weeklyJournals,checklistItems);
 const attendancePreview=createAttendancePreview(attendanceRecords,intake.id);
 const quiz={id:'quiz-1',course_id:'m1',title:'Bài kiểm tra 1',description:'Kiểm tra kiến thức nền tảng',due_at:'2026-12-23T10:30:00Z',opens_at:'2026-12-12T01:00:00Z',created_at:iso,duration_minutes:15,max_attempts:2,max_score:100,pass_threshold:70,weight:20,is_hidden_score:false,allow_review_answers:false,shuffle_questions:false};
 // Sample training sessions share the same workspace as courses, grades and calendar.
@@ -105,7 +107,7 @@ const who=profiles.find(p=>p.role===role);
    ...attendancePreview.scope(role,me.id),
    ...settingsPreview.scope(role),
    trainingSessions,calendarEntries:personalCalendarEntries,
-   weeklyJournals,
+   ...approvalPreview.scope(role,me.id),
    inboxStates: Array.from(inboxStates.values()),
    ...supplementalPreview.scope(role,me.id),
    };
@@ -118,6 +120,27 @@ const who=profiles.find(p=>p.role===role);
     const u=new URL(req.url,'http://127.0.0.1:'+port),path=u.pathname,method=req.method;
     if(path==='/'){res.writeHead(302,{Location:role==='learner'?'/hoc-vien/hieu-suat':'/quan-tri/hieu-suat'});res.end();return;}
     if(await supplementalPreview.transfer(role,me.id,path,method,req,res))return;
+    const importRoute=path.match(/^\/api\/courses\/([^/]+)\/quizzes\/import-preview$/);
+    if(importRoute&&method==='POST'){
+      const reply=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data));};
+      if(role!=='admin')return reply(403,{message:'Không có quyền nhập đề.'});
+      if(!courses.some(c=>c.id===importRoute[1]))return reply(404,{message:'Không tìm thấy khóa học.'});
+      try{
+        const chunks=[];
+        let length=0;
+        for await(const chunk of req){
+          length+=chunk.length;
+          if(length>2050000)return reply(413,{message:'Tệp đề vượt giới hạn 2 MB.'});
+          chunks.push(chunk);
+        }
+        const form=await new Response(Buffer.concat(chunks),{headers:req.headers}).formData();
+        const file=form.get('file');
+        if(!file?.name)return reply(400,{message:'Chọn tệp đề Word hoặc Excel.'});
+        const {importQuizFile}=await import('../server/quiz-import.ts');
+        const questions=await importQuizFile(file.name,Buffer.from(await file.arrayBuffer()));
+        return reply(200,{questions,count:questions.length});
+      }catch(error){return reply(400,{message:error.message});}
+    }
     if(path.startsWith('/api/')) {
      let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1000000){res.writeHead(413);res.end();return;}}
      let data={};try{if(raw)data=JSON.parse(raw);}catch{}
@@ -127,7 +150,9 @@ let body,status=200;
    const examAction=attendanceAction||managementAction?null:examPreview.handle(role,me.id,path,method,data);
    const supplementalAction=attendanceAction||managementAction||examAction?null:supplementalPreview.handle(role,me.id,path,method,data);
    const settingsAction=settingsPreview.handle(role,me.id,path,method,data,workspace);
-   if(settingsAction){({body,status}=settingsAction);if(settingsAction.changed){revision++;sharedRevision++;}}
+   const approvalAction=approvalPreview.handle(role,me.id,path,method,data);
+   if(approvalAction){({body,status}=approvalAction);if(approvalAction.changed){revision++;sharedRevision++;}}
+   else if(settingsAction){({body,status}=settingsAction);if(settingsAction.changed){revision++;sharedRevision++;}}
    else if(attendanceAction){({body,status}=attendanceAction);if(attendanceAction.changed){revision++;sharedRevision++;}}
    else if(managementAction){({body,status}=managementAction);if(managementAction.changed){revision++;sharedRevision++;}}
    else if(examAction){({body,status}=examAction);if(examAction.changed){revision++;sharedRevision++;}}
@@ -142,11 +167,13 @@ let body,status=200;
      if(!n){status=404;body={error:'NOT_FOUND'};}
      else{n.read_at=action==='read'?isoNow():null;revision++;body={ok:true};}
    }
-   else if(method==='POST' && path==='/api/reports/inbox/state' && data.kind==='notification'){
-     if(!workspace().notifications.some(n=>n.id===data.id)||!['active','archive','trash'].includes(data.state)){
+   else if(method==='POST' && path==='/api/reports/inbox/state'){
+     const sources={notification:workspace().notifications,journal:weeklyJournals,checklist:checklistItems};
+     const rows=Object.hasOwn(sources,data.kind) && (role==='admin'||data.kind==='notification') ? sources[data.kind] : [];
+     if(!rows.some(n=>n.id===data.id)||!['active','archive','trash'].includes(data.state)){
        status=400;body={error:'INVALID_INBOX_STATE'};
      }else{
-       inboxStates.set(data.id,{kind:data.kind,item_id:data.id,state:data.state});
+       inboxStates.set(data.kind+':'+data.id,{kind:data.kind,item_id:data.id,state:data.state});
        revision++;body={ok:true};
      }
    }

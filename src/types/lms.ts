@@ -273,6 +273,9 @@ export interface ApprovalRevision {
 }
 
 export interface ApprovalItem {
+  updatedAt: string;
+  evidenceFileId?: string | null;
+  reviewNote?: string;
   id: string;
   sourceKind: 'journal' | 'checklist' | 'makeup' | 'mentoring_task';
   revision: number;

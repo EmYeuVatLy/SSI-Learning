@@ -83,7 +83,7 @@ test('Learner uploads and submits a real file; admin grades zero and learner see
   const intent=learner.waitForResponse(r=>r.url().endsWith('/api/files/upload-url')&&r.request().method()==='POST');await modal.locator('input[type=file]').setInputFiles({name:'evidence-ui.txt',mimeType:'text/plain',buffer:Buffer.from('UI evidence')});
   const upload=await (await intent).json();f.storagePaths.push(upload.file.storage_path);await expect(modal.getByRole('button',{name:'evidence-ui.txt',exact:true})).toBeVisible();
   await modal.getByRole('button',{name:'Nộp bài',exact:true}).click();await expect(modal).toHaveCount(0);
-  await admin.getByRole('button',{name:'Khóa học & đợt',exact:true}).click();await (await qaCourseCard(admin,f)).getByRole('button',{name:/^Chấm bài & Điểm danh/}).click();await admin.getByRole('button',{name:'Chấm điểm',exact:true}).click();
+  await admin.getByRole('button',{name:'Khóa học & đợt',exact:true}).click();await (await qaCourseCard(admin,f)).getByRole('button',{name:/^Chấm bài tập/}).click();await admin.getByRole('button',{name:'Chấm điểm',exact:true}).click();
   await admin.locator('#assignment-grade-score').fill('0');await admin.locator('#assignment-grade-feedback').fill('Phản hồi được lưu từ admin QA');await admin.getByRole('button',{name:'Lưu điểm',exact:true}).click();
   await expect(admin.locator('#assignment-grade-score')).toHaveCount(0);
   await learner.reload();await learner.getByRole('tab',{name:'Đào tạo',exact:true}).click();await learner.getByRole('button',{name:'Xem bài nộp & phản hồi',exact:true}).click();
@@ -95,7 +95,7 @@ test('Admin adds and edits a training session; learner calendar uses the saved s
  const a=await browser.newContext(),b=await browser.newContext();const admin=await a.newPage(),learner=await b.newPage();
  try{
   await login(admin,f.admin);await login(learner,f.learner);
-  await admin.getByRole('button',{name:'Khóa học & đợt',exact:true}).click();await (await qaCourseCard(admin,f)).getByRole('button',{name:/^Chấm bài & Điểm danh/}).click();await admin.getByRole('button',{name:/^Điểm danh buổi học/}).click();await admin.getByRole('button',{name:'Thêm buổi đào tạo',exact:true}).click();
+  await admin.getByRole('button',{name:'Khóa học & đợt',exact:true}).click();await (await qaCourseCard(admin,f)).getByRole('button',{name:/^Điểm danh buổi học/}).click();await admin.getByRole('button',{name:'Thêm buổi đào tạo',exact:true}).click();
   const modal=admin.getByRole('dialog',{name:'Thêm buổi đào tạo',exact:true});await modal.getByRole('textbox',{name:'Tên buổi học',exact:true}).fill('Buổi UI đào tạo QA');
   const today=getVnNow().date;await modal.getByLabel('Bắt đầu',{exact:true}).fill(today+'T09:00');await modal.getByLabel('Kết thúc',{exact:true}).fill(today+'T10:30');await modal.getByLabel('Lý do thay đổi lịch',{exact:true}).fill('Kiểm thử tạo lịch qua giao diện');
   const response=admin.waitForResponse(r=>r.url().endsWith('/api/practice/sessions')&&r.request().method()==='POST');await modal.getByRole('button',{name:'Lưu lịch đào tạo',exact:true}).click();const saved=await response;expect(saved.status()).toBe(201);const session=(await saved.json()).session;await expect(modal).toHaveCount(0);

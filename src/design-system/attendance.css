@@ -17,9 +17,6 @@
 .ssi-v4 .v4-attendance-page .v4-clock-facts strong { font:700 24px/1.2 var(--v4-font); font-variant-numeric:tabular-nums; }
 .ssi-v4 .v4-attendance-info { display:flex; align-items:center; gap:7px; color:var(--v4-muted); font-size:13px; }
 .ssi-v4 .v4-attendance-info svg { flex:none; }
-.ssi-v4 .v4-attendance-policy { color:var(--v4-muted); font-size:13px; margin-top:7px; }
-.ssi-v4 .v4-attendance-policy summary { cursor:pointer; }
-.ssi-v4 .v4-attendance-policy p { padding-top:6px; }
 .ssi-v4 .v4-attendance-warning { margin:8px 0; padding:10px; background:#fff5df; border-radius:7px; color:#865a16; font-size:14px; }
 .ssi-v4 .v4-attendance-warning .v4-btn { margin-top:8px; }
 .ssi-v4 .v4-attendance-week-card .v4-week { margin:29px 0 30px; gap:4px; }

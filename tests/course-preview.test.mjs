@@ -1,3 +1,5 @@
+import { createApprovalPreview } from '../scripts/v4-approvals.mjs';
+import { createResultsFixture } from '../scripts/v4-results-fixture.mjs';
 import test from 'node:test';
 import { createSettingsPreview } from '../scripts/v4-settings.mjs';
 import assert from 'node:assert/strict';
@@ -64,4 +66,31 @@ test('Deadline notifications follow active enrollments, skip completed work and 
   assert.equal(send(),0);
   assert.deepEqual(preview.inbox('l',[]).map(n=>n.source),['due:assignment:b']);
   assert.equal(preview.inbox('other',[]).length,0);
+});
+
+test('Approval preview mirrors journal and checklist decisions without changing another learner or a published week', () => {
+  const {weeklyJournals,checklistItems} = createResultsFixture('2026-12-20T07:00:00Z','intake');
+  const review = createApprovalPreview(weeklyJournals,checklistItems);
+  const student = weeklyJournals[0].learner_id;
+  const otherWeek = structuredClone(weeklyJournals[1]);
+  const change = (nextStatus, expectedRevision, staff=true) => review.handle(staff?'admin':'learner',staff?'admin':student,
+    '/api/practice/journals/j1/transition','POST',{expectedRevision,nextStatus,reason:'Nhận xét tuần 1'});
+  assert.equal(change('Mở lại',1).status,200);
+  assert.equal(weeklyJournals[0].kpi_published,false);
+  assert.equal(change('Đã duyệt',2).status,409);
+  assert.equal(change('Đã gửi',2,false).status,200);
+  assert.equal(change('Đã duyệt',3,false).status,403);
+  assert.equal(change('Yêu cầu sửa',3).status,200);
+  assert.equal(change('Đã gửi',4,false).status,200);
+  assert.equal(change('Đã duyệt',3).status,409);
+  assert.equal(change('Đã duyệt',5).status,200);
+  const mine = review.scope('learner',student);
+  assert.equal(mine.journalRevisions.length,5);
+  assert.equal(mine.weeklyJournals[0].kpi_published,true);
+  assert.equal(review.scope('learner','other').journalRevisions.length,0);
+  const url='/api/practice/checklist/checklist-result-18/update';
+  assert.equal(review.handle('learner',student,url,'POST',{status:'Đã gửi',evidenceText:'Nội dung'}).status,200);
+  assert.equal(review.handle('admin','admin',url,'POST',{status:'Đã duyệt',reviewNote:'Đủ minh chứng'}).status,200);
+  assert.equal(review.scope('learner',student).checklistHistory.at(-1).reason,'Đủ minh chứng');
+  assert.deepEqual(weeklyJournals[1],otherWeek);
 });
