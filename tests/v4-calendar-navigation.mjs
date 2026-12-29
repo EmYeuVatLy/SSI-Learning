@@ -22,6 +22,19 @@ const events = [
   { day:'30',time:'09:00',title:'Phân tích kỹ thuật',course:'m1',target:'course-session-session-technical',tab:'Đào tạo' },
 ];
 const calendarPath = '/hoc-vien/lich-hoc';
+// Anchor the December fixture so that upcoming events stay within the test window.
+const fixtureNow = {date:'2026-12-20', time:'14:00', isoUtc:'2026-12-20T07:00:00.000Z'};
+async function calendarPage() {
+  const page = await browser.newPage({viewport:{width:1440,height:900}});
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.route(/\/api\/workspace(?:\/updates\?.*)?$/, async route => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.serverVnNow = fixtureNow;
+    await route.fulfill({response,json:data});
+  });
+  return page;
+}
 async function ensureTarget(page, id) {
   const target = page.locator(`[id="${id}"]`);
   await target.waitFor({state:'visible'});
@@ -56,8 +69,15 @@ async function verifyDestination(page,event,root=learner,space='hoc-vien') {
   }
 }
 try {
-  const page=await browser.newPage({viewport:{width:1440,height:900}});
-  page.on('pageerror',error=>errors.push(error.message));
+  const page=await calendarPage();
+  await page.goto(learner+'/hoc-vien/hieu-suat');
+  await page.getByRole('button',{name:'Tìm kiếm',exact:true}).waitFor();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('searchbox',{name:'Tìm kiếm toàn hệ thống'}).fill('Kinh tế vĩ mô');
+  await page.getByRole('region',{name:'Lịch học',exact:true}).getByRole('button',{name:/Kinh tế vĩ mô/}).click();
+  await page.locator('[data-calendar-panel="day"]').getByRole('heading',{name:'Ngày 23/12/2026'}).waitFor();
+  assert.deepEqual(errors,[]);
+  checks.push('Search: open the correct calendar day');
   for (const mode of ['Tháng','Tuần','Danh sách']) {
     for (const event of events) {
       await page.goto(learner+calendarPath);
@@ -91,6 +111,7 @@ try {
   // Registration fixture is inserted only into this test tab, never the server data.
   await page.route('**/api/workspace',async route=>{
     const response=await route.fetch(); const data=await response.json();
+    data.serverVnNow = fixtureNow;
     data.trainingSessions.push({id:'registration-qa',course_id:'m1',intake_id:'intake-1',title:'Talkshow thử điều hướng',session_order:9,scheduled_start:'2026-12-22T07:00:00Z',scheduled_end:'2026-12-22T08:00:00Z',registration_enabled:true,registration_open:true,registration_closes_at:'2026-12-22T06:00:00Z',event_kind:'talkshow',revision:1});
     await route.fulfill({response,json:data});
   });
@@ -102,8 +123,7 @@ try {
   await ensureTarget(page,'training-registration-registration-qa');
   checks.push('Registration: one event, correct card, no duplicate');
   await page.close();
-  const staff=await browser.newPage({viewport:{width:1440,height:900}});
-  staff.on('pageerror',error=>errors.push(error.message));
+  const staff=await calendarPage();
   for (const [index,week] of [[1,'Tuần 1'],[2,'Tuần 2']]) {
     await staff.goto(admin+'/quan-tri/lich-hoc');
     await staff.getByRole('button',{name:'Danh sách',exact:true}).click();
