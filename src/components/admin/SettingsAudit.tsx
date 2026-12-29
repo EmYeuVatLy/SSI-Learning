@@ -17,7 +17,7 @@ export function SettingsTable<T>({columns, rows, render, empty, name}: {
     <div className="cfg-table" role="region" tabIndex={0} aria-label={name}>
       <table>
         <thead><tr>{columns.map(c=><th key={c} scope="col">{c || <span className="sr-only">Thao tác</span>}</th>)}</tr></thead>
-        <tbody>{visible.map(render)}</tbody>
+        <tbody key={page} className="ssi-table-change">{visible.map(render)}</tbody>
       </table>
     </div>
     {!visible.length && <p className="cfg-empty">{empty}</p>}

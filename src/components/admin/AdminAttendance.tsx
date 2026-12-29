@@ -55,6 +55,25 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ recordId, stat
   const [vEvidence, setVEvidence] = useState('');
   const [vReason, setVReason] = useState('');
   const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const savedDay = React.useRef<{id:string; index:number} | null>(null);
+  React.useEffect(() => {
+    if (verifyTarget || !savedDay.current) return;
+    const { id, index } = savedDay.current;
+    savedDay.current = null;
+    const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>('[data-workday-id]'));
+    const updated = rows.find(row => row.dataset.workdayId === id);
+    if (updated) {
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        updated.animate([{backgroundColor:'#c9f7df'}, {backgroundColor:'transparent'}], {duration:720,easing:'ease-out'});
+      }
+      return;
+    }
+    // The reviewed day can leave the pending filter. Continue at the same position.
+    const next = rows[Math.min(Math.max(index,0), rows.length-1)];
+    const target = next?.querySelector('button') ?? document.querySelector<HTMLButtonElement>('[data-workday-tabs] button[aria-pressed=true]');
+    target?.focus();
+  }, [verifyTarget]);
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
 
   // Add manual missed attendance modal
@@ -249,7 +268,7 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ recordId, stat
         <MetricCard label="Đi trễ" value={verified.filter(r=>r.conclusion==='Trễ').length} detail="Công đã xác nhận" icon={<ShieldAlert size={18}/>}/>
         <MetricCard label="Thiếu giờ ra" value={periodRecords.filter(r=>!r.selfClockOut&&!r.verifiedClockOut).length} detail="Chưa có giờ kết thúc" icon={<History size={18}/>}/>
       </div>
-      <div className="ssi-v4-directory-tabs" role="group" aria-label="Phân mục bảng công">
+      <div className="ssi-v4-directory-tabs" role="group" data-workday-tabs aria-label="Phân mục bảng công">
         <button type="button" aria-pressed={section==='records'&&statusFilter==='active'} onClick={()=>{setSection('records');setStatusFilter('active')}}>Bảng công</button>
         <button type="button" aria-pressed={section==='records'&&statusFilter==='pending'} onClick={()=>{setSection('records');setStatusFilter('pending')}}>Chờ xác nhận</button>
         {([['schedule','Lịch đi làm'],['exception','Ngoại lệ']] as const).map(([key,label])=><button key={key} type="button" aria-pressed={section===key} onClick={()=>setSection(key)}>{label}</button>)}
@@ -264,7 +283,7 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ recordId, stat
             Từ ngày
           </label>
           <input
-            id="att-from-date"
+            data-report-filter id="att-from-date"
             type="date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
@@ -276,7 +295,7 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ recordId, stat
             Đến ngày
           </label>
           <input
-            id="att-to-date"
+            data-report-filter id="att-to-date"
             type="date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
@@ -288,7 +307,7 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ recordId, stat
             Nhân sự
           </label>
           <select
-            id="att-person-filter"
+            data-report-filter id="att-person-filter"
             value={personFilter}
             onChange={(e) => setPersonFilter(e.target.value)}
             className="px-3 py-1.5 rounded-xl border border-[#E4E8F0] text-sm bg-white min-w-[200px]"
@@ -332,12 +351,12 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ recordId, stat
                   <th className="py-3 px-4 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EEF1F6]">
+              <tbody className="ssi-table-change divide-y divide-[#EEF1F6]" key={JSON.stringify([statusFilter,personFilter,fromDate,toDate])}>
                 {filteredRecords.map((rec) => {
                   const isSelf = rec.userId === actor.id;
                   const restorable = rec.archived && canRestoreRecord(rec);
                   return (
-                    <tr key={rec.id} data-calendar-target={rec.id===recordId?'true':undefined}
+                    <tr key={rec.id} data-workday-id={rec.id} data-calendar-target={rec.id===recordId?'true':undefined}
               ref={rec.id === recordId ? selectedRow : undefined} tabIndex={rec.id === recordId ? -1 : undefined} className="hover:bg-[#FAFBFD]">
                       <td className="py-3.5 px-4 font-mono-num text-xs font-semibold text-[#24334B] whitespace-nowrap">
                         {formatVnDate(rec.date)}
@@ -460,7 +479,7 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ recordId, stat
       {/* VERIFY / EDIT ATTENDANCE MODAL */}
       <Modal
         open={Boolean(verifyTarget)}
-        onClose={() => setVerifyTarget(null)}
+        onClose={() => { if (!verifying) setVerifyTarget(null); }}
         title={`Xác nhận chấm công: ${verifyTarget?.userName || ''}`}
         subtitle={
           verifyTarget
@@ -617,17 +636,17 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ recordId, stat
             <div className="flex justify-end gap-2 pt-2 border-t border-[#E4E8F0]">
               <button
                 type="button"
-                onClick={() => setVerifyTarget(null)}
+                disabled={verifying} onClick={() => setVerifyTarget(null)}
                 className="px-4 py-2 rounded-xl border border-[#E4E8F0] text-sm font-medium"
               >
                 Hủy
               </button>
               <button
                 type="button"
-                onClick={handleValidateVerifyBeforeConfirm}
+                disabled={verifying} aria-busy={verifying} onClick={handleValidateVerifyBeforeConfirm}
                 className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335]"
               >
-                Lưu xác nhận
+                {verifying ? 'Đang lưu…' : 'Lưu xác nhận'}
               </button>
             </div>
           </div>
@@ -638,7 +657,10 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ recordId, stat
         open={confirmSaveOpen}
         onClose={() => setConfirmSaveOpen(false)}
         onConfirm={() => {
-          if (!verifyTarget) return;
+          if (!verifyTarget || verifying) return;
+          setVerifying(true);
+          const index = Array.from(document.querySelectorAll<HTMLTableRowElement>('[data-workday-id]'))
+            .findIndex(row => row.dataset.workdayId === verifyTarget.id);
           void onRunMutation(
             () =>
               apiClient.verifyAttendance(verifyTarget.id, {
@@ -654,8 +676,11 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ recordId, stat
               }),
             `Đã xác nhận bảng công cho ${verifyTarget.userName}.`
           ).then((ok) => {
-            if (ok) setVerifyTarget(null);
-          });
+            if (ok) {
+              savedDay.current = {id:verifyTarget.id, index};
+              setVerifyTarget(null);
+            }
+          }).finally(() => setVerifying(false));
         }}
         title="Xác nhận cập nhật bảng công"
         message="Giờ tự khai của người học được giữ nguyên; thao tác xác nhận sẽ được lưu vào nhật ký audit. Bạn chắc chắn muốn áp dụng?"

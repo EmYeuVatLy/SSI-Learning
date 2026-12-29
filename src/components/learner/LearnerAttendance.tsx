@@ -288,7 +288,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({ recordId,
         {history.length ? <div className="overflow-x-auto" role="region" aria-label="Lịch sử chấm công" tabIndex={0}>
           <table className="w-full text-left border-collapse">
             <thead><tr>{['Ngày','Giờ tự khai','Giờ xác nhận','Trạng thái','Kết luận','Thao tác'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-            <tbody>{history.map(rec => <tr key={rec.id} data-calendar-target={rec.id===recordId?'true':undefined}
+            <tbody className="ssi-table-change" key={historyFilter}>{history.map(rec => <tr key={rec.id} data-calendar-target={rec.id===recordId?'true':undefined}
               ref={rec.id === recordId ? selectedRow : undefined} tabIndex={rec.id === recordId ? -1 : undefined}>
               <td>{formatVnDate(rec.date)}</td>
               <td>{rec.selfClockIn || '—'} – {rec.selfClockOut || (rec.date < serverToday ? 'Thiếu giờ ra' : 'Chưa bấm')}</td>

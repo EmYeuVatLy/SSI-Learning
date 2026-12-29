@@ -85,3 +85,9 @@
 @media (hover:hover) {
   .ssi-v4 .ssi-main tbody tr:not([data-calendar-target],[data-linked]):hover > td { background-color:#f0f5fb }
 }
+
+@media screen and (prefers-reduced-motion:no-preference) {
+  .att-scroll tbody, .v4-support-faq[open] > :not(summary) { animation:ssi-fade 120ms ease-out }
+  .v4-support-filters button, .v4-support-ticket { transition:background-color 120ms, border-color 120ms, color 120ms }
+  .v4-strict-chart-row progress::-webkit-progress-value { animation:ssi-trace 240ms ease-out }
+}

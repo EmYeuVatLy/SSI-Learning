@@ -112,6 +112,12 @@ function ChecklistStat({ report }: { report: PerformanceReport }) {
 }
 function Trend({ rows }: { rows: PerformanceReport['trend'] }) { return <KpiChart rows={rows} />; }
 function Loading() {
+  const [delayed,setDelayed] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDelayed(true),250);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!delayed) return <span role="status" className="sr-only">Đang tải…</span>;
   return (
     <p className="flex items-center justify-center gap-2 p-5 text-sm" role="status">
       <LoaderCircle size={18} className="text-[#D7193F] motion-safe:animate-spin" />

@@ -37,7 +37,19 @@ function Link({ children, onClick }: { children: ReactNode; onClick: () => void 
   return <button type="button" className="v4-link lp-link" onClick={onClick}>{children}</button>;
 }
 function Progress({ value, label, green = false }: { value: number; label: string; green?: boolean }) {
-  return <progress className={green ? 'lp-green' : undefined} aria-label={label} max={100} value={Math.max(0, Math.min(value, 100))}/>;
+  const ref = useRef<HTMLProgressElement>(null);
+  const previous = useRef(value);
+  useLayoutEffect(() => {
+    if (value === previous.current) return;
+    previous.current = value;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const row = ref.current?.closest('tr');
+    if (!row) return;
+    const marks = Array.from(row.cells, cell => cell.animate(
+      [{backgroundColor:'#cef6e3'}, {}], {duration:720, easing:'ease-out'}));
+    return () => marks.forEach(animation => animation.cancel());
+  }, [value]);
+  return <progress ref={ref} className={green ? 'lp-green' : undefined} aria-label={label} max={100} value={Math.max(0, Math.min(value, 100))}/>;
 }
 function Metric({ label, value, note, icon, tone, progress, footer, onClick }: {
   label: string; value: ReactNode; note: string; icon: ReactNode; tone: string; progress?: number | null; footer: string; onClick: () => void;

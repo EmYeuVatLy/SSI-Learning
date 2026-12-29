@@ -647,7 +647,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
       </Panel>}
 
       {/* Filters */}
-      {directoryView==='courses'&&<><div className="ssi-v4-directory-filters flex flex-wrap items-center gap-3">
+      {directoryView==='courses'&&<><div data-report-filter className="ssi-v4-directory-filters flex flex-wrap items-center gap-3">
         <div className="relative w-72">
           <Search className="w-4 h-4 text-[#56657A] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -698,7 +698,7 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                   <th>Khóa học</th><th>Đợt</th><th>Sĩ số</th><th>Học liệu</th>
                   <th>Bài tập</th><th>Kiểm tra</th><th>Trạng thái</th><th>Thao tác</th>
                 </tr></thead>
-                <tbody>{scopedCourses.map((course) => (
+                <tbody key={JSON.stringify([courseStatusFilter,selectedCohortFilter])} className="ssi-table-change">{scopedCourses.map((course) => (
                   <tr key={course.id}>
                     <td><button type="button" onClick={() => onOpenCourse(course.id)} className="ssi-course-link">{course.name}</button><small>{course.code}</small></td>
                     <td>{course.cohortName}</td>
