@@ -3,7 +3,7 @@ import type { PerformanceReport } from '../../../shared/performance';
 
 // SVG scales with its container in both browsers and the packaged WebView.
 // Null values leave gaps. Values above 100 are preserved in labels and the scale.
-export function KpiChart({ rows, mode = 'bar', personal = false, target }: { rows: PerformanceReport['trend']; mode?: 'bar' | 'line'; personal?: boolean; target?: number | null }) {
+export function KpiChart({ rows, mode = 'bar', personal = false, target, selectedPeriod, onSelectPeriod }: { rows: PerformanceReport['trend']; mode?: 'bar' | 'line'; personal?: boolean; target?: number | null; selectedPeriod?: string; onSelectPeriod?: (id: string) => void }) {
   const titleId = useId();
   const [active, setActive] = useState<number | null>(null);
   const viewport = useRef<HTMLDivElement>(null);
@@ -32,19 +32,27 @@ export function KpiChart({ rows, mode = 'bar', personal = false, target }: { row
   return <div className={'perf-chart' + (personal ? ' lp-personal-chart' : '')}>
     {!personal && <div className="perf-chart-legend"><span><i />KPI đã công bố</span><span>Đơn vị: % · {values.length} kỳ</span></div>}
     <div ref={viewport} className="perf-chart-scroll" tabIndex={0} role="region" aria-label="Biểu đồ KPI theo kỳ">
-    <svg viewBox={`0 0 ${width} 275`} style={{ minWidth: width }} role="img" aria-labelledby={titleId}>
+    <svg viewBox={`0 0 ${width} 275`} style={{ minWidth: width }} role={onSelectPeriod ? "group" : "img"} aria-labelledby={titleId}>
       <title id={titleId}>{'KPI theo kỳ. ' + (values.length ? values.map(r => `${r.label}: ${label(r.value)}, ${r.count} người`).join('; ') : 'Chưa có kỳ KPI đã công bố trong khoảng này.')}</title>
       {[0, 1, 2, 3, 4].map(tick => <g key={tick} aria-hidden="true">
         <line x1="52" x2={width - 12} y1={y(max * tick / 4)} y2={y(max * tick / 4)} stroke="#dfe5ec" />
         <text x="43" y={y(max * tick / 4) + 4} textAnchor="end">{max * tick / 4}{personal ? '' : '%'}</text>
       </g>)}
       {hasTarget && <g className="lp-chart-target" aria-label={`Mục tiêu ${target}%`}><line x1="52" x2={width-12} y1={y(target!)} y2={y(target!)} stroke="#8794a2" strokeDasharray="5 5"/><text x={width-15} y={y(target!)-6} textAnchor="end">Mục tiêu {target}</text></g>}
-      {mode === 'line' && values.map((r, i) => i > 0 && r.value != null && values[i - 1].value != null ? <line key={r.period_code} x1={x(i - 1)} y1={y(values[i - 1].value!)} x2={x(i)} y2={y(r.value)} stroke="#c8102e" strokeWidth="3" /> : null)}
+      {mode === 'line' && <g className="ssi-trace">{values.map((r, i) => i > 0 && r.value != null && values[i - 1].value != null ? <line key={r.period_code} x1={x(i - 1)} y1={y(values[i - 1].value!)} x2={x(i)} y2={y(r.value)} stroke="#c8102e" strokeWidth="3" /> : null)}</g>}
       {values.map((r, i) => <g key={r.period_code}>
-        {r.value != null && <g tabIndex={0} role="img" aria-label={`${r.label}: ${label(r.value)}, ${r.count} người`} onFocus={() => setActive(i)} onBlur={() => setActive(null)} onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} className="perf-chart-point">
+        {r.value != null && <g tabIndex={0} role={onSelectPeriod ? 'button' : 'img'}
+          aria-pressed={onSelectPeriod ? selectedPeriod === r.period_code : undefined}
+          onClick={() => onSelectPeriod?.(r.period_code)}
+          onKeyDown={e => {
+            if (onSelectPeriod && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              onSelectPeriod(r.period_code);
+            }
+          }} aria-label={`${r.label}: ${label(r.value)}, ${r.count} người`} onFocus={() => setActive(i)} onBlur={() => setActive(null)} onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} className="perf-chart-point">
           <title>{`${r.label}: ${label(r.value)} · ${r.count} người`}</title>
           <rect x={x(i) - 22} y="30" width="44" height="196" fill="transparent" />
-          {mode === 'bar' ? <rect x={x(i) - Math.min(22, 170 / values.length)} y={y(r.value)} width={Math.min(44, 340 / values.length)} height={220 - y(r.value)} rx="4" fill={active === i ? '#8f0d25' : '#c8102e'} /> : <circle cx={x(i)} cy={y(r.value)} r={active === i ? 7 : personal ? 6 : 5} fill="#c8102e" stroke="white" strokeWidth="2" />}
+          {mode === 'bar' ? <rect className="ssi-bar" x={x(i) - Math.min(22, 170 / values.length)} y={y(r.value)} width={Math.min(44, 340 / values.length)} height={220 - y(r.value)} rx="4" fill={active === i ? '#8f0d25' : '#c8102e'} /> : <circle cx={x(i)} cy={y(r.value)} r={active === i ? 7 : personal ? 6 : 5} fill="#c8102e" stroke="white" strokeWidth="2" />}
           <text x={x(i)} y={Math.max(22, y(r.value) - 12)} textAnchor="middle" className="perf-chart-value">{personal ? label(r.value).replace('%','') : label(r.value)}</text>
         </g>}
         <text x={x(i)} y="247" textAnchor="middle" aria-hidden="true">{r.label.length > (values.length > 2 ? 8 : 14) ? `Kỳ ${i + 1}` : r.label}</text>

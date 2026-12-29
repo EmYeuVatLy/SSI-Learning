@@ -16,7 +16,7 @@ function ComparisonChart({ bars, mentor, due, multiIntake }: { bars: Comparison[
       <div className="ap-bars">{bars.map(b => {
         const text = [b.label, 'Mục tiêu ' + pct(b.target), 'Thực tế ' + pct(b.value), b.note].join(' · ');
         return <div key={b.label} role="img" aria-label={text} title={text} className="ap-group">
-          <div>{[b.target,b.value].map((v,i) => <span key={i} style={{height: (v ?? 0)*100/max + '%'}}><b>{pct(v)}</b></span>)}</div>
+          <div>{[b.target,b.value].map((v,i) => <span key={i} data-missing={v == null || undefined} style={{height: v == null ? undefined : v*100/max + '%'}}><b>{pct(v)}</b></span>)}</div>
           <small>{b.label}</small>
         </div>;
       })}</div>
@@ -68,7 +68,7 @@ export function AdminPerformance({view, tab, search, status, onSearch, onStatus,
       <section className="ap-card ap-distribution">
         <h2>Phân bổ trạng thái KPI</h2>
         <strong>{base} học viên</strong>
-        <div className="ap-strip" aria-hidden="true">{statuses.map(({status,count},i)=>count>0 && <i key={status} data-segment={i} style={{flexGrow:count}}/>)}</div>
+        <div className="ap-strip" aria-hidden="true">{statuses.map(({status:label,count},i)=>count>0 && <i key={label} data-dim={!!status && status!==label || undefined} data-segment={i} style={{flexGrow:count}}/>)}</div>
         {statuses.map(({status:label,count},i)=>label==='Chờ duyệt' && !count && status!==label ? null :
           <button key={label} type="button" disabled={mentor && !count} aria-pressed={status===label} onClick={()=>onStatus(label)}>
             <i data-segment={i}/>{statusLabel(label)}<strong>{count} <small>({pct(safePercent(count,base))})</small></strong>
@@ -82,7 +82,7 @@ export function AdminPerformance({view, tab, search, status, onSearch, onStatus,
         <table><thead><tr>{(mentor ? ['Mentor','Học viên','Đúng hạn','Kết quả','Phản hồi','Trạng thái'] :
           ['Học viên','Đợt','Mentor','KPI','Checklist','Công','Trạng thái']).map(h=><th scope="col" key={h} title={h==='Kết quả'?'Tỷ lệ báo cáo đúng hạn':undefined}>{h}</th>)}
           <th scope="col"><span className="sr-only">Chi tiết</span></th></tr></thead>
-          <tbody>{mentor ? report.mentors.map(m=><tr key={m.id}>
+          <tbody key={JSON.stringify([tab,page,status,search])}>{mentor ? report.mentors.map(m=><tr key={m.id}>
             <td><Person name={m.name} code={m.code}/></td>
             <td><button disabled={!m.learners} className="ap-count" aria-label={m.learners+' TTS'} onClick={()=>onLearners(m.id)}>{m.learners}</button></td>
             <td>{m.due ? m.reported_on_time+'/'+m.due : '—'}</td>

@@ -20,6 +20,7 @@ import './design-system/results.css';
 import './design-system/calendar.css';
 import './design-system/attendance.css';
 import './design-system/learner-performance.css';
+import './design-system/motion.css';
 import {setupPwa} from './services/pwa';
 import {PwaControls} from './components/common/PwaControls';
 import {setupNative} from './services/native';
