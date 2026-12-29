@@ -110,8 +110,11 @@ export function getVisibleUsersForActor(state: LmsStoreState, actor: UserProfile
 }
 
 export function computeCourseProgress(course: Course, learnerId: string): number {
-  const totalItems = course.materials.length + course.assignments.length + course.quizzes.length;
-  if (totalItems === 0) return 0;
+  return courseCompletion(course, learnerId).percent;
+}
+
+export function courseCompletion(course: Course, learnerId: string) {
+  const total = course.materials.length + course.assignments.length + course.quizzes.length;
   let completed = 0;
   for (const m of course.materials) {
     if (m.completedByLearnerIds.includes(learnerId)) completed += 1;
@@ -122,7 +125,7 @@ export function computeCourseProgress(course: Course, learnerId: string): number
   for (const q of course.quizzes) {
     if (q.attempts.some((at) => at.learnerId === learnerId && at.status !== 'Đang làm')) completed += 1;
   }
-  return Math.round((completed / totalItems) * 100);
+  return { completed, total, percent: total ? Math.round(completed / total * 100) : 0 };
 }
 
 export interface ComputedCourseGradeView {

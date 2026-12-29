@@ -23,7 +23,7 @@ export function KpiChart({ rows, mode = 'bar', personal = false, target, selecte
   }, []);
   const values = rows.slice(-12);
   const max = Math.max(100, Math.ceil(Math.max(0, target ?? 0, ...values.map(r => r.value ?? 0)) / 25) * 25);
-  const width = Math.max(340, availableWidth, 80 + values.length * 76);
+  const width = Math.max(250, availableWidth, 80 + values.length * 76);
   const x = (i: number) => 54 + (i + .5) * (width - 70) / Math.max(1, values.length);
   const hasPublished = values.some(r => r.value != null);
   const y = (n: number) => 220 - n / max * 180;
@@ -38,7 +38,7 @@ export function KpiChart({ rows, mode = 'bar', personal = false, target, selecte
         <line x1="52" x2={width - 12} y1={y(max * tick / 4)} y2={y(max * tick / 4)} stroke="#dfe5ec" />
         <text x="43" y={y(max * tick / 4) + 4} textAnchor="end">{max * tick / 4}{personal ? '' : '%'}</text>
       </g>)}
-      {hasTarget && <g className="lp-chart-target" aria-label={`Mục tiêu ${target}%`}><line x1="52" x2={width-12} y1={y(target!)} y2={y(target!)} stroke="#8794a2" strokeDasharray="5 5"/><text x={width-15} y={y(target!)-6} textAnchor="end">Mục tiêu {target}</text></g>}
+      {hasTarget && <line className="lp-chart-target" aria-hidden="true" x1="52" x2={width-12} y1={y(target!)} y2={y(target!)} stroke="#72829a" strokeDasharray="5 5"/>}
       {mode === 'line' && <g className="ssi-trace">{values.map((r, i) => i > 0 && r.value != null && values[i - 1].value != null ? <line key={r.period_code} x1={x(i - 1)} y1={y(values[i - 1].value!)} x2={x(i)} y2={y(r.value)} stroke="#c8102e" strokeWidth="3" /> : null)}</g>}
       {values.map((r, i) => <g key={r.period_code}>
         {r.value != null && <g tabIndex={0} role={onSelectPeriod ? 'button' : 'img'}
@@ -51,6 +51,7 @@ export function KpiChart({ rows, mode = 'bar', personal = false, target, selecte
             }
           }} aria-label={`${r.label}: ${label(r.value)}, ${r.count} người`} onFocus={() => setActive(i)} onBlur={() => setActive(null)} onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} className="perf-chart-point">
           <title>{`${r.label}: ${label(r.value)} · ${r.count} người`}</title>
+          {personal && <line className="lp-guide" x1={x(i)} x2={x(i)} y1={y(r.value)} y2="220" stroke="#c8102e" strokeDasharray="3 4"/>}
           <rect x={x(i) - 22} y="30" width="44" height="196" fill="transparent" />
           {mode === 'bar' ? <rect className="ssi-bar" x={x(i) - Math.min(22, 170 / values.length)} y={y(r.value)} width={Math.min(44, 340 / values.length)} height={220 - y(r.value)} rx="4" fill={active === i ? '#8f0d25' : '#c8102e'} /> : <circle cx={x(i)} cy={y(r.value)} r={active === i ? 7 : personal ? 6 : 5} fill="#c8102e" stroke="white" strokeWidth="2" />}
           <text x={x(i)} y={Math.max(22, y(r.value) - 12)} textAnchor="middle" className="perf-chart-value">{personal ? label(r.value).replace('%','') : label(r.value)}</text>
@@ -60,7 +61,7 @@ export function KpiChart({ rows, mode = 'bar', personal = false, target, selecte
     </svg>
     </div>
     {!hasPublished && <p className="perf-chart-empty">Chưa có KPI công bố trong khoảng ngày đã chọn.</p>}
-    {personal && <div className="perf-chart-legend"><span><i/>KPI công bố</span>{hasTarget && <span><i className="lp-target-key"/>Mục tiêu</span>}</div>}
+    {personal && <div className="perf-chart-legend"><span><i/>KPI công bố</span>{hasTarget && <span><i className="lp-target-key"/>Mục tiêu {target}%</span>}</div>}
     {!personal && <details className="perf-chart-data"><summary>Xem số liệu biểu đồ</summary>
       <div role="region" aria-label="Số liệu KPI theo kỳ" tabIndex={0} className="perf-table"><table><thead><tr><th>Kỳ báo cáo</th><th>KPI công bố</th><th>Số người có KPI</th></tr></thead><tbody>{values.map(r => <tr key={r.period_code}><td>{r.label}</td><td>{label(r.value)}</td><td>{r.count}</td></tr>)}</tbody></table></div>
     </details>}

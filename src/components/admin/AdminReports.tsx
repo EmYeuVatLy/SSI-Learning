@@ -289,7 +289,19 @@ export const AdminReports: React.FC<AdminReportsProps> = ({
       </div>
       <div className="v4-strict-grid2">
         <Panel className="v4-card"><div className="v4-card-head"><h2>KPI công bố theo đợt</h2></div>{validRows.length?validRows.map(row=><div className="v4-strict-chart-row" key={row.intakeId}><span>{row.intakeCode}</span><Meter value={row.avgPublishedKpiPercent} label={'KPI '+row.intakeCode}/></div>):<div className="v4-strict-note">{summaryLoading?'Đang tải báo cáo…':'Chưa có dữ liệu trong kỳ'}</div>}</Panel>
-        <Panel className="v4-card"><div className="v4-card-head"><h2>Công đúng giờ và đi trễ</h2></div>{validRows.length?validRows.map(row=><div className="v4-strict-chart-row" key={row.intakeId}><strong>{row.intakeCode}</strong><span>{row.attendanceConfirmedOnTime??'—'} đúng · {row.attendanceConfirmedLate??'—'} trễ</span></div>):<div className="v4-strict-note">{summaryLoading?'Đang tải báo cáo…':'Chưa có dữ liệu trong kỳ'}</div>}</Panel>
+        <Panel className="v4-card">
+          <div className="v4-card-head"><h2>Công đúng giờ và đi trễ</h2></div>
+          {validRows.length ? validRows.map(({intakeId,intakeCode,attendanceConfirmedOnTime:onTime,attendanceConfirmedLate:late}) => (
+            <div key={intakeId} className="v4-strict-chart-row">
+              <span>{intakeCode}</span>
+              <div className="report-attendance">
+                <div><span>{onTime ?? '—'} đúng giờ</span><span>{late ?? '—'} trễ</span></div>
+                {onTime != null && late != null && onTime + late > 0 &&
+                  <div aria-hidden="true"><i style={{flexGrow:onTime}}/><i style={{flexGrow:late}}/></div>}
+              </div>
+            </div>
+          )) : <div className="v4-strict-note">{summaryLoading ? 'Đang tải báo cáo…' : 'Chưa có dữ liệu trong kỳ'}</div>}
+        </Panel>
       </div>
         <details className="v4-strict-note basis-full"><summary>Phạm vi dữ liệu &amp; bảo mật</summary><div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />

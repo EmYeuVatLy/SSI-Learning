@@ -24,16 +24,50 @@
 .lc-between > :first-child { min-width: 0; }
 .lc-header p, .lc-description { color: var(--muted); font-size: 14px; margin-top: 5px; }
 .ssi-v4 .ssi-main .lc-tabs {
-  margin-top: 15px; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none;
-  border: none; padding: 0; scroll-margin-top: 80px;
+  margin-top: 15px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  overflow: visible;
+  border: none;
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+  scroll-margin-top: 80px;
 }
-.lc-tabs .lc-tab { flex: none; white-space: nowrap; font-size: 14px; padding: 11px 13px; font-weight: 550; color: var(--muted); }
+.lc-tabs .lc-tab {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 9px 4px 6px;
+  font-weight: 550;
+  color: var(--muted);
+  text-wrap: balance;
+}
+.lc-tab svg { flex: none; }
+@container course (min-width: 820px) {
+  .ssi-v4 .ssi-main .lc-tabs {
+    grid-template-columns: repeat(8, auto);
+    justify-content: start;
+    padding-bottom: 0;
+  }
+  .lc-tabs .lc-tab { padding-inline: clamp(6px, 1cqi, 16px); }
+}
+@container course (min-width: 820px) and (max-width: 1030px) {
+  .lc-tabs .lc-tab svg { display: none; }
+}
+@container course (max-width: 570px) {
+  .lc-tabs .lc-tab { font-size: 12px; flex-direction: column; gap: 4px; padding-inline: 1px; }
+}
 .lc-tab:hover, .lc-jump button:hover { color: var(--accent); background: #fff5f7; }
 .lc-summary, .lc-metrics, .lc-columns, .lc-exams { display: grid; gap: var(--gap); }
 .lc-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .lc-columns { grid-template-columns: minmax(0,1.2fr) minmax(360px,1fr); align-items: start; }
 .lc-stack { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--gap); }
-.lc-tabs::-webkit-scrollbar { display: none; }
 .lc-card { padding: 17px 19px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 1px 2px #182e4907; }
 .lc-card h2, .lc-card h3 { font-size: 17px; font-weight: 700; color: var(--ink); line-height: 1.4; }
 .lc-card p, .lc-card small, .lc-status small { color: var(--muted); font-size: 13px; font-weight: 400; display: block; margin-top: 4px; }
@@ -112,7 +146,6 @@
   .lc-metrics .lc-card > strong { font-size: 22px; }
   .lc-course .lc-header { padding: 10px 14px 0; }
   .ssi-v4 .ssi-main .lc-header h1 { font-size: 22px; }
-  .lc-tabs .lc-tab { padding-inline: 10px; }
   .lc-header .lc-between { flex-wrap: wrap; }
   .lc-quiz { padding: 12px; }
   .lc-row, .lc-mentor { grid-template-columns: auto minmax(0,1fr); gap: 6px 9px; }

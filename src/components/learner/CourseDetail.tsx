@@ -14,7 +14,7 @@ import {stableShuffle} from '../../../shared/shuffle';
 import { SsiLogoMark } from '../common/BrandArtwork';
 import React, { useEffect, useMemo, useState,useRef } from 'react';
 import {
-  ArrowLeft, Flag, ClipboardCheck, Eye, Plus, ShieldCheck,
+  LayoutGrid, Route, NotebookText, ListChecks, ChartNoAxesColumn, ArrowLeft, Flag, ClipboardCheck, Eye, Plus, ShieldCheck,
   BookOpen,
   Calendar,
   Check,
@@ -76,15 +76,15 @@ export interface CourseDetailProps {
   onRunMutation: (fn: () => Promise<unknown>, successMessage?: string) => Promise<boolean>;
 }
 
-const COURSE_TABS: Array<{ key: CourseTabKey; label: string }> = [
-  { key: 'overview', label: 'Tổng quan' },
-  { key: 'training', label: 'Đào tạo' },
-  { key: 'exam', label: 'Kỳ kiểm tra' },
-  { key: 'roadmap', label: 'Lộ trình' },
-  { key: 'journal_kpi', label: 'Nhật ký & KPI' },
-  { key: 'checklist', label: 'Checklist' },
-  { key: 'mentoring', label: 'Kèm cặp' },
-  { key: 'status', label: 'Hiện trạng' },
+const COURSE_TABS: Array<{ key: CourseTabKey; label: string; icon: typeof BookOpen }> = [
+  { key: 'overview', label: 'Tổng quan', icon: LayoutGrid },
+  { key: 'training', label: 'Đào tạo', icon: BookOpen },
+  { key: 'exam', label: 'Kỳ kiểm tra', icon: ClipboardCheck },
+  { key: 'roadmap', label: 'Lộ trình', icon: Route },
+  { key: 'journal_kpi', label: 'Nhật ký & KPI', icon: NotebookText },
+  { key: 'checklist', label: 'Checklist', icon: ListChecks },
+  { key: 'mentoring', label: 'Kèm cặp', icon: UserCheck },
+  { key: 'status', label: 'Hiện trạng', icon: ChartNoAxesColumn },
 ];
 
 
@@ -250,22 +250,27 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const score = useMemo(() => staff ? null : computeLearnerResults(state, actor.id)
     .courseSummaries.find(c => c.courseId === course.id)?.provisionalAverage ?? null, [staff, state, actor.id, course.id]);
   const tabsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const strip = tabsRef.current;
-    if (!strip) return;
-    const revealTab = () => {
-      const current = strip.querySelector<HTMLElement>('[aria-selected="true"]');
-      if (!current || strip.scrollWidth <= strip.clientWidth) return;
-      const tab = current.getBoundingClientRect();
-      const viewport = strip.getBoundingClientRect();
-      if (tab.left < viewport.left || tab.right > viewport.right)
-        strip.scrollLeft += tab.left - viewport.left - (strip.clientWidth - tab.width) / 2;
-    };
-    revealTab();
-    const observer = new ResizeObserver(revealTab);
-    observer.observe(strip);
-    return () => observer.disconnect();
-  }, [activeTab]);
+  function navigateTabs(event: React.KeyboardEvent<HTMLDivElement>) {
+    const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const current = tabs.indexOf(event.target as HTMLButtonElement);
+    if (current < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+    const top = tabs[0].getBoundingClientRect().top;
+    const columns = tabs.filter(tab => tab.getBoundingClientRect().top === top).length;
+    let next = current;
+    switch (event.key) {
+      case 'ArrowLeft': next--; break;
+      case 'ArrowRight': next++; break;
+      case 'Home': next = 0; break;
+      case 'End': next = tabs.length - 1; break;
+      case 'ArrowUp': if (columns === tabs.length) return; next -= columns; break;
+      case 'ArrowDown': if (columns === tabs.length) return; next += columns; break;
+      default: return;
+    }
+    event.preventDefault();
+    const index = (next + tabs.length) % tabs.length;
+    tabs[index].focus();
+    setActiveTab(COURSE_TABS[index].key);
+  }
   const goToSection = (tab: CourseTabKey, id?: string) => {
     setActiveTab(tab);
     requestAnimationFrame(() => {
@@ -1138,19 +1143,22 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
           className="lc-tabs"
           role="tablist"
           aria-label="Phân mục khóa học"
+          onKeyDown={navigateTabs}
         >
           {COURSE_TABS.map((tab) => {
             const active = activeTab === tab.key;
+            const Icon = tab.icon;
             return (
               <button
                 key={tab.key}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                tabIndex={active ? 0 : -1}
                 onClick={() => setActiveTab(tab.key)}
                 className="lc-tab"
               >
-                {tab.label}
+                <Icon size={16} aria-hidden="true"/><span>{tab.label}</span>
               </button>
             );
           })}

@@ -97,7 +97,9 @@ export const LearnerResults: React.FC<LearnerResultsProps> = ({ state, actor, on
             tone={cs.provisionalAverage == null ? 'neutral' : cs.provisionalAverage >= cs.passScore ? 'success' : 'warning'}/>
         </div>
         <div className="v4-grade-meter">
-          <progress value={Math.min(100,Math.max(0,cs.provisionalAverage ?? 0))} max={100} aria-label={'Điểm '+cs.courseName}/>
+          {cs.provisionalAverage != null
+            ? <progress value={Math.min(100,Math.max(0,cs.provisionalAverage))} max={100} aria-label={'Điểm '+cs.courseName}/>
+            : <div className="grade-unpublished" aria-hidden="true"/>}
           <div className="v4-results-target" data-edge={cs.passScore <= 7 ? "start" : cs.passScore >= 93 ? "end" : undefined} style={{left:Math.min(100,Math.max(0,cs.passScore))+'%'}}><span/><small>Mục tiêu {cs.passScore}</small></div>
         </div>
         <p className="v4-muted">{cs.gradedVisibleWeight}/{cs.totalWeight}% tỷ trọng đã công bố · {cs.provisionalLabel === 'Tạm tính' ? 'Điểm tạm tính' : cs.provisionalLabel || 'Điểm tạm tính'}</p>

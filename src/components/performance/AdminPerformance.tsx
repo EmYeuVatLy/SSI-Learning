@@ -9,15 +9,19 @@ function ComparisonChart({ bars, mentor, due, multiIntake }: { bars: Comparison[
   const max = Math.max(100, ...bars.map(b => Math.ceil(Math.max(b.target ?? 0,b.value ?? 0)/20)*20));
   return <section className="ap-card ap-comparison">
     <h2>{mentor ? 'Báo cáo mentor theo tuần' : 'KPI công bố theo đợt'}</h2>
-    <p>Thực tế so với mục tiêu</p>
+    <p>{bars.length === 1 ? bars[0].note : 'Thực tế so với mục tiêu'}</p>
     <div className="ap-key"><span>Mục tiêu</span><span>Thực tế</span></div>
     {bars.length ? <div className="ap-plot">
       <div className="ap-axis">{[4,3,2,1,0].map(n => <span key={n}>{n ? pct(n*max/4) : '0'}</span>)}</div>
       <div className="ap-bars">{bars.map(b => {
+        const delta = b.target == null || b.value == null ? null : Math.round((b.value-b.target)*10)/10;
         const text = [b.label, 'Mục tiêu ' + pct(b.target), 'Thực tế ' + pct(b.value), b.note].join(' · ');
-        return <div key={b.label} role="img" aria-label={text} title={text} className="ap-group">
+        return <div key={b.label} role="img" tabIndex={0} aria-label={text} title={text} className="ap-group">
           <div>{[b.target,b.value].map((v,i) => <span key={i} data-missing={v == null || undefined} style={{height: v == null ? undefined : v*100/max + '%'}}><b>{pct(v)}</b></span>)}</div>
           <small>{b.label}</small>
+          {delta != null && <span className="ap-gap" data-met={delta >= 0}>
+            {delta === 0 ? 'Đạt mục tiêu' : (delta > 0 ? '+' : '−') + format.format(Math.abs(delta)) + ' điểm %'}
+          </span>}
         </div>;
       })}</div>
     </div> : <div className="ap-empty">{mentor ? (due ? 'Chưa đủ dữ liệu để phân bổ báo cáo theo tuần.' : 'Chưa có báo cáo mentor đến hạn trong kỳ.') : 'Không có học viên trong phạm vi đã chọn.'}</div>}

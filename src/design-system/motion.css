@@ -52,11 +52,11 @@
     transition:background-color 120ms ease-out,color 120ms ease-out,border-color 120ms ease-out;
   }
   /* Only the selected control paints an underline. Preserve its existing border space. */
-  .ssi-v4 .ssi-main :is(.ssi-v4-directory-tabs button[aria-pressed=true],.lc-tab[aria-selected=true],.perf-tabs button[aria-current=page]) {
+  .ssi-v4 .ssi-main :is(.lp-tabs button[aria-pressed=true],.ssi-v4-directory-tabs button[aria-pressed=true],.lc-tab[aria-selected=true],.perf-tabs button[aria-current=page]) {
     position:relative;
     border-bottom-color:transparent;
   }
-  .ssi-v4 .ssi-main :is(.ssi-v4-directory-tabs button[aria-pressed=true],.lc-tab[aria-selected=true],.perf-tabs button[aria-current=page])::after {
+  .ssi-v4 .ssi-main :is(.lp-tabs button[aria-pressed=true],.ssi-v4-directory-tabs button[aria-pressed=true],.lc-tab[aria-selected=true],.perf-tabs button[aria-current=page])::after {
     content:"";
     position:absolute;
     inset:auto 0 -2px;
@@ -89,5 +89,15 @@
 @media screen and (prefers-reduced-motion:no-preference) {
   .att-scroll tbody, .v4-support-faq[open] > :not(summary) { animation:ssi-fade 120ms ease-out }
   .v4-support-filters button, .v4-support-ticket { transition:background-color 120ms, border-color 120ms, color 120ms }
-  .v4-strict-chart-row progress::-webkit-progress-value { animation:ssi-trace 240ms ease-out }
+  .lp-chart-score .lp-value, .ap-gap { animation:ssi-fade 150ms ease-out }
+  .lp-guide { transition:opacity 130ms ease-out }
+  .ap-group { transition:background-color 140ms ease-out }
+  .ap-rate i, .approval-meter i, .report-attendance > div[aria-hidden], .ap-strip {
+    animation:ssi-trace 240ms ease-out;
+  }
+  .report-attendance i { transition:flex-grow 220ms ease-out }
+  .ssi-v4 :is(.lc-progress,.course-completion progress,.v4-feature-body progress,.v4-grade-meter progress,
+    .v4-strict-meter progress,.v4-metric progress,.lp-stat progress,.lp-progress-card progress) {
+    animation:ssi-trace 260ms ease-out;
+  }
 }

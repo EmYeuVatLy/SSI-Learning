@@ -10,7 +10,7 @@ import {
   UserProfile,
 } from '../../types/lms';
 import {
-  computeCourseProgress,
+  courseCompletion,
   computeLearnerResults,
   deriveLearnerPendingDeadlines,
   formatVnDate,
@@ -53,13 +53,10 @@ export const LearnerOverview: React.FC<LearnerOverviewProps> = ({
   );
 
   const primaryCourse = enrolledCourses[0];
-  const avgProgress =
-    enrolledCourses.length > 0
-      ? Math.round(
-          enrolledCourses.reduce((acc, c) => acc + computeCourseProgress(c, actor.id), 0) /
-            enrolledCourses.length
-        )
-      : 0;
+  const progress = enrolledCourses.map(course => courseCompletion(course, actor.id));
+  const primaryProgress = progress[0];
+  const avgProgress = progress.length
+    ? Math.round(progress.reduce((sum, item) => sum + item.percent, 0) / progress.length) : 0;
 
   const learnerNotifications = useMemo(
     () => state.notifications.filter((n) => n.targetSpace === 'learner' && inboxState(state, 'notification', n.id) === 'active').slice(0, 4),
@@ -94,8 +91,8 @@ export const LearnerOverview: React.FC<LearnerOverviewProps> = ({
         </div>
       </Panel>
       <div className="v4-grid-three">
-        <Panel className="v4-metric"><div><span>Tiến độ học liệu</span><i><BookOpen size={17}/></i></div><strong>{avgProgress}<small>%</small></strong>
-          <p>{enrolledCourses.length} khóa đang tham gia</p><progress max={100} value={avgProgress}/></Panel>
+        <Panel className="v4-metric"><div><span>Tiến độ trung bình các khóa</span><i><BookOpen size={17}/></i></div><strong>{avgProgress}<small>%</small></strong>
+          <p>{enrolledCourses.length} khóa đang tham gia</p><progress aria-label="Tiến độ trung bình các khóa" max={100} value={avgProgress}/></Panel>
         <Panel className="v4-metric"><div><span>Điểm học tập tạm tính</span><i><CheckCircle2 size={17}/></i></div><strong>{results.provisionalAverage ?? '—'}<small> / 100</small></strong>
           <p>{results.hasHiddenComponents ? 'Có đầu điểm chưa công bố' : 'Điểm đã công bố'}</p>
           <button className="v4-link" onClick={() => onNavigate('results')}>Xem kết quả <ArrowRight size={14}/></button></Panel>
@@ -108,9 +105,10 @@ export const LearnerOverview: React.FC<LearnerOverviewProps> = ({
           <div className="v4-card-head"><h2>Tiếp tục học</h2><button className="v4-link" onClick={() => onNavigate('courses')}>Tất cả khóa học</button></div>
           {!primaryCourse ? <EmptyState title="Chưa có khóa học được ghi danh" description="Liên hệ Mentor hoặc bộ phận đào tạo."/> :
             <div className="v4-course-feature"><div className="v4-course-mark">{primaryCourse.code.match(/\d+/)?.[0]?.slice(-2) || 'SSI'}</div>
-              <div className="v4-feature-body"><StatusTag label={computeCourseProgress(primaryCourse,actor.id) >= 100 ? 'Hoàn thành' : 'Đang học'} tone="navy"/>
+              <div className="v4-feature-body"><StatusTag label={primaryProgress.percent >= 100 ? 'Hoàn thành' : 'Đang học'} tone="navy"/>
                 <h2>{primaryCourse.name}</h2><p>{primaryCourse.mentorName} · {primaryCourse.cohortName}</p>
-                <progress max={100} value={computeCourseProgress(primaryCourse,actor.id)}/><div className="v4-feature-foot"><span>{primaryCourse.materials.length} học liệu · {computeCourseProgress(primaryCourse,actor.id)}%</span>
+                {primaryProgress.total > 0 && <progress aria-label="Tiến độ toàn khóa" max={100} value={primaryProgress.percent}/>}
+                <div className="v4-feature-foot"><span>{primaryProgress.total ? primaryProgress.completed+'/'+primaryProgress.total+' nội dung · '+primaryProgress.percent+'%' : 'Chưa có nội dung'}</span>
                   <button className="v4-btn primary" onClick={() => onOpenCourse(primaryCourse.id)}><BookOpen size={17}/> Vào học</button></div>
               </div>
             </div>}

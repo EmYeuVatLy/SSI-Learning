@@ -27,6 +27,9 @@ try {
     const point=page.getByRole('button',{name:/Tuần 1: 82%/});
     await point.press('Enter');
     await expect(button('Tuần 1')).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('.lp-chart-score')).toContainText('Còn thiếu 8 điểm');
+    await point.press('Enter');
+    await expect(page.locator('.lp-chart-score')).toContainText('Kết quả gần nhất');
     await button('Tuần 2').click();
     await expect(page.locator('tr[data-linked]')).toContainText('86/100');
     const body=page.getByRole('region',{name:'Bảng hoạt động học tập'}).locator('tbody');
@@ -47,16 +50,41 @@ try {
     const unpublished=button('Chưa công bố 1 (50%)');
     await unpublished.click();
     await expect(page.locator('.ap-group [data-missing] b')).toHaveText('—');
+    await expect(page.locator('.ap-gap')).toHaveCount(0);
     await expect(page.locator('.ap-strip [data-dim]')).toHaveCount(1);
     await expect(page.locator('.ap-table tbody tr')).toHaveCount(1);
     await unpublished.click();
     await expect(page.locator('.ap-table tbody tr')).toHaveCount(2);
+    await expect(page.locator('.ap-gap')).toHaveText('−4 điểm %');
     await page.setViewportSize({width:390,height:844});
     await expect(page.locator('.ap-strip')).toBeVisible();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal page overflow');
+    await page.goto(learner+'/hoc-vien/khoa-hoc');
+    await expect(page.getByRole('progressbar',{name:'Tiến độ toàn khóa M01-TTS'}))
+      .toHaveAttribute('aria-valuetext','13/18 nội dung · 72%');
+    for (const route of [learner+'/hoc-vien',admin+'/quan-tri']) {
+      await page.goto(route+'/khoa-hoc/m1');
+      const tabs=page.getByRole('tablist',{name:'Phân mục khóa học'});
+      const tab=name=>tabs.getByRole('tab',{name,exact:true});
+      await expect(tabs.getByRole('tab')).toHaveCount(8);
+      for (const width of [1440,1060,774,390,320]) {
+        await page.setViewportSize({width,height:844});
+        assert.ok(await tabs.evaluate(el=>el.scrollWidth<=el.clientWidth+1 &&
+          [...el.children].every(t=>t.scrollWidth<=t.clientWidth+1)),route+' tabs overflow at '+width);
+      }
+      await tab('Tổng quan').press('End');
+      await expect(tab('Hiện trạng')).toHaveAttribute('aria-selected','true');
+      await expect(page.getByRole('progressbar',{name:'Tiến độ toàn khóa'})).toHaveAttribute('value','72');
+      await expect(page.getByRole('progressbar',{name:'Tiến độ học liệu'})).toHaveAttribute('value','75');
+      assert.equal(await css('.lc-status progress','animationName'),animated?'ssi-trace':'none');
+      await tab('Hiện trạng').press('ArrowUp');
+      await expect(tab('Lộ trình')).toBeFocused();
+      await tab('Lộ trình').press('Home');
+      await expect(tab('Tổng quan')).toHaveAttribute('aria-selected','true');
+    }
     assert.deepEqual(errors,[]);
     await page.close();
-    console.log('PASS dashboard, sort, account, filters, narrow viewport:',reducedMotion);
+    console.log('PASS dashboards, filters, account, responsive tabs and course progress:',reducedMotion);
   }
 } finally {
   await browser?.close();

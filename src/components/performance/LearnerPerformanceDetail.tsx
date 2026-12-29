@@ -121,6 +121,10 @@ export function LearnerPerformanceDetail({ detail: d, workspace, courses, filter
     try { return parseProgramConfig(version.rawConfig).kpi.passPercent; } catch { return null; }
   });
   const target = targets.length && targets[0] != null && targets.every(t => t === targets[0]) ? targets[0] : null;
+  const selectedJournal = journals.slice(-12).find(j => j.id === selectedPeriod && journalValue(j) != null);
+  const chartScore = selectedJournal ? journalValue(selectedJournal) : p.kpi;
+  const gap = chartScore != null && target != null ? Math.round((chartScore - target) * 10) / 10 : null;
+  const selectWeek = (id: string) => setSelectedPeriod(current => current === id ? undefined : id);
   const journalRows = journals.filter(j => journalFilter === 'all' || (journalFilter === 'published' ? j.kpi_published : journalFilter === 'unpublished' ? !j.kpi_published : j.status === journalFilter));
 
   // Keep all report records in scope. Consolidate a todo assignment with its corresponding assignment row.
@@ -183,11 +187,17 @@ export function LearnerPerformanceDetail({ detail: d, workspace, courses, filter
     <div className="lp-overview">
       <Panel className="lp-card lp-chart-card">
         <div className="lp-head"><h2>KPI theo tuần báo cáo</h2><Link onClick={() => jump('v4-journals')}>Xem nhật ký</Link></div>
-        <div className="lp-chart-score"><strong className="lp-value">{number(p.kpi)}</strong>{p.kpi != null && <span>/100 · Kết quả gần nhất</span>}</div>
+        <div className="lp-chart-score" aria-live="polite" aria-atomic="true">
+          <strong key={selectedJournal?.id ?? 'latest'} className="lp-value">{number(chartScore)}</strong>
+          {chartScore != null && <span>/100 · {selectedJournal?.period_label ?? 'Kết quả gần nhất'}</span>}
+          {gap != null && <span className="lp-delta" data-met={gap >= 0}>
+            {gap === 0 ? 'Đạt mục tiêu' : gap > 0 ? 'Vượt '+number(gap)+' điểm' : 'Còn thiếu '+number(-gap)+' điểm'}
+          </span>}
+        </div>
         <KpiChart mode="line" personal target={target} selectedPeriod={selectedPeriod}
           onSelectPeriod={id => {
             if (!journalRows.some(j => j.id === id)) setJournalFilter('all');
-            setSelectedPeriod(id);
+            selectWeek(id);
           }} rows={journals.map(j => ({period_code:j.id,label:j.period_label,due:j.due_at,count:journalValue(j) == null ? 0 : 1,value:journalValue(j)}))}/>
       </Panel>
       <Panel className="lp-card lp-progress-card" id="v4-progress">
@@ -206,7 +216,7 @@ export function LearnerPerformanceDetail({ detail: d, workspace, courses, filter
       <div className="lp-head lp-table-head"><h2>Nhật ký theo tuần báo cáo</h2><select data-report-filter aria-label="Trạng thái nhật ký" value={journalFilter} onChange={e => {setJournalFilter(e.target.value); setSelectedPeriod(undefined)}}><option value="all">Tất cả trạng thái</option><option value="published">Đã công bố KPI</option><option value="unpublished">Chưa công bố KPI</option>{[...new Set(journals.map(j => j.status))].map(s => <option key={s}>{s}</option>)}</select></div>
       <div className="lp-table-wrap" role="region" aria-label="Bảng nhật ký theo tuần" tabIndex={0}><table><thead><tr><th>Tuần báo cáo</th><th>Khóa học</th><th>Hạn nộp</th><th>Nhật ký</th><th>Công bố KPI</th><th>Điểm</th><th><span className="sr-only">Thao tác</span></th></tr></thead><tbody key={journalFilter}>
         {journalRows.map(j => <tr key={j.id} data-linked={selectedPeriod === j.id || undefined}><td>{journalValue(j) != null && journals.slice(-12).includes(j)
-          ? <button type="button" className="ssi-period" aria-pressed={selectedPeriod===j.id} onClick={() => setSelectedPeriod(j.id)}>{j.period_label}</button>
+          ? <button type="button" className="ssi-period" aria-pressed={selectedPeriod===j.id} onClick={() => selectWeek(j.id)}>{j.period_label}</button>
           : <strong>{j.period_label}</strong>}{journalRange(j,workspace) && <small>{journalRange(j,workspace)}</small>}</td><td>{courseName(j.course_id)}</td><td>{shortDate(j.due_at,true)}</td><td><StatusTag label={j.status} tone={mapWorkflowTone(j.status)}/></td><td><StatusTag label={j.kpi_published ? 'Đã công bố' : 'Chưa công bố'} tone={j.kpi_published ? 'success' : 'neutral'}/></td><td><strong>{journalValue(j) == null ? '—' : score(journalValue(j),100)}</strong></td><td><Link onClick={() => onOpenCourse(j.course_id,'journal_kpi',j.id)}>Xem chi tiết</Link></td></tr>)}
         {!journalRows.length && <tr><td colSpan={7} className="lp-empty">Không có nhật ký phù hợp bộ lọc.</td></tr>}
       </tbody></table></div><p className="lp-table-footer">{journalRows.length} nhật ký</p>
