@@ -1,3 +1,4 @@
+import { needsAttendanceReview } from '../../utils/attendance';
 import { NavigationRail } from './NavigationRail';
 import { SystemSearch, type SearchTarget } from './SystemSearch';
 import { AccountDialog, accountInitials } from '../common/ProfileSettingsView';
@@ -172,8 +173,9 @@ export const AppShell: React.FC<AppShellProps> = ({
       badgeCount = state.attendance.filter(
         (a) =>
           !a.archived &&
-          (a.checkInStatus === 'Chờ duyệt' || a.checkOutStatus === 'Chờ duyệt')
-      ).length + (state.workSchedules||[]).filter(r=>r.status==='pending').length;
+          needsAttendanceReview(a)
+      ).length + (state.workSchedules || []).filter(r => r.status === 'pending').length
+        + (state.workExceptions || []).filter(r => r.status === 'pending').length;
     } else if (item.key === 'approvals') {
       badgeCount = state.approvals.filter(
         (a) => inboxState(state,a.sourceKind,a.id)==="active" && (a.status === "Chờ duyệt" || a.status === "Đã gửi")

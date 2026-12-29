@@ -1,3 +1,4 @@
+import { needsAttendanceReview } from '../../utils/attendance';
 import { inboxState } from '../common/InboxActions';
 import { AdminSupportInbox } from './AdminSupportInbox';
 import {MetricCard} from '../v4/Primitives';
@@ -115,9 +116,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ state, actor, on
         (a) =>
           !a.archived &&
           visibleIds.has(a.userId) &&
-          (a.checkInStatus === 'Chờ duyệt' ||
-            a.checkOutStatus === 'Chờ duyệt' ||
-            a.adjustmentRequest?.status === 'Chờ xử lý')
+          needsAttendanceReview(a)
       ).length,
     [state.attendance, visibleIds]
   );

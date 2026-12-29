@@ -4,6 +4,7 @@ import { DEFAULT_SHIFT_CONFIG } from '../../../shared/time';
 import { activeWorkSchedule, DEFAULT_WORK_DAYS, isScheduledWorkday } from '../../../shared/work-schedule';
 import { compactWorkDays, LearnerWorkRequests, type WorkRequestMode } from './LearnerWorkRequests';
 import { AttendanceRecord, LmsStoreState, UserProfile } from '../../types/lms';
+import { hasConfirmedAttendance, needsAttendanceReview } from '../../utils/attendance';
 import { apiClient } from '../../services/apiClient';
 import { serverNow } from '../../services/serverClock';
 import {
@@ -96,8 +97,8 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({ recordId,
   );
 
   const monthRecords = myRecords.filter(record => record.date.startsWith(serverToday.slice(0,7)));
-  const confirmedDays = monthRecords.filter((record) => record.checkInStatus === 'Đã xác nhận' && record.checkOutStatus === 'Đã xác nhận');
-  const pendingDays = monthRecords.filter((record) => record.checkInStatus === 'Chờ duyệt' || record.checkOutStatus === 'Chờ duyệt');
+  const confirmedDays = monthRecords.filter(hasConfirmedAttendance);
+  const pendingDays = monthRecords.filter(needsAttendanceReview);
   const onTimeDays = confirmedDays.filter((record) => record.conclusion === 'Đúng giờ');
   const lateDays = confirmedDays.filter((record) => record.conclusion === 'Trễ');
   const todayRecord = useMemo(
@@ -177,8 +178,8 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({ recordId,
   const sysTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date(serverNow()));
   const history = myRecords.filter(r => {
     if (historyFilter === 'all') return true;
-    if (historyFilter === 'confirmed') return r.checkInStatus === 'Đã xác nhận' && r.checkOutStatus === 'Đã xác nhận';
-    if (historyFilter === 'pending') return [r.checkInStatus, r.checkOutStatus].includes('Chờ duyệt');
+    if (historyFilter === 'confirmed') return hasConfirmedAttendance(r);
+    if (historyFilter === 'pending') return needsAttendanceReview(r);
     if (historyFilter === 'rejected') return [r.checkInStatus, r.checkOutStatus].includes('Từ chối');
     return [r.checkInStatus, r.checkOutStatus].includes('Chưa bấm');
   });

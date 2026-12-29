@@ -69,7 +69,7 @@ test("learner votes a weekly schedule; admin approves, mentor rejects a change a
       .getByRole("row")
       .filter({ hasText: f.learner.username });
     await adminRow
-      .getByRole("button", { name: "Xem xét lịch", exact: true })
+      .getByRole("button", { name: "Xử lý", exact: true })
       .click();
     let dialog = admin.getByRole("dialog", {
       name: "Duyệt đề xuất lịch đi làm",
@@ -114,7 +114,7 @@ test("learner votes a weekly schedule; admin approves, mentor rejects a change a
     await mentor
       .getByRole("row")
       .filter({ hasText: f.learner.username })
-      .getByRole("button", { name: "Xem xét lịch", exact: true })
+      .getByRole("button", { name: "Xử lý", exact: true })
       .click();
     dialog = mentor.getByRole("dialog", {
       name: "Duyệt đề xuất lịch đi làm",

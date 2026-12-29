@@ -30,11 +30,24 @@ test('an active account without enrollment can request a schedule, clock in/out 
     const final = await row<{ revision: number; self_clock_in: string; self_clock_out: string }>(
       rootDb.from('attendance_records').select('revision,self_clock_in,self_clock_out').eq('id', record.id).single(),
     );
-    const verify = { expectedRevision: final.revision, checkInStatus: 'Đã xác nhận', checkOutStatus: 'Đã xác nhận',
+    const adjustment = await api(learner, '/attendance/' + record.id + '/correction-request', 'POST', {
+      requestedIn: final.self_clock_in, requestedOut: final.self_clock_out, reason: 'QA đối chiếu giờ thực tế',
+    });
+    assert.equal(adjustment.status, 201);
+    const {correction} = await adjustment.json();
+    const verify = { expectedRevision: final.revision + 1, checkInStatus: 'Đã xác nhận', checkOutStatus: 'Đã xác nhận',
       conclusionMode: 'schedule', verifiedClockIn: final.self_clock_in, verifiedClockOut: final.self_clock_out,
       evidence: 'QA đối soát tài khoản', reason: 'QA chấm công độc lập' };
     assert.equal((await api(fixture.mentor, `/attendance/${record.id}/verify`, 'POST', verify)).status, 404);
-    assert.equal((await api(fixture.admin, `/attendance/${record.id}/verify`, 'POST', verify)).status, 200);
+    assert.equal((await api(fixture.admin, '/attendance/' + record.id + '/verify', 'POST', {
+      ...verify, expectedRevision: final.revision,
+    })).status, 409);
+    assert.equal((await api(fixture.admin, '/attendance/' + record.id + '/verify', 'POST', verify)).status, 200);
+    const handled = await row<{status: string; handled_by: string}>(
+      rootDb.from('attendance_correction_requests').select('status,handled_by').eq('id', correction.id).single(),
+    );
+    assert.equal(handled.status, 'Đã xử lý');
+    assert.equal(handled.handled_by, fixture.admin.id);
     const workspace = await (await api(learner, '/workspace')).json();
     assert.equal(workspace.memberships.length, 0);
     assert.equal(workspace.enrollments.length, 0);

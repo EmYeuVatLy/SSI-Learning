@@ -49,7 +49,7 @@ const enrollments=courses.flatMap(c=>learnerIds.map(user_id=>({course_id:c.id,us
 const memberships=learnerIds.map((user_id,i)=>({id:'membership-'+i,user_id,intake_id:intake.id,is_current:true,status:'Đang tham gia',revision:1,internship_start_date:'2026-12-01',training_start_date:'2026-12-01',roadmap_start_date:'2026-12-01',end_date:'2027-03-31'}));
 const {materials,materialProgress,assignments,submissions,seedAttempts,attendanceRecords,checklistItems,weeklyJournals}=createResultsFixture(iso,intake.id);
 const approvalPreview=createApprovalPreview(weeklyJournals,checklistItems);
-const attendancePreview=createAttendancePreview(attendanceRecords,intake.id);
+const attendancePreview=createAttendancePreview(attendanceRecords,intake.id,profiles);
 const quiz={id:'quiz-1',course_id:'m1',title:'Bài kiểm tra 1',description:'Kiểm tra kiến thức nền tảng',due_at:'2026-12-23T10:30:00Z',opens_at:'2026-12-12T01:00:00Z',created_at:iso,duration_minutes:15,max_attempts:2,max_score:100,pass_threshold:70,weight:20,is_hidden_score:false,allow_review_answers:false,shuffle_questions:false};
 // Sample training sessions share the same workspace as courses, grades and calendar.
 const trainingSessions=[
@@ -93,6 +93,9 @@ const who=profiles.find(p=>p.role===role);
   const syncInbox = createPreviewInbox(role, me.id);
   const inboxStates = new Map();
   const token = () => ['qa', role, revision, sharedRevision, Math.floor(Date.now()/60000)].join('-');
+  const visibleAttendance = () => role === 'learner' ? attendanceRecords.filter(r => r.user_id === me.id) : attendanceRecords;
+  const confirmedCount = conclusion => visibleAttendance().filter(a => !a.archived && a.check_in_status === 'Đã xác nhận'
+    && a.check_out_status === 'Đã xác nhận' && a.conclusion === conclusion).length;
   const workspace=()=>{
    const data = {
    currentUser:me, backendStatus:health, serverVnNow:previewVietnamNow(), syncToken:token(),
@@ -103,7 +106,7 @@ const who=profiles.find(p=>p.role===role);
    materialProgress,
    quizzes,questions,...managementPreview.scope(role,me.id),
    ...examPreview.scope(role,me.id),
-   assignments,submissions,attendanceRecords,checklistItems:role==='learner'?checklistItems.filter(i=>i.learner_id===me.id):checklistItems,
+   assignments,submissions,attendanceRecords:visibleAttendance(),checklistItems:role==='learner'?checklistItems.filter(i=>i.learner_id===me.id):checklistItems,
    ...attendancePreview.scope(role,me.id),
    ...settingsPreview.scope(role),
    trainingSessions,calendarEntries:personalCalendarEntries,
@@ -183,7 +186,7 @@ let body,status=200;
    else if(path==='/api/workspace/updates')body={changed:u.searchParams.get('since')!==token(),syncToken:token(),serverVnNow:previewVietnamNow()};
    else if(path==='/api/time')body={serverUtcIso:isoNow()};
    else if(path==='/api/performance')body=previewPerformance(workspace(),u.searchParams);
-   else if(path==='/api/reports/summary')body={intakes:[intake],summaryRows:[{intakeId:intake.id,intakeCode:intake.code,intakeName:intake.name,intakeStatus:intake.status,activeLearners:memberships.filter(m=>m.status==='Đang tham gia').length,totalLearners:memberships.length,attendanceConfirmedOnTime:attendanceRecords.filter(a=>a.conclusion==='Đúng giờ').length,attendanceConfirmedLate:attendanceRecords.filter(a=>a.conclusion==='Trễ').length,avgPublishedKpiPercent:weeklyJournals.at(-1).kpi_summary.overallPercent}],asOf:iso,historical:false,limitations:''};
+   else if(path==='/api/reports/summary')body={intakes:[intake],summaryRows:[{intakeId:intake.id,intakeCode:intake.code,intakeName:intake.name,intakeStatus:intake.status,activeLearners:memberships.filter(m=>m.status==='Đang tham gia').length,totalLearners:memberships.length,attendanceConfirmedOnTime:confirmedCount('Đúng giờ'),attendanceConfirmedLate:confirmedCount('Trễ'),avgPublishedKpiPercent:weeklyJournals.at(-1).kpi_summary.overallPercent}],asOf:iso,historical:false,limitations:''};
    else if(role==='learner'&&((path==='/api/calendar-entries'&&method==='POST')||(path.startsWith('/api/calendar-entries/')&&['PATCH','DELETE'].includes(method)))){
      const entryId=path==='/api/calendar-entries'?null:path.slice('/api/calendar-entries/'.length);
      const index=entryId?personalCalendarEntries.findIndex(e=>e.id===entryId&&e.owner_id===me.id):-1;

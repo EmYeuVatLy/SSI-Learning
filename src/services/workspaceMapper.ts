@@ -466,9 +466,11 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     const rid = String(rec.id);
     const uid = String(rec.user_id);
     const prof = userById.get(uid);
-    const corr = rawCorrections.find((cr) => String(cr.attendance_id) === rid);
+    const corr = rawCorrections.filter(cr => cr.attendance_id === rid)
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
     const logs = rawAttAudit
       .filter((al) => String(al.attendance_id) === rid)
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
       .map((al) => ({
         id: String(al.id),
         timestamp: formatVnDateTime(String(al.created_at)),

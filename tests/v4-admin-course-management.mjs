@@ -94,6 +94,7 @@ try{
 
   await admin.goto(A+'/quan-tri/cham-cong');
   const row=admin.getByRole('row').filter({hasText:'15/12/2026'});
+  await row.getByRole('button',{name:'Thao tác khác'}).click();
   await row.getByRole('button',{name:'Sửa bản khai'}).click();
   await dialog.getByLabel('Giờ vào tự khai',{exact:true}).fill('08:10');
   await dialog.getByLabel('Lý do điều chỉnh').fill('QA đối chiếu bản khai');

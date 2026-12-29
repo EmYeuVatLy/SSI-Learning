@@ -58,7 +58,7 @@ test("phone learner requests a holiday exception and assigned mentor approves th
     await mentor
       .getByRole("row")
       .filter({ hasText: f.learner.username })
-      .getByRole("button", { name: "Xem xét ngoại lệ", exact: true })
+      .getByRole("button", { name: "Xử lý", exact: true })
       .click();
     const dialog = mentor.getByRole("dialog", {
       name: "Duyệt ngoại lệ đi làm",

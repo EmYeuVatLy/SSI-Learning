@@ -11,7 +11,7 @@ const nowVN = () => {
 const defaultShift = {shiftName:'Ca hành chính chi nhánh',shiftStart:'08:00',shiftEnd:'17:00',lateThreshold:'08:05',minAttendancePercent:85};
 export { nowVN as previewVietnamNow };
 
-export function createAttendancePreview(attendanceRecords, intakeId) {
+export function createAttendancePreview(attendanceRecords, intakeId, profiles) {
   const shift={...defaultShift};
   const base = { learner_id:'learner-1',intake_id:intakeId,membership_id:'membership-0',status:'approved',reviewed_by:'mentor-1',
     reviewed_at:'2026-12-13T04:00:00Z',review_note:'',revision:2,created_at:'2026-12-13T01:00:00Z' };
@@ -40,7 +40,7 @@ export function createAttendancePreview(attendanceRecords, intakeId) {
     if(method!=='POST'||!path.startsWith('/api/attendance/'))return null;
     const {date,time,isoUtc}=nowVN();
     const learner=role==='learner';
-    const newRequest={learner_id:userId,intake_id:intakeId,membership_id:'membership-0',status:'pending',reviewed_by:null,reviewed_at:null,review_note:'',revision:1,created_at:isoUtc};
+    const newRequest={learner_id:userId,intake_id:null,membership_id:null,status:'pending',reviewed_by:null,reviewed_at:null,review_note:'',revision:1,created_at:isoUtc};
     if(path==='/api/attendance/work-schedules'&&learner){
       const d=data.weekdays, note=String(data.note||'').trim();
       if(!Array.isArray(d)||!d.length||d.some(n=>!Number.isInteger(n)||n<1||n>7)||new Set(d).size!==d.length||!validDate(data.effectiveFrom)||data.effectiveFrom<date||note.length>1000)return fail('Kiểm tra các thứ đi làm, ngày bắt đầu và ghi chú.');
@@ -85,7 +85,7 @@ export function createAttendancePreview(attendanceRecords, intakeId) {
       if(path.endsWith('/clock-in')){
         if(record)return reply({record},200,false);
         if(!scheduled(userId,date))return fail('Hôm nay nằm ngoài lịch đi làm đã duyệt.');
-        record={id:randomUUID(),user_id:userId,intake_id:intakeId,work_date:date,shift_name:shift.shiftName,shift_start:shift.shiftStart,
+        record={id:randomUUID(),user_id:userId,intake_id:null,work_date:date,shift_name:shift.shiftName,shift_start:shift.shiftStart,
           shift_end:shift.shiftEnd,late_threshold:shift.lateThreshold,self_clock_in:time,self_clock_out:null,verified_clock_in:null,verified_clock_out:null,
           check_in_status:'Chờ duyệt',check_out_status:'Chưa bấm',conclusion:'Chưa xác nhận',late_minutes:0,archived:false,revision:1};
         attendanceRecords.push(record);return reply({record});
@@ -93,6 +93,56 @@ export function createAttendancePreview(attendanceRecords, intakeId) {
       if(!record)return fail('Bạn chưa bắt đầu ca.');
       if(record.self_clock_out)return reply({record},200,false);
       Object.assign(record,{self_clock_out:time,check_out_status:'Chờ duyệt',revision:record.revision+1});
+      return reply({record});
+    }
+    function log(record, action, before, reason) {
+      record.updated_at = isoUtc;
+      attendanceAuditLogs.unshift({
+        id:randomUUID(), attendance_id:record.id, actor_id:userId, actor_name:'Quản trị SSI',
+        action, before_state:before, after_state:JSON.stringify(record), reason, created_at:isoUtc
+      });
+    }
+    if (path === '/api/attendance/manual') {
+      const {userId:person, workDate, clockIn, clockOut} = data;
+      const reason = String(data.reason || '').trim();
+      const evidence = String(data.evidence || '').trim();
+      if (role !== 'admin' || person === userId) return fail('Không được bổ sung công.',403);
+      if (!profiles.some(p => p.id === person && p.role === 'learner')) return fail('Không tìm thấy học viên.',404);
+      if (!validDate(workDate) || workDate > date || !validTime(clockIn)
+        || (clockOut != null && (!validTime(clockOut) || clockOut < clockIn))
+        || (workDate === date && (clockIn > time || clockOut > time))
+        || reason.length < 3 || evidence.length < 3) return fail('Kiểm tra ngày, giờ, căn cứ và lý do bổ sung.');
+      if (attendanceRecords.some(r => r.user_id === person && r.work_date === workDate && !r.archived))
+        return fail('Ngày này đã có công.',409);
+      const record = {
+        id:randomUUID(), user_id:person, intake_id:null, work_date:workDate, shift_name:shift.shiftName,
+        shift_start:shift.shiftStart, shift_end:shift.shiftEnd, late_threshold:shift.lateThreshold,
+        self_clock_in:clockIn, self_clock_out:clockOut ?? null, verified_clock_in:null, verified_clock_out:null,
+        check_in_status:'Chờ duyệt', check_out_status:clockOut ? 'Chờ duyệt' : 'Chưa bấm',
+        conclusion:'Chưa xác nhận', late_minutes:0, evidence, decision_reason:reason,
+        archived:false, revision:1, created_at:isoUtc
+      };
+      attendanceRecords.push(record);
+      log(record, 'Bổ sung công, chưa xác nhận', 'Chưa có', reason);
+      return reply({record},201);
+    }
+    const archive = path.match(/^\/api\/attendance\/([^/]+)\/archive$/);
+    if (archive) {
+      const record = attendanceRecords.find(r => r.id === archive[1]);
+      if (role !== 'admin' || record?.user_id === userId) return fail('Không được xử lý bản ghi này.',403);
+      if (!record) return fail('Không tìm thấy bản ghi.',404);
+      if (record.revision !== data.expectedRevision) return fail('Bản ghi đã thay đổi.',409);
+      if (typeof data.archived !== 'boolean' || String(data.reason || '').trim().length < 3) return fail('Cần lý do.');
+      if (!data.archived && attendanceRecords.some(r => r.id !== record.id && !r.archived
+        && r.user_id === record.user_id && r.work_date === record.work_date)) return fail('Đã có bản ghi mới.',409);
+      const before = JSON.stringify(record);
+      Object.assign(record, {
+        archived:data.archived, archived_at:data.archived ? isoUtc : null, archived_by:data.archived ? userId : null,
+        verified_clock_in:null, verified_clock_out:null, check_in_status:record.self_clock_in ? 'Chờ duyệt' : 'Chưa bấm',
+        check_out_status:record.self_clock_out ? 'Chờ duyệt' : 'Chưa bấm', conclusion:'Chưa xác nhận',
+        revision:record.revision + 1
+      });
+      log(record, data.archived ? 'Lưu trữ' : 'Khôi phục, cần duyệt lại', before, data.reason);
       return reply({record});
     }
     const verify=path.match(/^\/api\/attendance\/([^/]+)\/verify$/);
@@ -105,13 +155,23 @@ export function createAttendancePreview(attendanceRecords, intakeId) {
       const validStatuses=['Chờ duyệt','Đã xác nhận','Từ chối','Chưa bấm'];
       const inTime=data.verifiedClockIn||null,outTime=data.verifiedClockOut||null;
       if(!validStatuses.includes(data.checkInStatus)||!validStatuses.includes(data.checkOutStatus)||!['schedule','admin_ontime','admin_late'].includes(data.conclusionMode)||
-      (data.checkInStatus==='Đã xác nhận'&&!validTime(inTime))||(data.checkOutStatus==='Đã xác nhận'&&!validTime(outTime))||(inTime&&outTime&&inTime>outTime)||
-      record.work_date>date||(record.work_date===date&&(inTime>time||outTime>time))||String(data.evidence||'').trim().length<2||String(data.reason||'').trim().length<3||
-      (data.conclusionMode==='admin_late'&&(!Number.isInteger(data.lateMinutesOverride)||data.lateMinutesOverride<1)))return fail('Kiểm tra dữ liệu xác nhận.');
+      (data.checkInStatus==='Đã xác nhận'&&!validTime(inTime))||(data.checkOutStatus==='Đã xác nhận'&&(!record.self_clock_out||!validTime(outTime)))||(inTime&&outTime&&inTime>outTime)||
+      record.work_date>date||(record.work_date===date&&(inTime>time||outTime>time))||String(data.evidence||'').trim().length<3||String(data.reason||'').trim().length<3||
+      (data.checkInStatus==='Đã xác nhận'&&data.conclusionMode==='admin_late'&&(!Number.isInteger(data.lateMinutesOverride)||data.lateMinutesOverride<1)))return fail('Kiểm tra dữ liệu xác nhận.');
       const before=JSON.stringify(record),minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
-      const late=data.checkInStatus!=='Đã xác nhận'?0:data.conclusionMode==='admin_late'?data.lateMinutesOverride:data.conclusionMode==='admin_ontime'?0:Math.max(0,minutes(inTime)-minutes(record.late_threshold));
-      Object.assign(record,{check_in_status:data.checkInStatus,check_out_status:data.checkOutStatus,verified_clock_in:data.checkInStatus==='Đã xác nhận'?inTime:null,verified_clock_out:data.checkOutStatus==='Đã xác nhận'?outTime:null,check_in_conclusion_mode:data.conclusionMode,late_minutes:late,conclusion:data.checkInStatus==='Đã xác nhận'?(late?'Trễ':'Đúng giờ'):'Chưa xác nhận',evidence:data.evidence,decision_reason:data.reason,revision:record.revision+1});
-      attendanceAuditLogs.unshift({id:randomUUID(),attendance_id:record.id,actor_id:userId,actor_name:'Quản trị SSI',action:'Xác nhận công',before_state:before,after_state:JSON.stringify(record),reason:data.reason,created_at:isoUtc});
+      const acceptedIn=data.checkInStatus==='Đã xác nhận'&&data.checkOutStatus!=='Từ chối';
+      const late=!acceptedIn?0:data.conclusionMode==='admin_late'?data.lateMinutesOverride:data.conclusionMode==='admin_ontime'?0:Math.max(0,minutes(inTime)-minutes(record.late_threshold));
+      Object.assign(record,{check_in_status:data.checkInStatus,check_out_status:data.checkOutStatus,verified_clock_in:data.checkInStatus==='Đã xác nhận'?inTime:null,verified_clock_out:data.checkOutStatus==='Đã xác nhận'?outTime:null,check_in_conclusion_mode:data.conclusionMode,late_minutes:late,conclusion:acceptedIn?(late?'Trễ':'Đúng giờ'):'Chưa xác nhận',evidence:data.evidence,decision_reason:data.reason,revision:record.revision+1});
+      log(record, 'Xác nhận / Điều chỉnh bảng công', before, data.reason);
+      for (const request of attendanceCorrections) {
+        if (request.attendance_id !== record.id || request.status !== 'Chờ xử lý') continue;
+        const statuses = [request.requested_in && record.check_in_status, request.requested_out && record.check_out_status].filter(Boolean);
+        if (statuses.some(s => s === 'Từ chối') || statuses.every(s => s === 'Đã xác nhận')) {
+          request.status = statuses.includes('Từ chối') ? 'Từ chối' : 'Đã xử lý';
+          request.handled_by = userId;
+          request.handled_at = isoUtc;
+        }
+      }
       return reply({record});
     }
     const direct=path.match(/^\/api\/attendance\/([^/]+)\/correct$/);
@@ -123,18 +183,20 @@ export function createAttendancePreview(attendanceRecords, intakeId) {
       if(record.revision!==data.expectedRevision)return fail('Bản ghi đã thay đổi.',409);
       if(!validTime(data.clockIn)||(data.clockOut&&(!validTime(data.clockOut)||data.clockOut<data.clockIn))||record.work_date>date||(record.work_date===date&&(data.clockIn>time||data.clockOut>time))||String(data.reason||'').trim().length<3)return fail('Kiểm tra giờ và lý do.');
       const before=JSON.stringify({clockIn:record.self_clock_in,clockOut:record.self_clock_out,conclusion:record.conclusion});
-      Object.assign(record,{self_clock_in:data.clockIn,self_clock_out:data.clockOut||null,verified_clock_in:null,verified_clock_out:null,check_in_status:'Chờ duyệt',check_out_status:data.clockOut?'Chờ duyệt':'Chưa bấm',conclusion:'Chưa xác nhận',late_minutes:0,evidence:null,decision_reason:null,revision:record.revision+1});
+      Object.assign(record,{self_clock_in:data.clockIn,self_clock_out:data.clockOut||null,verified_clock_in:null,verified_clock_out:null,check_in_status:'Chờ duyệt',check_out_status:data.clockOut?'Chờ duyệt':'Chưa bấm',conclusion:'Chưa xác nhận',revision:record.revision+1});
       attendanceAuditLogs.unshift({id:randomUUID(),attendance_id:record.id,actor_id:userId,actor_name:'Quản trị SSI',action:'Sửa bản khai',before_state:before,after_state:JSON.stringify({clockIn:record.self_clock_in,clockOut:record.self_clock_out,conclusion:record.conclusion}),reason:data.reason.trim(),created_at:isoUtc});
       return reply({record});
     }
     const correctionPath=path.match(/^\/api\/attendance\/([^/]+)\/correction-request$/);
     if(learner&&correctionPath){
-      const record=attendanceRecords.find(r=>r.id===correctionPath[1]&&r.user_id===userId);
+      const record=attendanceRecords.find(r=>r.id===correctionPath[1]&&r.user_id===userId&&!r.archived);
       if(!record)return fail('Không tìm thấy bản ghi chấm công.',404);
       const reason=String(data.reason||'').trim(), start=data.requestedIn||record.self_clock_in;
       if(reason.length<5||(!data.requestedIn&&!data.requestedOut)||[data.requestedIn,data.requestedOut].some(t=>t&&!validTime(t))||
         (data.requestedOut&&start&&data.requestedOut<start))return fail('Kiểm tra giờ và lý do điều chỉnh.');
       const correction={id:randomUUID(),attendance_id:record.id,requester_id:userId,requested_in:data.requestedIn||null,requested_out:data.requestedOut||null,reason,status:'Chờ xử lý',created_at:isoUtc};
+      record.revision++;
+      record.updated_at = isoUtc;
       attendanceCorrections.unshift(correction);return reply({correction},201);
     }
     return null;
