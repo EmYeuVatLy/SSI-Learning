@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { QuizQuestionInput } from '../../services/apiClient';
 
@@ -31,6 +32,7 @@ export function QuizQuestionEditor({question:q,index,change,remove}:Props) {
   const patch=(value:Partial<QuizQuestionInput>)=>change({...q,...value});
   const single=q.questionType==='single_choice';
   const number=index+1;
+  const addedOption = useRef<number | null>(null);
   return <section className="quiz-editor">
     <div className="quiz-editor-head">
       <h4>Câu {number}</h4>
@@ -63,17 +65,22 @@ export function QuizQuestionEditor({question:q,index,change,remove}:Props) {
           {q.options.map((value,i)=>{
             const letter=String.fromCharCode(65+i);
             const selected=q.correctIndices.includes(i);
-            return <div key={i} data-selected={selected}>
+            return <div key={i} data-selected={selected} data-added={addedOption.current === i || undefined}>
               <label><input type={single?'radio':'checkbox'} name={'correct-'+number}
                 checked={selected} aria-label={'Đáp án đúng '+letter+' câu '+number}
                 onChange={()=>patch({correctIndices:single?[i]:selected?q.correctIndices.filter(n=>n!==i):[...q.correctIndices,i]})}/>{letter}</label>
-              <input type="text" value={value} aria-label={'Lựa chọn '+letter+' câu '+number} placeholder={'Lựa chọn '+letter}
+              <input type="text" value={value} ref={input => {
+                if (input && addedOption.current === i) {
+                  addedOption.current = null;
+                  input.focus();
+                }
+              }} aria-label={'Lựa chọn '+letter+' câu '+number} placeholder={'Lựa chọn '+letter}
                 onChange={e=>patch({options:q.options.map((opt,n)=>i===n?e.target.value:opt)})}/>
             </div>;
           })}
         </div>
         {q.options.length<26&&<button className="v4-btn" type="button" aria-label={remove?'Thêm lựa chọn câu '+number:'+ Thêm lựa chọn'}
-          onClick={()=>patch({options:[...q.options,'']})}><Plus size={16}/> Thêm lựa chọn</button>}
+          onClick={()=>{addedOption.current=q.options.length;patch({options:[...q.options,'']})}}><Plus size={16}/> Thêm lựa chọn</button>}
       </fieldset>}
   </section>;
 }

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Check, LogOut, ShieldCheck, UserRound } from 'lucide-react';
 import type { LmsStoreState, UserProfile } from '../../types/lms';
 import { ApiError, apiClient } from '../../services/apiClient';
@@ -160,6 +160,15 @@ export function AccountDialog(props: AccountProps) {
   const { actor, state, preview, initialPage, close, logout, onNotify, onPasswordChanged } = props;
   const [page, setPage] = useState<AccountPage>(initialPage);
   const [busy, setBusy] = useState(false);
+  const choices = useRef<HTMLDivElement>(null);
+  const previousPage = useRef(page);
+  useEffect(() => {
+    if (page === 'menu' && previousPage.current !== 'menu') {
+      const index = previousPage.current === 'profile' ? 0 : 1;
+      choices.current?.querySelectorAll('button')[index]?.focus({preventScroll:true});
+    }
+    previousPage.current = page;
+  }, [page]);
   const back = () => setPage('menu');
   const title = page === 'menu' ? 'Tài khoản' : page === 'profile' ? 'Hồ sơ cá nhân' :
     preview ? 'Đổi mật khẩu (mô phỏng)' : 'Đổi mật khẩu';
@@ -172,7 +181,7 @@ export function AccountDialog(props: AccountProps) {
       <div className="account-body">
         <Identity actor={actor} profile={page === 'profile'}/>
         {page === 'menu' ? (
-          <div className="account-choices">
+          <div className="account-choices" ref={choices}>
             <button type="button" onClick={() => setPage('profile')}><UserRound/>Hồ sơ cá nhân</button>
             <button type="button" onClick={() => actor.mustChangePassword ? close() : setPage('password')}>
               <ShieldCheck/>Đổi mật khẩu

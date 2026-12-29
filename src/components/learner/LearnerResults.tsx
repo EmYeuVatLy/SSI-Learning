@@ -110,7 +110,7 @@ export const LearnerResults: React.FC<LearnerResultsProps> = ({ state, actor, on
       <div className="overflow-x-auto">
         <table className="ssi-grades w-full text-left border-collapse">
           <thead><tr><th>Thành phần</th><th>Khóa học</th><th>Loại</th><th>Tỷ trọng</th><th>Ngưỡng đạt</th><th>Điểm</th><th>Trạng thái</th></tr></thead>
-          <tbody>{rows.map(({cs,row}) => <tr key={cs.courseId+'-'+row.id}>
+          <tbody key={courseFilter} className="ssi-table-change">{rows.map(({cs,row}) => <tr key={cs.courseId+'-'+row.id}>
             <td data-label="Thành phần"><strong>{row.title}</strong>{row.feedback && !row.isHidden && <div className="v4-muted">{row.feedback}</div>}</td>
             <td data-label="Khóa học"><button type="button" className="v4-results-course-link" title={cs.courseName} onClick={() => onOpenCourse(cs.courseId)}>{courseDisplayName(cs.courseName)}</button></td>
             <td data-label="Loại">{row.kind}</td><td data-label="Tỷ trọng">{row.weight}%</td>

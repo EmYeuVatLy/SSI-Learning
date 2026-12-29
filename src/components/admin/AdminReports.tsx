@@ -219,7 +219,7 @@ export const AdminReports: React.FC<AdminReportsProps> = ({
       </div>
 
       {/* Filter + Security Notice */}
-      <div className="v4-strict-toolbar v4-strict-report-filters">
+      <div className="v4-strict-toolbar v4-strict-report-filters" data-report-filter>
         <div className="flex flex-wrap items-end gap-4">
           {!isManager && (
             <>

@@ -94,7 +94,7 @@ export function AdminApprovals({state, actor, onRunMutation}: AdminApprovalsProp
       {(['archive','trash'] as const).map(st => <button key={st} aria-pressed={shelf === st}
         onClick={() => changeTab(st)}>{st === 'archive' ? 'Lưu trữ' : 'Thùng rác'}</button>)}
     </div>
-    <div className="approval-filters">
+    <div className="approval-filters" data-report-filter>
       <label><Search size={16}/><input type="search" value={query} onChange={e => {setQuery(e.target.value);resetSelection();}}
         aria-label="Tìm hồ sơ" placeholder="Tìm hồ sơ"/></label>
       <select aria-label="Nhóm hồ sơ" value={category} onChange={e => {setCategory(e.target.value);resetSelection();}}>

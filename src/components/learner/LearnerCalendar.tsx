@@ -84,7 +84,7 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({ state, actor, 
   const [highlightedRegistrationId, setHighlightedRegistrationId] = useState<string | null>(null);
   React.useEffect(() => {
     if (searchDay && !searchDay.entryId) {
-      document.querySelector('[data-calendar-panel="day"]')?.scrollIntoView({ block: 'center' });
+      document.querySelector('[key={dayFocus + selectedCourseId} data-calendar-panel="day"]')?.scrollIntoView({ block: 'center' });
     }
   }, [searchDay]);
   const personal = entryVisibility === 'personal';
