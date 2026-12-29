@@ -37,8 +37,7 @@
   from { transform:scaleX(0) }
 }
 @media screen and (prefers-reduced-motion:no-preference) {
-  .ssi-sidebar { transition:width 160ms ease-out }
-  .ssi-sidebar.is-open, .ssi-notices, .system-search[open] .ss-frame,
+  .ssi-notices, .system-search[open] .ss-frame,
   .ssi-dialog:not([data-full-page]) > div:not(.account-sheet),
   .v4-calendar-jump-popover, .att-menu:popover-open { animation:ssi-open 160ms ease-out }
   .system-search[open]::backdrop, .sn-list, .account-sheet > div:last-child,

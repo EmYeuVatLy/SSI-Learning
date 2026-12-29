@@ -12,7 +12,7 @@ test('signed-out entry avoids workspace calls; a new authenticated tab loads wor
   tab.on('request',r=>{if(r.url().includes('/api/'))requests.push(new URL(r.url()).pathname);});
   await tab.goto(`/hoc-vien/khoa-hoc/${f.courseId}`);await expect(tab.getByRole('heading',{name:'Khóa kiểm thử tự động',exact:true})).toBeVisible();await tab.waitForTimeout(500);
   expect(requests).toEqual(['/api/workspace']);
-  await tab.getByRole('button',{name:'Thu gọn thanh bên',exact:true}).click();await expect(tab.getByRole('button',{name:'Mở rộng thanh bên',exact:true})).toBeVisible();
+  await tab.getByRole('button',{name:'Đóng menu điều hướng',exact:true}).click();await expect(tab.getByRole('button',{name:'Mở menu điều hướng',exact:true})).toBeVisible();
   expect(await tab.evaluate(()=>Object.keys(localStorage))).toEqual(['ssi-sidebar-collapsed']);
  }finally{await context.close();await f.cleanup();}
 });

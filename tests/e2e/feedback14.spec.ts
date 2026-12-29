@@ -20,7 +20,7 @@ test('notification bounds, menu, responsive grades, month picker and logout',asy
    await page.setViewportSize({width,height:850});
    if(width<1024){
     const open=page.getByRole('button',{name:'Mở menu điều hướng',exact:true});
-    await open.click();await page.getByRole('button',{name:'Thu gọn thanh bên'}).click();
+    await open.click();await page.getByRole('button',{name:'Đóng menu điều hướng'}).click();
     await expect(open).toHaveAttribute('aria-expanded','false');
    }
    const bell=page.getByRole('button',{name:'Thông báo',exact:true});

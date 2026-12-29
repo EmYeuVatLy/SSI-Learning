@@ -6,15 +6,6 @@
   font-size:15px;
   line-height:1.5;
 }
-.ssi-v4 .ssi-v4-brand { min-height:78px; padding-top:18px; padding-bottom:13px; }
-.ssi-v4 .ssi-v4-brand > div > div:last-child {font-size:12px;line-height:1.4}
-.ssi-v4 .ssi-sidebar nav {padding-top:4px}
-.ssi-v4 .ssi-sidebar nav a {font-size:14px;min-height:43px;white-space:normal;line-height:1.4; padding:10px 11px}
-.ssi-v4 .ssi-sidebar nav a span.truncate {white-space:normal;overflow:visible}
-.ssi-v4 .ssi-sidebar nav a[aria-current="page"] svg {color:#c8102e}
-.ssi-v4 .ssi-sidebar nav a .font-mono-num {background:#fbe9ee;color:#c8102e}
-.ssi-v4 .ssi-sidebar > div:last-child button {border-color:transparent;justify-content:flex-start;font-size:13px;padding:10px}
-.ssi-v4 .ssi-sidebar > div:last-child button:hover{background:#f4f6f9}
 .ssi-v4 .ssi-topbar {gap:12px}
 .ssi-v4 .ssi-topbar .ssi-search {width:235px}
 .ssi-v4 .ssi-topbar .ssi-search input {min-height:39px; padding-right:62px;font-size:14px}
@@ -118,7 +109,6 @@
 .ssi-v4-receipt-info div {display:grid;gap:4px}
 .ssi-v4-receipt-id {margin-top:12px;color:#58697d;font-size:13px}
 @media(max-width:1023px){
- .ssi-v4 .ssi-sidebar .ssi-v4-brand{min-height:78px}
  .ssi-v4 .ssi-topbar .ssi-search.is-open{width:auto}
  .ssi-v4 .ssi-exam-header.ssi-v4-exam-top{margin-inline:-12px;padding:12px 12px;position:relative}
  .ssi-v4 .ssi-exam-palette{top:8px}

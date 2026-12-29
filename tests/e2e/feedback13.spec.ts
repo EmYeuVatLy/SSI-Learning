@@ -20,7 +20,7 @@ async function course(page: Page) {
   await openQaCourse(page,f);
   await page.getByRole("tab", { name: "Đào tạo", exact: true }).click();
 }
-test("sidebar collapses, submission validates both fields and pending status is yellow", async ({
+test("icon rail toggles, submission validates both fields and pending status is yellow", async ({
   page,
 }) => {
   const created = await api(f.admin, "/assignments", "POST", {
@@ -34,13 +34,13 @@ test("sidebar collapses, submission validates both fields and pending status is 
     await page.locator("html").evaluate((e) => getComputedStyle(e).fontFamily),
   ).toContain("Segoe UI");
   await page
-    .getByRole("button", { name: "Thu gọn thanh bên", exact: true })
+    .getByRole("button", { name: "Đóng menu điều hướng", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Mở rộng thanh bên", exact: true }),
+    page.getByRole("button", { name: "Mở menu điều hướng", exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Mở rộng thanh bên", exact: true })
+    .getByRole("button", { name: "Mở menu điều hướng", exact: true })
     .click();
   await course(page);
   await page
