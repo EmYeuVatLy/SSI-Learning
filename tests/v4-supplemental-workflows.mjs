@@ -101,9 +101,10 @@ try {
  assert.equal((await post(L,enroll,{userIds:['learner-3']})).status,403);
  await admin.goto(A+'/quan-tri/nhan-su');
  await admin.getByRole('button',{name:'Ghi danh',exact:true}).click();d=admin.getByRole('dialog');
- await d.getByLabel('Chọn khóa học đích').selectOption('m1');
+ await d.getByRole('searchbox',{name:'Tìm khóa học'}).fill('M01-TTS');
+ await d.getByRole('group',{name:'Khóa học',exact:true}).getByRole('checkbox',{name:/M01-TTS/}).check();
  await d.getByRole('checkbox',{name:/Học viên QA 3/}).check();
- await d.getByRole('button',{name:'Xác nhận ghi danh (1 người)'}).click();await d.waitFor({state:'hidden'});
+ await d.getByRole('button',{name:'Xác nhận ghi danh',exact:true}).click();await d.waitFor({state:'hidden'});
  assert.equal((await post(A,enroll,{userIds:['learner-3']})).status,200);
  await goChecklist(admin,A,'quan-tri');
  assert.equal((await get(A,checklist)).items.filter(i=>i.rule_id===rule.id&&i.learner_id==='learner-3').length,1);

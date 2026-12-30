@@ -34,7 +34,7 @@ test('uploader sets PDF access, learner views pages on mobile and permissions ca
     async function openTraining() {
       await openQaCourse(mobile,f);
       await mobile.getByRole('tab',{name:'Đào tạo',exact:true}).click();
-      await expect(mobile.getByText('Tài liệu thử nghiệm',{exact:true})).toBeVisible();
+      await expect(mobile.locator('[id^="course-material-"]').getByText('Tài liệu thử nghiệm',{exact:true})).toBeVisible();
     }
     await openTraining();
     const download=mobile.getByRole('button',{name:'Tải tài liệu',exact:true});
