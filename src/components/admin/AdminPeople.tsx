@@ -274,7 +274,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
         <MetricCard label="Tài khoản hoạt động" value={[...visibleLearners,...metricStaff].filter(u=>!u.archivedAt&&u.accountStatus==='active').length} detail="Được phép truy cập" icon={<UserPlus size={17}/>}/>
       </div>
       {/* Search & Filter */}
-      <div className="v4-strict-toolbar">
+      <div className="v4-strict-toolbar" data-report-filter>
         <div className="relative w-72">
           <Search className="w-4 h-4 text-[#56657A] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -328,7 +328,7 @@ export const AdminPeople: React.FC<AdminPeopleProps> = ({ state, actor, onRunMut
                   <th className="py-3 px-4 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EEF1F6]">
+              <tbody key={JSON.stringify([roleFilter,cohortFilter,showArchived])} className="ssi-table-change divide-y divide-[#EEF1F6]">
                 {filteredLearners.map((u) => {
                   const enrolledCount = state.courses.filter((c) =>
                     c.enrolledUserIds.includes(u.id)

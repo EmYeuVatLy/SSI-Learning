@@ -21,6 +21,8 @@ import './design-system/calendar.css';
 import './design-system/attendance.css';
 import './design-system/learner-performance.css';
 import {PairAndroid} from './components/layout/InstantAlerts';
+import './design-system/tabs-progress.css';
+import './design-system/motion.css';
 import {setupPwa} from './services/pwa';
 import {AndroidDownloadPage, PwaControls} from './components/common/PwaControls';
 import {setupNative} from './services/native';

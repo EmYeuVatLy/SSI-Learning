@@ -4,6 +4,7 @@ import { DEFAULT_SHIFT_CONFIG } from '../../../shared/time';
 import { activeWorkSchedule, DEFAULT_WORK_DAYS, isScheduledWorkday } from '../../../shared/work-schedule';
 import { compactWorkDays, LearnerWorkRequests, type WorkRequestMode } from './LearnerWorkRequests';
 import { AttendanceRecord, LmsStoreState, UserProfile } from '../../types/lms';
+import { hasConfirmedAttendance, needsAttendanceReview } from '../../utils/attendance';
 import { apiClient } from '../../services/apiClient';
 import { serverNow } from '../../services/serverClock';
 import {
@@ -61,7 +62,6 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({ recordId,
   const shiftName = String(shiftCfg.shiftName || DEFAULT_SHIFT_CONFIG.shiftName);
   const shiftStart = String(shiftCfg.shiftStart || DEFAULT_SHIFT_CONFIG.shiftStart);
   const shiftEnd = String(shiftCfg.shiftEnd || DEFAULT_SHIFT_CONFIG.shiftEnd);
-  const lateThreshold = String(shiftCfg.lateThreshold || DEFAULT_SHIFT_CONFIG.lateThreshold);
 
   useEffect(() => {
     const t = window.setInterval(() => {
@@ -97,8 +97,8 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({ recordId,
   );
 
   const monthRecords = myRecords.filter(record => record.date.startsWith(serverToday.slice(0,7)));
-  const confirmedDays = monthRecords.filter((record) => record.checkInStatus === 'Đã xác nhận' && record.checkOutStatus === 'Đã xác nhận');
-  const pendingDays = monthRecords.filter((record) => record.checkInStatus === 'Chờ duyệt' || record.checkOutStatus === 'Chờ duyệt');
+  const confirmedDays = monthRecords.filter(hasConfirmedAttendance);
+  const pendingDays = monthRecords.filter(needsAttendanceReview);
   const onTimeDays = confirmedDays.filter((record) => record.conclusion === 'Đúng giờ');
   const lateDays = confirmedDays.filter((record) => record.conclusion === 'Trễ');
   const todayRecord = useMemo(
@@ -178,8 +178,8 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({ recordId,
   const sysTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date(serverNow()));
   const history = myRecords.filter(r => {
     if (historyFilter === 'all') return true;
-    if (historyFilter === 'confirmed') return r.checkInStatus === 'Đã xác nhận' && r.checkOutStatus === 'Đã xác nhận';
-    if (historyFilter === 'pending') return [r.checkInStatus, r.checkOutStatus].includes('Chờ duyệt');
+    if (historyFilter === 'confirmed') return hasConfirmedAttendance(r);
+    if (historyFilter === 'pending') return needsAttendanceReview(r);
     if (historyFilter === 'rejected') return [r.checkInStatus, r.checkOutStatus].includes('Từ chối');
     return [r.checkInStatus, r.checkOutStatus].includes('Chưa bấm');
   });
@@ -249,10 +249,6 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({ recordId,
           <div className="v4-attendance-info">
             <Info size={16}/><span>Giờ công chỉ được tính sau khi quản trị xác nhận.</span>
           </div>
-          <details className="v4-attendance-policy">
-            <summary>Quy định chấm công</summary>
-            <p>Ngưỡng trễ: {lateThreshold}. Mỗi ngày bắt đầu ca mới theo giờ Việt Nam. Quên bấm ra hôm trước vẫn được bắt đầu ca hôm nay. Giờ tự khai được gửi tới quản trị để xác nhận.</p>
-          </details>
           {actionMessage && <div role="alert" className="v4-attendance-warning">
             <p>{actionMessage}</p>
             <button type="button" disabled={submitting} className="v4-btn"
@@ -293,7 +289,7 @@ export const LearnerAttendance: React.FC<LearnerAttendanceProps> = ({ recordId,
         {history.length ? <div className="overflow-x-auto" role="region" aria-label="Lịch sử chấm công" tabIndex={0}>
           <table className="w-full text-left border-collapse">
             <thead><tr>{['Ngày','Giờ tự khai','Giờ xác nhận','Trạng thái','Kết luận','Thao tác'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-            <tbody>{history.map(rec => <tr key={rec.id} data-calendar-target={rec.id===recordId?'true':undefined}
+            <tbody className="ssi-table-change" key={historyFilter}>{history.map(rec => <tr key={rec.id} data-calendar-target={rec.id===recordId?'true':undefined}
               ref={rec.id === recordId ? selectedRow : undefined} tabIndex={rec.id === recordId ? -1 : undefined}>
               <td>{formatVnDate(rec.date)}</td>
               <td>{rec.selfClockIn || '—'} – {rec.selfClockOut || (rec.date < serverToday ? 'Thiếu giờ ra' : 'Chưa bấm')}</td>

@@ -1,0 +1,131 @@
+.ssi-shell {
+  --rail-size: 64px;
+  --rail-bg: #102b46;
+  --rail-top: calc(64px + env(safe-area-inset-top));
+}
+.ssi-sidebar {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: var(--rail-size);
+  z-index: 35;
+}
+.ssi-rail-toggle, #ssi-rail-links a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: #ccdaea;
+  cursor: pointer;
+}
+.ssi-rail-toggle {
+  width: 100%;
+  height: var(--rail-top);
+  padding-top: env(safe-area-inset-top);
+  color: #344e69;
+}
+.ssi-rail-toggle[aria-expanded=true] { background: var(--rail-bg); color: white }
+.ssi-rail-toggle::before {
+  content: "";
+  position: absolute;
+  inset: calc(10px + env(safe-area-inset-top)) 10px 10px;
+  border-radius: 11px;
+  background: currentColor;
+  opacity: 0;
+}
+.ssi-rail-toggle:hover::before { opacity: .11 }
+.ssi-rail-toggle:focus-visible { outline: 2px solid #479afb; outline-offset: -7px }
+#ssi-rail-links {
+  position: absolute;
+  width: 100%;
+  top: var(--rail-top);
+  height: calc(100dvh - var(--rail-top));
+  background: var(--rail-bg);
+  padding: 10px 10px calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid #ffffff1f;
+  overflow: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.ssi-sidebar[data-open=false] nav { visibility: hidden; transform: translateX(-100%) }
+#ssi-rail-links a {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+}
+#ssi-rail-links a[data-divider] { margin-top: 23px }
+#ssi-rail-links a[data-divider]::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  width: 26px;
+  height: 1px;
+  background: #ffffff40;
+}
+#ssi-rail-links a:hover, #ssi-rail-links a:focus-visible { background: #ffffff18; color: white }
+#ssi-rail-links a:focus-visible { outline: 2px solid white; outline-offset: 1px }
+#ssi-rail-links a[aria-current] { background: #d7193f; color: white }
+.ssi-rail-icon { width: 20px; height: 20px }
+#ssi-rail-links a span {
+  position: absolute;
+  right: -4px;
+  top: -3px;
+  min-width: 17px;
+  text-align: center;
+  padding: 0 4px;
+  background: #d7193f;
+  color: white;
+  box-shadow: 0 0 0 2px var(--rail-bg);
+  font: 700 11px/17px 'Segoe UI', sans-serif;
+  border-radius: 12px;
+}
+.ssi-rail-tip {
+  pointer-events: none;
+  position: fixed;
+  left: calc(var(--rail-size) + 9px);
+  transform: translateY(-50%);
+  padding: 8px 12px;
+  max-width: calc(100vw - 84px);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--rail-bg);
+  color: white;
+  box-shadow: 0 4px 14px #102b4624;
+}
+.ssi-rail-tip::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: inherit;
+}
+.ssi-topbar .ssi-breadcrumb { margin-right: auto }
+.ssi-v4 .ssi-topbar { height: var(--rail-top); padding-left: calc(var(--rail-size) + 8px) }
+@media (min-width: 1024px) {
+  .ssi-sidebar[data-open=true] + .ssi-workspace { margin-left: var(--rail-size) }
+  .ssi-sidebar[data-open=true] + .ssi-workspace .ssi-topbar { padding-left: 24px }
+}
+@media (max-width: 1023px) {
+  .ssi-menu-backdrop { position: fixed; inset: 0; background: #102b4644 }
+  .ssi-v4 .ssi-topbar { gap: 6px }
+}
+@media (max-width: 379px) {
+  .ssi-topbar .ssi-mobile-title { display: none }
+  .ssi-v4 .ssi-topbar { justify-content: flex-end }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ssi-workspace { transition: margin-left 180ms ease-out }
+  .ssi-v4 .ssi-topbar { transition: padding-left 180ms ease-out }
+  #ssi-rail-links { transition: transform 180ms ease-out, visibility 180ms }
+  #ssi-rail-links a, .ssi-rail-toggle { transition: background-color 140ms, color 140ms }
+  .ssi-rail-icon, .ssi-rail-toggle svg { transition: transform 130ms ease-out }
+  #ssi-rail-links a:hover svg { transform: scale(1.08) }
+  #ssi-rail-links a:active svg, .ssi-rail-toggle:active svg { transform: scale(.9) }
+  .ssi-rail-tip { animation: ssi-rail-label 120ms ease-out }
+}
+@keyframes ssi-rail-label {
+  from { opacity: 0; transform: translate(-5px, -50%) }
+}

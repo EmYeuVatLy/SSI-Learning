@@ -1,4 +1,5 @@
 import { MaterialFile } from '../common/MaterialFile';
+import '../../design-system/course-tools.css';
 import { SupplementalChecklistPanel } from '../common/SupplementalChecklistPanel';
 import {useQuizFullscreen} from '../../services/useQuizFullscreen';
 import {buildLearnerPath,buildQuizRoomPath,parseQuizRoomPath} from '../../utils/router';
@@ -14,7 +15,7 @@ import {stableShuffle} from '../../../shared/shuffle';
 import { SsiLogoMark } from '../common/BrandArtwork';
 import React, { useEffect, useMemo, useState,useRef } from 'react';
 import {
-  ArrowLeft,
+  LayoutGrid, Route, NotebookText, ListChecks, ChartNoAxesColumn, ArrowLeft, Flag, ClipboardCheck, Eye, Plus, ShieldCheck,
   BookOpen,
   Calendar,
   Check,
@@ -76,15 +77,15 @@ export interface CourseDetailProps {
   onRunMutation: (fn: () => Promise<unknown>, successMessage?: string) => Promise<boolean>;
 }
 
-const COURSE_TABS: Array<{ key: CourseTabKey; label: string }> = [
-  { key: 'overview', label: 'Tổng quan' },
-  { key: 'training', label: 'Đào tạo' },
-  { key: 'exam', label: 'Kỳ kiểm tra' },
-  { key: 'roadmap', label: 'Lộ trình' },
-  { key: 'journal_kpi', label: 'Nhật ký & KPI' },
-  { key: 'checklist', label: 'Checklist' },
-  { key: 'mentoring', label: 'Kèm cặp' },
-  { key: 'status', label: 'Hiện trạng' },
+const COURSE_TABS: Array<{ key: CourseTabKey; label: string; icon: typeof BookOpen }> = [
+  { key: 'overview', label: 'Tổng quan', icon: LayoutGrid },
+  { key: 'training', label: 'Đào tạo', icon: BookOpen },
+  { key: 'exam', label: 'Kỳ kiểm tra', icon: ClipboardCheck },
+  { key: 'roadmap', label: 'Lộ trình', icon: Route },
+  { key: 'journal_kpi', label: 'Nhật ký & KPI', icon: NotebookText },
+  { key: 'checklist', label: 'Checklist', icon: ListChecks },
+  { key: 'mentoring', label: 'Kèm cặp', icon: UserCheck },
+  { key: 'status', label: 'Hiện trạng', icon: ChartNoAxesColumn },
 ];
 
 
@@ -250,22 +251,27 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const score = useMemo(() => staff ? null : computeLearnerResults(state, actor.id)
     .courseSummaries.find(c => c.courseId === course.id)?.provisionalAverage ?? null, [staff, state, actor.id, course.id]);
   const tabsRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const strip = tabsRef.current;
-    if (!strip) return;
-    const revealTab = () => {
-      const current = strip.querySelector<HTMLElement>('[aria-selected="true"]');
-      if (!current || strip.scrollWidth <= strip.clientWidth) return;
-      const tab = current.getBoundingClientRect();
-      const viewport = strip.getBoundingClientRect();
-      if (tab.left < viewport.left || tab.right > viewport.right)
-        strip.scrollLeft += tab.left - viewport.left - (strip.clientWidth - tab.width) / 2;
-    };
-    revealTab();
-    const observer = new ResizeObserver(revealTab);
-    observer.observe(strip);
-    return () => observer.disconnect();
-  }, [activeTab]);
+  function navigateTabs(event: React.KeyboardEvent<HTMLDivElement>) {
+    const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const current = tabs.indexOf(event.target as HTMLButtonElement);
+    if (current < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+    const top = tabs[0].getBoundingClientRect().top;
+    const columns = tabs.filter(tab => tab.getBoundingClientRect().top === top).length;
+    let next = current;
+    switch (event.key) {
+      case 'ArrowLeft': next--; break;
+      case 'ArrowRight': next++; break;
+      case 'Home': next = 0; break;
+      case 'End': next = tabs.length - 1; break;
+      case 'ArrowUp': if (columns === tabs.length) return; next -= columns; break;
+      case 'ArrowDown': if (columns === tabs.length) return; next += columns; break;
+      default: return;
+    }
+    event.preventDefault();
+    const index = (next + tabs.length) % tabs.length;
+    tabs[index].focus();
+    setActiveTab(COURSE_TABS[index].key);
+  }
   const goToSection = (tab: CourseTabKey, id?: string) => {
     setActiveTab(tab);
     requestAnimationFrame(() => {
@@ -808,7 +814,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
         {room && isAttemptRunning && !fullscreen.full && !fullscreen.locked &&
           <button type="button" className="ssi-exam-mark" onClick={fullscreen.enter}>Bật toàn màn hình</button>}
 
-        {!focusedMode&&<p className="text-sm text-[#5B6B84]">Thời gian tham gia: {refreshedQuiz.opensAt?formatVnDateTime(refreshedQuiz.opensAt):'Mở ngay'} đến {refreshedQuiz.dueAt?formatVnDateTime(refreshedQuiz.dueAt):'Không giới hạn'}</p>}
+        {!focusedMode&&activeAttempt&&<p className="text-sm text-[#5B6B84]">Thời gian tham gia: {refreshedQuiz.opensAt?formatVnDateTime(refreshedQuiz.opensAt):'Mở ngay'} đến {refreshedQuiz.dueAt?formatVnDateTime(refreshedQuiz.dueAt):'Không giới hạn'}</p>}
         {!isAttemptRunning && !isStaffPreview && (
           <QuizAttemptCards quiz={refreshedQuiz} attempts={myAttempts} visibleReviewId={visibleReviewId}
             checkingReviewId={checkingReviewId} onReview={attempt => void handleReview(attempt)} />
@@ -833,6 +839,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
         {!activeAttempt && actor.role === 'learner' ? (
           <div className="ssi-v4-exam-intro v4-exam-instructions">
             <div className="v4-card-head"><h2>Trước khi bắt đầu</h2><StatusTag tone="navy" label={`Lượt ${myAttempts.length + 1}/${refreshedQuiz.maxAttempts}`}/></div>
+            {refreshedQuiz.description&&<p className="whitespace-pre-wrap break-words">{refreshedQuiz.description}</p>}
             <div className="ssi-v4-exam-receipt-metrics">
               <div><span>Câu hỏi</span><strong>{questions.length}</strong></div>
               <div><span>Thời lượng</span><strong>{refreshedQuiz.durationMinutes} phút</strong></div>
@@ -889,6 +896,12 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                 <h2>Rà soát bài làm</h2>
                 <p>{remaining ? `Còn ${remaining} câu chưa trả lời.` : 'Đã trả lời tất cả câu hỏi.'}</p>
                 {markedQuestions.length > 0 && <p>Đã đánh dấu {markedQuestions.length} câu để xem lại.</p>}
+                {(remaining>0||markedQuestions.length>0)&&<div className="exam-review-links">
+                  {questions.map((q,index)=>(!answered(q.id)||markedQuestions.includes(q.id))&&
+                    <button key={q.id} type="button" disabled={fullscreen.locked} onClick={()=>jumpToQuestion(q.id)}>
+                      Câu {index+1} · {!answered(q.id)?'Chưa trả lời':'Đã đánh dấu'}
+                    </button>)}
+                </div>}
                 <button type="button" disabled={fullscreen.locked} onClick={() => setReviewingQuiz(false)}>Quay lại làm bài</button>
               </section>}
             {(!reviewingQuiz || !isAttemptRunning) && questions.map((q, qIdx) => {
@@ -911,21 +924,22 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
 
               return (
                 <div key={q.id} id={`exam-question-${q.id}`} tabIndex={-1} data-quiz-answer className={`p-4 rounded-xl border border-[#E4E8F0] space-y-2.5 ${focusedMode?'ssi-v4-question-card':''}`}>
-                  <div className="flex items-start justify-between gap-2">
+                  <div className={'flex items-center flex-wrap gap-2'+(focusedMode?'':' justify-between')}>
                     <div className="text-sm font-semibold text-[#24334B]">
                       Câu {qIdx + 1}{focusedMode?` / ${questions.length}`: `. ${q.prompt}`}
                     </div>
                     <span className="text-[11px] font-mono-num text-[#5B6B84] shrink-0">
                       {activeAttempt&&!isAttemptRunning?((showReview||q.questionType==='essay')&&ansRow?.awardedPoints!=null?ansRow.awardedPoints:showReview&&!ansRow?0:'_')+' / ':''}{q.points} đ
                     </span>
-                  </div>
+
                   {focusedMode && (
                     <button type="button" className="ssi-exam-mark" aria-pressed={markedQuestions.includes(q.id)}
                       disabled={fullscreen.locked} onClick={() => setMarkedQuestions(ids =>
                         ids.includes(q.id) ? ids.filter(id => id !== q.id) : [...ids, q.id])}>
-                      Đánh dấu câu {qIdx + 1}
+                      <Flag size={15} aria-hidden/> Đánh dấu câu {qIdx + 1}
                     </button>
                   )}
+                  </div>
                   {focusedMode&&<><h2 className="ssi-v4-question-prompt">{q.prompt}</h2>
                     <p className="ssi-v4-question-hint">{q.questionType==='essay'?'Nhập câu trả lời tự luận.':q.questionType==='multi_choice'?'Chọn tất cả phương án phù hợp.':'Chọn một phương án phù hợp nhất.'}</p></>}
 
@@ -1004,7 +1018,9 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                       setQuizEssays(prev=>({...prev,[q.id]:''}));
                       if(isAttemptRunning&&activeAttempt)void handleSaveQuizAnswer(activeAttempt.id,q.id,[],'');
                     }}>Xóa trả lời</button>
-                    <button type="button" className="ssi-v4-exam-button is-primary" disabled={questionLocked||qIdx===questions.length-1} onClick={()=>jumpToQuestion(questions[qIdx+1].id)}>Câu tiếp →</button>
+                    {qIdx<questions.length-1?
+                      <button type="button" className="ssi-v4-exam-button is-primary" disabled={questionLocked} onClick={()=>jumpToQuestion(questions[qIdx+1].id)}>Câu tiếp →</button>:
+                      isAttemptRunning&&<button type="button" className="ssi-v4-exam-button is-primary" disabled={questionLocked} onClick={()=>setReviewingQuiz(true)}>Rà soát bài</button>}
                   </div>}
                 </div>
               );
@@ -1128,19 +1144,22 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
           className="lc-tabs"
           role="tablist"
           aria-label="Phân mục khóa học"
+          onKeyDown={navigateTabs}
         >
           {COURSE_TABS.map((tab) => {
             const active = activeTab === tab.key;
+            const Icon = tab.icon;
             return (
               <button
                 key={tab.key}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                tabIndex={active ? 0 : -1}
                 onClick={() => setActiveTab(tab.key)}
                 className="lc-tab"
               >
-                {tab.label}
+                <Icon size={16} aria-hidden="true"/><span>{tab.label}</span>
               </button>
             );
           })}
@@ -1148,7 +1167,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       </Panel>
 
       {/* TAB 1: Tổng quan */}
-      {activeTab === 'overview' && staff && onManage && <AdminCourseOverview course={course} state={state} selectTab={setActiveTab} onManage={onManage}/> }
+      {activeTab === 'overview' && staff && onManage && <AdminCourseOverview course={course} state={state} selectTab={(tab,filter)=>{setActiveTab(tab);setTrainingFilter(filter??null)}} onManage={onManage}/> }
       {activeTab === 'overview' && !staff && (
         <CourseSummary course={course} learner={actor.id} status={learnerStatus} score={score}
           journals={courseJournals} previewJournal={setPreviewId} tasks={courseTasks} checklist={courseChecklist} sessions={courseSessions}
@@ -1355,13 +1374,18 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
         <div className="space-y-4">
           <p className="text-sm text-[#5B6B84]">Mỗi bài kiểm tra có thời lượng, lượt làm và điểm riêng. Câu trả lời được lưu trong khi làm bài.</p>
             <Panel className="lc-card lc-exams">
-              <div className="v4-card-head mb-4"><h2>Bài kiểm tra</h2>{staff && onManage && <div className="v4-actions"><button className="v4-btn" onClick={() => onManage('quizzes')}>Chấm bài kiểm tra</button><button className="v4-btn primary" onClick={() => onManage('quiz')}>+ Tạo kỳ kiểm tra</button></div>}</div>
+              <div className="v4-card-head mb-4"><h2>Bài kiểm tra</h2>{staff && onManage && <div className="v4-actions"><button className="v4-btn" onClick={() => onManage('quizzes')}><ClipboardCheck size={16}/> Chấm bài kiểm tra</button><button className="v4-btn primary" onClick={() => onManage('quiz')}><Plus size={16}/> Tạo kỳ kiểm tra</button></div>}</div>
               {course.quizzes.length === 0 ? (
                 <p className="text-sm text-[#5B6B84]">Khóa học chưa có bài kiểm tra.</p>
               ) : (
                 <div className="space-y-3">
                   {course.quizzes.map((qz) => {
                     const submitted = qz.attempts.filter(a => a.status !== 'Đang làm').length;
+                    const localTime=(iso?:string|null)=>iso?new Date(Date.parse(iso)+7*3600000).toISOString().slice(0,16):'';
+                    const opens=quizOpenSchedules[qz.id]??localTime(qz.opensAt);
+                    const due=quizSchedules[qz.id]??localTime(qz.dueAt);
+                    const changed=opens!==localTime(qz.opensAt)||due!==localTime(qz.dueAt);
+                    const invalid=!due||opens>=due||Date.parse(due+':00+07:00')<=Date.now();
                     return (
                       <article key={qz.id} className="lc-quiz space-y-3">
                         <div className="lc-between flex-wrap">
@@ -1377,26 +1401,38 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                           </div>
                         )}
                         <div className="pt-1 flex flex-wrap justify-end gap-2">
-                          {staff && onManage && <button className="v4-btn" onClick={() => onManage('quizzes',qz.id)}>Xem lượt nộp &amp; chấm điểm</button>}
+                          {staff && onManage && <button className="v4-btn" onClick={() => onManage('quizzes',qz.id)}><ClipboardList size={16}/> Xem lượt nộp</button>}
                           {(actor.role === 'admin' || actor.role === 'mentor') && (
-                            <button type="button" className="px-3.5 py-1.5 rounded-lg border text-xs font-medium"
+                            <button type="button" className="v4-btn"
                               onClick={() => setReviewPolicy({
                                 quiz: qz,
                                 enabled: qz.allowReviewAnswers && !!qz.reviewAttempts?.length,
                                 attempts: qz.reviewAttempts ?? [],
                               })}>
-                              Quyền xem lại
+                              <ShieldCheck size={16}/> Quyền xem lại
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => void openQuizModal(qz)}
-                            className="px-3.5 py-1.5 rounded-lg bg-[#D7193F] text-white text-xs font-medium hover:bg-[#B91335]"
+                            className="v4-btn"
                           >
-                            Xem thử đề kiểm tra
+                            <Eye size={16}/> Xem thử đề kiểm tra
                           </button>
                         </div>
-                        {(actor.role==='admin'||actor.role==='mentor')&&<div className="flex flex-wrap gap-2 items-end"><label className="text-xs">Mở bài<input aria-label={`Thời gian mở ${qz.title}`} type="datetime-local" value={quizOpenSchedules[qz.id]??(qz.opensAt?formatVnDateTime(qz.opensAt).replace(/(\d{2})\/(\d{2})\/(\d{4})/, '$3-$2-$1').replace(' ','T'):'')} onChange={e=>setQuizOpenSchedules(s=>({...s,[qz.id]:e.target.value}))} className="block mt-1 border rounded-lg p-2 text-xs"/></label><label className="text-xs">Đóng bài<input aria-label={`Hạn đóng ${qz.title}`} type="datetime-local" value={quizSchedules[qz.id]??(qz.dueAt?formatVnDateTime(qz.dueAt).replace(/(\d{2})\/(\d{2})\/(\d{4})/, '$3-$2-$1').replace(' ','T'):'')} onChange={e=>setQuizSchedules(s=>({...s,[qz.id]:e.target.value}))} className="block mt-1 border rounded-lg p-2 text-xs"/></label><button type="button" disabled={quizSchedules[qz.id]===undefined&&quizOpenSchedules[qz.id]===undefined} onClick={()=>void onRunMutation(()=>apiClient.updateQuizSchedule(qz.id,quizSchedules[qz.id]?new Date(`${quizSchedules[qz.id]}:00+07:00`).toISOString():qz.dueAt!,quizOpenSchedules[qz.id]===undefined?qz.opensAt:quizOpenSchedules[qz.id]?new Date(`${quizOpenSchedules[qz.id]}:00+07:00`).toISOString():null),'Đã cập nhật thời gian kỳ kiểm tra.')} className="border rounded-lg p-2 text-xs disabled:opacity-50">Lưu thời gian</button></div>}
+                        {staff&&<details className="quiz-schedule">
+                          <summary>Chỉnh lịch kiểm tra</summary>
+                          <div className="flex flex-wrap gap-3 items-end">
+                            <label>Mở bài<input aria-label={'Thời gian mở '+qz.title} type="datetime-local" value={opens}
+                              onChange={e=>setQuizOpenSchedules(s=>({...s,[qz.id]:e.target.value}))}/></label>
+                            <label>Đóng bài<input aria-label={'Hạn đóng '+qz.title} type="datetime-local" value={due}
+                              onChange={e=>setQuizSchedules(s=>({...s,[qz.id]:e.target.value}))}/></label>
+                            <button type="button" disabled={!changed||invalid} className="v4-btn primary"
+                              onClick={()=>void onRunMutation(()=>apiClient.updateQuizSchedule(qz.id,new Date(due+':00+07:00').toISOString(),
+                                opens?new Date(opens+':00+07:00').toISOString():null),'Đã cập nhật thời gian kỳ kiểm tra.')}>Lưu thời gian</button>
+                          </div>
+                          {changed&&invalid&&<p role="alert">Hạn đóng phải ở tương lai và sau thời gian mở bài.</p>}
+                        </details>}
                       </article>
                     );
                   })}

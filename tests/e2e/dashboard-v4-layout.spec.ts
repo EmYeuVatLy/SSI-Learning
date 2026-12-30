@@ -25,6 +25,23 @@ test('V4 preserves all learner and admin menu destinations across desktop, table
         const links = page.locator('#ssi-primary-sidebar nav a');
         await expect(links).toHaveCount(paths.length);
         expect(await links.evaluateAll(items => items.map(item => item.getAttribute('href')))).toEqual(paths);
+        const toggle = page.locator('.ssi-rail-toggle');
+        const glyph = toggle.locator('svg');
+        const original = await glyph.boundingBox();
+        const menu = page.getByRole('navigation', { name: 'Điều hướng chính' });
+        await links.first().hover();
+        await expect(page.getByRole('tooltip')).toHaveText('Dashboard hiệu suất');
+        await toggle.click();
+        await expect(menu).toBeHidden();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        expect(await glyph.boundingBox()).toEqual(original);
+        await toggle.click();
+        await expect(menu).toBeVisible();
+        await toggle.press('Tab');
+        await expect(links.first()).toBeFocused();
+        await expect(page.getByRole('tooltip')).toHaveText('Dashboard hiệu suất');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('tooltip')).toBeHidden();
         for (const path of paths) {
           await page.setViewportSize({ width: 1440, height: 1000 });
           await page.locator(`#ssi-primary-sidebar nav a[href="${path}"]`).click();

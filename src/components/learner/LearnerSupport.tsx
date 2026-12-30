@@ -141,7 +141,7 @@ export const LearnerSupport: React.FC<LearnerSupportProps> = ({ state, actor, on
               <button type="button" key={key} aria-pressed={ticketFilter === key} onClick={() => setTicketFilter(key)}>{label}</button>
             ))}
           </div>
-          <div className="v4-support-ticket-list">
+          <div className="v4-support-ticket-list ssi-table-change" key={ticketFilter}>
             {tickets.length ? tickets.map(ticket => (
               <button type="button" key={ticket.id} className="v4-support-ticket" onClick={() => setSelectedTicketId(ticket.id)}>
                 <i><MessageSquareText size={18} strokeWidth={1.8} aria-hidden="true" /></i>

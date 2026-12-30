@@ -1,7 +1,7 @@
 import { Award, BookOpen, CalendarDays, Check, ChevronRight, Clock, FileText, NotebookText, ListChecks, MessageSquare, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ChecklistItemRow, Course, CourseAssignment, CourseQuiz, CourseTabKey, MentoringMeetingRow, MentoringTaskRow, TrainingSessionRow, WeeklyJournalRow } from '../../types/lms';
-import { formatVnDateTime } from '../../utils/lmsHelpers';
+import { formatVnDateTime, courseCompletion } from '../../utils/lmsHelpers';
 import { buildLearnerPath, navigateToUrl } from '../../utils/router';
 import { remainingSeconds, serverNow } from '../../services/serverClock';
 import { mapWorkflowTone, type SemanticTone } from '../common/UiPrimitives';
@@ -148,17 +148,21 @@ interface Metrics {
 function metrics({ course, learner, score }: Metrics) {
   const done = course.materials.filter(m => m.completedByLearnerIds.includes(learner)).length;
   const total = course.materials.length;
-  return { done, total, percent: total ? Math.round(100 * done / total) : 0,
+  return { done, total, overall: courseCompletion(course, learner), percent: total ? Math.round(100 * done / total) : 0,
     grade: score == null ? 'Chưa có điểm' : number.format(score) };
 }
 
 export function CourseStatus(props: Metrics & { children?: ReactNode }) {
-  const { percent, grade, done, total } = metrics(props);
+  const { percent, grade, done, total, overall } = metrics(props);
   return <Card title="Hiện trạng học phần">
     {props.children}
     <dl className="lc-status">
-      <div><dt>Tiến độ học liệu <small>{done}/{total} học liệu</small></dt><dd>{percent}%</dd>
-        <dd className="lc-wide"><Meter value={percent} label="Tiến độ học liệu"/></dd>
+      <div><dt>Tiến độ toàn khóa <small>{overall.total ? overall.completed+'/'+overall.total+' nội dung · Học liệu, bài tập và kiểm tra' : 'Chưa có nội dung'}</small></dt>
+        <dd>{overall.total ? overall.percent+'%' : '—'}</dd>
+        {overall.total > 0 && <dd className="lc-wide"><Meter value={overall.percent} label="Tiến độ toàn khóa"/></dd>}
+      </div>
+      <div><dt>Tiến độ học liệu <small>{total ? done+'/'+total+' học liệu' : 'Chưa có học liệu'}</small></dt><dd>{total ? percent+'%' : '—'}</dd>
+        {total > 0 && <dd className="lc-wide"><Meter value={percent} label="Tiến độ học liệu"/></dd>}
       </div>
       <div><dt>Điểm học tập tạm tính</dt><dd>{grade}{props.score != null && '/100'}</dd></div>
       <div><dt>Ngưỡng đạt</dt><dd>{props.course.passScore}/100</dd></div>
@@ -181,7 +185,7 @@ interface SummaryProps extends Metrics {
 
 export function CourseSummary(props: SummaryProps) {
   const { course, learner, journals, checklist, sessions, status, go, openQuiz, openAssignment } = props;
-  const { done, total, percent, grade } = metrics(props);
+  const { done, total, percent, grade, overall } = metrics(props);
   const material = course.materials.find(m => !m.completedByLearnerIds.includes(learner)) ?? course.materials.at(-1);
   const session = sessions.filter(s => Date.parse(s.scheduledEnd) > serverNow()).sort((a,b) => a.scheduledStart.localeCompare(b.scheduledStart))[0];
   const upcoming = session && Date.parse(session.scheduledStart) > serverNow();
@@ -194,8 +198,9 @@ export function CourseSummary(props: SummaryProps) {
   return <div className="lc-summary">
     <div className="lc-metrics">
       <section className="lc-card"><div className="lc-between">Tiến độ học liệu<i><BookOpen/></i></div>
-        <strong>{percent}<span>%</span></strong>
-        <Meter value={percent} label="Tiến độ học liệu"/><small>{done}/{total} học liệu</small>
+        <strong>{total ? <>{percent}<span>%</span></> : '—'}</strong>
+        {total > 0 && <Meter value={percent} label="Tiến độ học liệu"/>}
+        <small>{total ? done+'/'+total+' học liệu' : 'Chưa có học liệu'}{overall.total > 0 && <> · Toàn khóa {overall.percent}%</>}</small>
       </section>
       <section className="lc-card"><div className="lc-between">Điểm học tập<i><Award/></i></div>
         <strong>{grade}{props.score != null && <span> / 100</span>}</strong>

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Search, CalendarDays, Check, Clock, UserRound } from 'lucide-react';
 import { CourseTabKey, LmsStoreState, UserProfile } from '../../types/lms';
-import { computeCourseProgress, formatVnDate, formatVnDateTime } from '../../utils/lmsHelpers';
+import { courseCompletion, computeCourseProgress, formatVnDate, formatVnDateTime } from '../../utils/lmsHelpers';
 import { EmptyState, Panel } from '../common/UiPrimitives';
 
 interface LearnerCoursesProps {
@@ -108,7 +108,7 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
       ) : (
         <div className="grid grid-cols-3 gap-5">
           {filtered.map((course) => {
-            const pct = computeCourseProgress(course, actor.id);
+            const { percent: pct, total, completed } = courseCompletion(course, actor.id);
             const materialDone = course.materials.filter(m => m.completedByLearnerIds.includes(actor.id)).length;
             const nextSession = state.trainingSessions.filter(s => s.courseId === course.id && Date.parse(s.scheduledStart) >= Date.parse(state.serverVnNow.isoUtc))
               .sort((a,b)=>Date.parse(a.scheduledStart)-Date.parse(b.scheduledStart))[0];
@@ -143,17 +143,13 @@ export const LearnerCourses: React.FC<LearnerCoursesProps> = ({
                 </div>
 
                 <div className="px-5 pb-5 pt-3 border-t border-[#F0F3F8] flex items-center justify-between gap-4">
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between text-xs mb-1.5">
-                      <span className="text-[#5B6B84]">{materialDone}/{course.materials.length} học liệu</span>
-                      <span className="font-mono-num font-semibold text-[#24334B]">{pct}%</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-[#EEF1F6] overflow-hidden">
-                      <div
-                        className={'h-full rounded-full transition-all '+(pct>=100?'bg-emerald-700':'bg-[#D7193F]')}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
+                  <div className="course-completion">
+                    {total ? <>
+                      <div><span>Toàn khóa</span><strong>{pct}%</strong></div>
+                      <progress aria-label={'Tiến độ toàn khóa '+course.code} max={total} value={completed}
+                        aria-valuetext={completed+'/'+total+' nội dung · '+pct+'%'} data-complete={pct===100}/>
+                      <small>{completed}/{total} nội dung{course.materials.length > 0 && <> · {materialDone}/{course.materials.length} học liệu</>}</small>
+                    </> : <small>Chưa có nội dung</small>}
                   </div>
                   <button
                     type="button"

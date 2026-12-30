@@ -9,15 +9,19 @@ function ComparisonChart({ bars, mentor, due, multiIntake }: { bars: Comparison[
   const max = Math.max(100, ...bars.map(b => Math.ceil(Math.max(b.target ?? 0,b.value ?? 0)/20)*20));
   return <section className="ap-card ap-comparison">
     <h2>{mentor ? 'Báo cáo mentor theo tuần' : 'KPI công bố theo đợt'}</h2>
-    <p>Thực tế so với mục tiêu</p>
+    <p>{bars.length === 1 ? bars[0].note : 'Thực tế so với mục tiêu'}</p>
     <div className="ap-key"><span>Mục tiêu</span><span>Thực tế</span></div>
     {bars.length ? <div className="ap-plot">
       <div className="ap-axis">{[4,3,2,1,0].map(n => <span key={n}>{n ? pct(n*max/4) : '0'}</span>)}</div>
       <div className="ap-bars">{bars.map(b => {
+        const delta = b.target == null || b.value == null ? null : Math.round((b.value-b.target)*10)/10;
         const text = [b.label, 'Mục tiêu ' + pct(b.target), 'Thực tế ' + pct(b.value), b.note].join(' · ');
-        return <div key={b.label} role="img" aria-label={text} title={text} className="ap-group">
-          <div>{[b.target,b.value].map((v,i) => <span key={i} style={{height: (v ?? 0)*100/max + '%'}}><b>{pct(v)}</b></span>)}</div>
+        return <div key={b.label} role="img" tabIndex={0} aria-label={text} title={text} className="ap-group">
+          <div>{[b.target,b.value].map((v,i) => <span key={i} data-missing={v == null || undefined} style={{height: v == null ? undefined : v*100/max + '%'}}><b>{pct(v)}</b></span>)}</div>
           <small>{b.label}</small>
+          {delta != null && <span className="ap-gap" data-met={delta >= 0}>
+            {delta === 0 ? 'Đạt mục tiêu' : (delta > 0 ? '+' : '−') + format.format(Math.abs(delta)) + ' điểm %'}
+          </span>}
         </div>;
       })}</div>
     </div> : <div className="ap-empty">{mentor ? (due ? 'Chưa đủ dữ liệu để phân bổ báo cáo theo tuần.' : 'Chưa có báo cáo mentor đến hạn trong kỳ.') : 'Không có học viên trong phạm vi đã chọn.'}</div>}
@@ -68,7 +72,7 @@ export function AdminPerformance({view, tab, search, status, onSearch, onStatus,
       <section className="ap-card ap-distribution">
         <h2>Phân bổ trạng thái KPI</h2>
         <strong>{base} học viên</strong>
-        <div className="ap-strip" aria-hidden="true">{statuses.map(({status,count},i)=>count>0 && <i key={status} data-segment={i} style={{flexGrow:count}}/>)}</div>
+        <div className="ap-strip" aria-hidden="true">{statuses.map(({status:label,count},i)=>count>0 && <i key={label} data-dim={!!status && status!==label || undefined} data-segment={i} style={{flexGrow:count}}/>)}</div>
         {statuses.map(({status:label,count},i)=>label==='Chờ duyệt' && !count && status!==label ? null :
           <button key={label} type="button" disabled={mentor && !count} aria-pressed={status===label} onClick={()=>onStatus(label)}>
             <i data-segment={i}/>{statusLabel(label)}<strong>{count} <small>({pct(safePercent(count,base))})</small></strong>
@@ -82,7 +86,7 @@ export function AdminPerformance({view, tab, search, status, onSearch, onStatus,
         <table><thead><tr>{(mentor ? ['Mentor','Học viên','Đúng hạn','Kết quả','Phản hồi','Trạng thái'] :
           ['Học viên','Đợt','Mentor','KPI','Checklist','Công','Trạng thái']).map(h=><th scope="col" key={h} title={h==='Kết quả'?'Tỷ lệ báo cáo đúng hạn':undefined}>{h}</th>)}
           <th scope="col"><span className="sr-only">Chi tiết</span></th></tr></thead>
-          <tbody>{mentor ? report.mentors.map(m=><tr key={m.id}>
+          <tbody key={JSON.stringify([tab,page,status,search])}>{mentor ? report.mentors.map(m=><tr key={m.id}>
             <td><Person name={m.name} code={m.code}/></td>
             <td><button disabled={!m.learners} className="ap-count" aria-label={m.learners+' TTS'} onClick={()=>onLearners(m.id)}>{m.learners}</button></td>
             <td>{m.due ? m.reported_on_time+'/'+m.due : '—'}</td>

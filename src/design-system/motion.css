@@ -1,0 +1,102 @@
+/* Reveal marks without moving labels or axes. */
+.ssi-period, .ssi-sort { font:inherit; font-weight:600; padding:5px 0; color:inherit }
+.ssi-period:hover, .ssi-sort:hover, .ssi-period[aria-pressed=true] { color:#b71031; text-decoration:underline }
+.ssi-v4 .lp-table-wrap tbody tr[data-linked] td { background:#fff1f4 }
+.ssi-v4 .lp-table-wrap tbody tr[data-linked] td:first-child { box-shadow:inset 3px 0 #c8102e }
+.perf-chart-point[role=button] { cursor:pointer }
+.perf-chart-point[aria-pressed=true] circle, .perf-chart-point:focus-visible circle {
+  stroke:#c8102e40;
+  stroke-width:10;
+  paint-order:stroke;
+}
+.ap-strip i[data-dim] { opacity:.3 }
+.ap-group>div span[data-missing] { background:transparent; height:0 }
+@keyframes ssi-trace { from { clip-path:inset(0 100% 0 0) } to { clip-path:inset(0) } }
+@keyframes ssi-fade { from { opacity:.4 } to { opacity:1 } }
+@keyframes ssi-rise { from { transform:scaleY(0) } }
+@keyframes ssi-highlight { from { background-color:#ffedc4 } }
+@media screen and (prefers-reduced-motion:no-preference) {
+  .ssi-trace { animation:ssi-trace 360ms ease-out }
+  .perf-chart-point circle { transition:r 130ms ease-out, stroke-width 130ms ease-out, stroke 130ms }
+  .ssi-bar { transform-box:fill-box; transform-origin:bottom; animation:ssi-rise 260ms ease-out }
+  .ap-group>div span { transition:height 240ms ease-out, background-color 140ms }
+  .ap-group>div span[data-missing] { transition:background-color 140ms, height 0s 140ms }
+  @starting-style { .ap-group>div span:not([data-missing]) { height:0 !important } }
+  .ap-strip i { transition:opacity 120ms ease-out, flex-grow 200ms ease-out }
+  .ap-rate i { transition:width 240ms ease-out }
+  .lp-detail progress::-webkit-progress-value { transition:width 240ms ease-out }
+  .lp-detail progress::-moz-progress-bar { transition:width 240ms ease-out }
+  .lp-table-wrap tbody,.ap-table tbody { animation:ssi-fade 120ms ease-out }
+  .lp-table-wrap tbody tr[data-linked] td { animation:ssi-highlight 700ms ease-out }
+}
+
+@keyframes ssi-open {
+  from { opacity:0; transform:translateY(4px) }
+}
+@keyframes ssi-underline {
+  from { transform:scaleX(0) }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .ssi-notices, .system-search[open] .ss-frame,
+  .ssi-dialog:not([data-full-page]) > div:not(.account-sheet),
+  .v4-calendar-jump-popover, .att-menu:popover-open { animation:ssi-open 160ms ease-out }
+  .system-search[open]::backdrop, .sn-list, .account-sheet > div:last-child,
+  .approval-detail > :not(.ssi-dialog), .cfg-content > *, [data-calendar-panel="day"],
+  .lc-course > .lc-card:not(.lc-header), .lc-training > section:not([hidden]),
+  .ssi-table-change, .quiz-options > [data-added] { animation:ssi-fade 120ms ease-out }
+  .ssi-v4 :is(.ssi-notices,.ssi-sidebar,.lp-tabs,.cfg-nav,.lc-jump,.approval-list,.ssi-v4-segmented,
+    .perf-tabs,.ssi-v4-directory-tabs,.lc-tabs,.ap-distribution,.account-choices,.ssi-exam-palette) button,
+  .ssi-v4 :is(.v4-btn,.lc-btn,.lc-row,.ss-row,.v4-calendar-day,.ssi-exam-mark,.ssi-v4-option-letter),
+  .ssi-exam-room [data-quiz-answer] label {
+    transition:background-color 120ms ease-out,color 120ms ease-out,border-color 120ms ease-out;
+  }
+  /* Only the selected control paints an underline. Preserve its existing border space. */
+  .ssi-v4 .ssi-main :is(.lp-tabs button[aria-pressed=true],.ssi-v4-directory-tabs button[aria-pressed=true],.lc-tab[aria-selected=true],.perf-tabs button[aria-current=page]) {
+    position:relative;
+    border-bottom-color:transparent;
+  }
+  .ssi-v4 .ssi-main :is(.lp-tabs button[aria-pressed=true],.ssi-v4-directory-tabs button[aria-pressed=true],.lc-tab[aria-selected=true],.perf-tabs button[aria-current=page])::after {
+    content:"";
+    position:absolute;
+    inset:auto 0 -2px;
+    height:3px;
+    pointer-events:none;
+    background:#c8102e;
+    animation:ssi-underline 140ms ease-out;
+  }
+  .lc-phase summary > svg { transition:transform 180ms ease-out,color 120ms }
+  .lc-phase[open] > .lc-phase-content { animation:ssi-fade 160ms ease-out }
+  @supports (interpolate-size:allow-keywords) {
+    .lc-phase::details-content {
+      interpolate-size:allow-keywords;
+      block-size:0;
+      overflow:clip;
+      transition:block-size 180ms ease-out,content-visibility 180ms allow-discrete;
+    }
+    .lc-phase[open]::details-content { block-size:auto }
+  }
+  [data-calendar-target=true], .cj-detail > .lc-heading { animation:ssi-highlight 800ms ease-out }
+  .ssi-v4 tbody td { transition:background-color 120ms ease-out }
+  .approval-meter i { transition:width 240ms ease-out }
+  progress::-webkit-progress-value { transition:width 240ms ease-out }
+  progress::-moz-progress-bar { transition:width 240ms ease-out }
+}
+@media (hover:hover) {
+  .ssi-v4 .ssi-main tbody tr:not([data-calendar-target],[data-linked]):hover > td { background-color:#f0f5fb }
+}
+
+@media screen and (prefers-reduced-motion:no-preference) {
+  .att-scroll tbody, .v4-support-faq[open] > :not(summary) { animation:ssi-fade 120ms ease-out }
+  .v4-support-filters button, .v4-support-ticket { transition:background-color 120ms, border-color 120ms, color 120ms }
+  .lp-chart-score .lp-value, .ap-gap { animation:ssi-fade 150ms ease-out }
+  .lp-guide { transition:opacity 130ms ease-out }
+  .ap-group { transition:background-color 140ms ease-out }
+  .ap-rate i, .approval-meter i, .report-attendance > div[aria-hidden], .ap-strip {
+    animation:ssi-trace 240ms ease-out;
+  }
+  .report-attendance i { transition:flex-grow 220ms ease-out }
+  .ssi-v4 :is(.lc-progress,.course-completion progress,.v4-feature-body progress,.v4-grade-meter progress,
+    .v4-strict-meter progress,.v4-metric progress,.lp-stat progress,.lp-progress-card progress) {
+    animation:ssi-trace 260ms ease-out;
+  }
+}

@@ -48,7 +48,7 @@
 .ap-key span:last-child:before,.ap-group>div span:last-child {background:var(--ap-red)}
 .ap-plot {display:flex;font-size:11px;gap:12px;--bar-height:178px;padding-top:10px}
 .ap-axis {display:flex;height:var(--bar-height);flex-direction:column;justify-content:space-between;align-items:flex-end;line-height:0;color:var(--ap-muted);min-width:33px}
-.ap-bars {margin-top:-20px;padding-top:20px;display:flex;flex:1;overflow:auto;gap:8px;background:linear-gradient(to bottom,#e6edf6 1px,transparent 1px) 0 0/100% calc(var(--bar-height)/4);background-origin:content-box;background-clip:content-box}
+.ap-bars {margin-top:-20px;padding-top:20px;display:flex;flex:1;overflow:auto;gap:8px;background:repeating-linear-gradient(to bottom,#e6edf6 0 1px,transparent 1px calc(var(--bar-height)/4)) 0 0/100% var(--bar-height) no-repeat content-box}
 .ap-group {flex:1;min-width:96px;text-align:center}
 .ap-group>div {height:var(--bar-height);display:flex;gap:4px;align-items:end;justify-content:center}
 .ap-group>div span {position:relative;display:block;width:min(45px,47%);border-radius:4px 4px 0 0;background:#dce5f1}

@@ -71,8 +71,9 @@ export function createCourseManagementPreview({courses,enrollments,materials,ass
     if(grading){
       const sub=submissions.find(s=>s.id===grading[1]), item=assignments.find(a=>a.id===sub?.assignment_id);
       if(!sub||!item)return fail('Không tìm thấy bài nộp.',404);
-      if(!d.requestResubmit&&(!Number.isFinite(d.score)||d.score<0||d.score>item.max_score))return fail('Điểm không hợp lệ.');
-      Object.assign(sub,{score:d.requestResubmit?null:d.score,feedback:d.feedback||'',status:d.requestResubmit?'Yêu cầu sửa':'Đã chấm',revision:sub.revision+1,graded_at:timestamp(),graded_by:userId});
+      if(sub.status==='Nháp')return fail('Học viên chưa nộp bài.');
+      if(!d.requestResubmit&&d.score!==null&&(!Number.isFinite(d.score)||d.score<0||d.score>item.max_score))return fail('Điểm không hợp lệ.');
+      Object.assign(sub,{score:d.requestResubmit?null:d.score,feedback:d.feedback||'',status:d.requestResubmit?'Yêu cầu nộp lại':d.score===null?'Đã nộp':'Đã chấm',revision:sub.revision+1,graded_at:timestamp(),graded_by:userId});
       return ok({submission:sub});
     }
     return null;

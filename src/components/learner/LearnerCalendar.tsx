@@ -366,7 +366,7 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({ state, actor, 
           {legend}
         </Panel>
         <div className="v4-strict-calendar-side">
-          <Panel className="v4-card v4-calendar-side-card" data-calendar-panel="day">
+          <Panel key={dayFocus + selectedCourseId} className="v4-card v4-calendar-side-card" data-calendar-panel="day">
             <div className="v4-card-head"><h2>Ngày {formatVnDate(dayFocus)}</h2>
               {!staff&&<button type="button" className="v4-btn" onClick={()=>openNewNote(dayFocus,true)}><Plus size={16}/> Ghi chú</button>}
             </div>

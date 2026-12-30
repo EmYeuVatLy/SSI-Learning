@@ -112,6 +112,12 @@ function ChecklistStat({ report }: { report: PerformanceReport }) {
 }
 function Trend({ rows }: { rows: PerformanceReport['trend'] }) { return <KpiChart rows={rows} />; }
 function Loading() {
+  const [delayed,setDelayed] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDelayed(true),250);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!delayed) return <span role="status" className="sr-only">Đang tải…</span>;
   return (
     <p className="flex items-center justify-center gap-2 p-5 text-sm" role="status">
       <LoaderCircle size={18} className="text-[#D7193F] motion-safe:animate-spin" />
@@ -153,10 +159,13 @@ function useReport(filters: PerformanceFilters, revision: number, actor?: UserPr
       document.removeEventListener('visibilitychange', resume);
     };
   }, []);
+  // Keep the visible report during manual refresh only within the same authorized scope.
+  const displayed = useRef<{actor?: UserProfile; key: string; sync?: string} | null>(null);
   const previousRevision = useRef(revision);
   useEffect(() => {
     let cancelled = false;
-    setData(null);
+    const scope = displayed.current;
+    if (!actor || scope?.actor !== actor || scope.key !== key || scope.sync !== sync || revision === previousRevision.current) setData(null);
     setError('');
     setLoading(true);
     if (document.hidden || !nativeIsForeground()) return;
@@ -180,6 +189,7 @@ function useReport(filters: PerformanceFilters, revision: number, actor?: UserPr
         const res = await apiClient.getWorkspaceUpdates(sync);
         if (cancelled) return;
         if (!res.changed) {
+          displayed.current = {actor, key, sync};
           setData(saved.report);
           return;
         }
@@ -201,11 +211,13 @@ function useReport(filters: PerformanceFilters, revision: number, actor?: UserPr
       }
       if (cancelled || document.hidden) return;
       if (actor && sync) lastReport.set(actor, { key, sync, at: performance.now(), report });
+      displayed.current = {actor, key, sync};
       setData(report);
     }
     void read()
       .catch((e) => {
         if (!cancelled) {
+          setData(null);
           if (actor) lastReport.delete(actor);
           setError(e instanceof Error ? e.message : 'Chưa tải được dashboard.');
         }
@@ -217,7 +229,8 @@ function useReport(filters: PerformanceFilters, revision: number, actor?: UserPr
       cancelled = true;
     };
   }, [key, revision, wake, actor, sync]);
-  return { data, error, loading };
+  const scope = displayed.current;
+  return { data: scope && scope.actor === actor && scope.key === key && scope.sync === sync ? data : null, error, loading };
 }
 function PersonalKpiTrend({ detail }: { detail: NonNullable<PerformanceReport['detail']> }) {
   const rows = [...detail.journals].sort((a,b) => (a.period_start ?? a.due_at).localeCompare(b.period_start ?? b.due_at));
@@ -412,7 +425,7 @@ export function PerformanceDashboard({ actor, sync, adminWorkspace, onOpenCourse
         </div>
         <div className="perf-tools">
           <button className={button} onClick={() => setRevision((n) => n + 1)} disabled={loading}>
-            <RefreshCw size={16} />
+            <RefreshCw size={16} className={loading ? "motion-safe:animate-spin" : undefined} />
             Tải lại
           </button>
           <details ref={menu} className="v4-export-menu"><summary className={button+" perf-export"}><Download size={16}/> Xuất báo cáo</summary><div className="v4-export-options">          <button aria-label="CSV trang này" className={button + " perf-export"} onClick={() => void download()} disabled={!data || loading || exporting}>
@@ -556,7 +569,8 @@ export function PerformanceDashboard({ actor, sync, adminWorkspace, onOpenCourse
           {exportError}
         </p>
       )}
-      {loading && <Loading />}
+      {loading && !data && <Loading />}
+      {loading && data && <span className="sr-only" role="status">Đang cập nhật báo cáo</span>}
       {error && (
         <Panel className="perf-empty">
           <p role="alert">{error}</p>
@@ -565,7 +579,7 @@ export function PerformanceDashboard({ actor, sync, adminWorkspace, onOpenCourse
           </button>
         </Panel>
       )}
-      {data && !loading && !error && (
+      {data && !error && (
         <>
           {view ? <AdminPerformance view={view} tab={tab} search={search} status={filters.status}
             onSearch={text=>{setSearch(text);update({});}}

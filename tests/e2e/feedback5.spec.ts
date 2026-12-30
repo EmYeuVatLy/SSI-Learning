@@ -50,6 +50,7 @@ test("assignment upload and timed exam use separate working creation forms", asy
   await form.getByPlaceholder("Nhập thêm một câu hỏi...").fill("1+1 bằng mấy?");
   await form.getByPlaceholder("Lựa chọn A", { exact: true }).fill("2");
   await form.getByPlaceholder("Lựa chọn B", { exact: true }).fill("3");
+  await form.getByLabel('Đáp án đúng A câu 1').check();
   const exam = page.waitForResponse(
     (r) =>
       r.url().endsWith(`/api/courses/${f.courseId}/quizzes`) &&

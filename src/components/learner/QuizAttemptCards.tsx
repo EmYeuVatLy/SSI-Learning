@@ -41,6 +41,9 @@ export function QuizAttemptCards({ quiz, attempts, visibleReviewId, checkingRevi
               {attempt.submittedAt && <div><dt>Nộp bài</dt><dd>{attempt.submittedAt}</dd></div>}
               {attempt.elapsedSeconds != null && <div><dt>Thời gian làm bài</dt><dd>{formatElapsed(attempt.elapsedSeconds)}</dd></div>}
             </dl>
+            {!quiz.isHiddenScore && attempt.score!=null && attempt.feedback && (
+              <p className="whitespace-pre-wrap break-words"><strong>Nhận xét chung</strong> · {attempt.feedback}</p>
+            )}
             <div className="ssi-quiz-attempt-action">
               {attempt.canReview && !quiz.isHiddenScore ? (
                 <button type="button" aria-expanded={visibleReviewId === attempt.id}

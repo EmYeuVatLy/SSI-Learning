@@ -22,7 +22,8 @@ export function createPreviewInbox(role, userId) {
     const courses = data.courses.filter(c => c.status === 'Đang mở' && (staff || enrolled.has(c.id)));
     for (const record of data.attendanceRecords) {
       if (record.archived || record.archived_at || (!staff && record.user_id !== userId)) continue;
-      const pending = [record.check_in_status, record.check_out_status].includes('Chờ duyệt');
+      const pending = [record.check_in_status, record.check_out_status].includes('Chờ duyệt')
+        || data.attendanceCorrections?.some(r => r.attendance_id === record.id && r.status === 'Chờ xử lý');
       if (!pending && !(record.check_in_status || record.check_out_status)) continue;
       const key = 'attendance:' + record.id;
       if (staff && !pending && !ledger.has(role + '-attendance-' + record.id)) continue;

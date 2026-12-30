@@ -107,7 +107,9 @@ export const LearnerResults: React.FC<LearnerResultsProps> = ({ state, actor, on
             tone={cs.provisionalAverage == null ? 'neutral' : cs.provisionalAverage >= cs.passScore ? 'success' : 'warning'}/>
         </div>
         <div className="v4-grade-meter">
-          <progress value={Math.min(100,Math.max(0,cs.provisionalAverage ?? 0))} max={100} aria-label={'Điểm '+cs.courseName}/>
+          {cs.provisionalAverage != null
+            ? <progress value={Math.min(100,Math.max(0,cs.provisionalAverage))} max={100} aria-label={'Điểm '+cs.courseName}/>
+            : <div className="grade-unpublished" aria-hidden="true"/>}
           <div className="v4-results-target" data-edge={cs.passScore <= 7 ? "start" : cs.passScore >= 93 ? "end" : undefined} style={{left:Math.min(100,Math.max(0,cs.passScore))+'%'}}><span/><small>Mục tiêu {cs.passScore}</small></div>
         </div>
         <p className="v4-muted">{cs.gradedVisibleWeight}/{cs.totalWeight}% tỷ trọng đã công bố · {cs.provisionalLabel === 'Tạm tính' ? 'Điểm tạm tính' : cs.provisionalLabel || 'Điểm tạm tính'}</p>
@@ -120,7 +122,7 @@ export const LearnerResults: React.FC<LearnerResultsProps> = ({ state, actor, on
       <div className="overflow-x-auto">
         <table className="ssi-grades w-full text-left border-collapse">
           <thead><tr><th>Thành phần</th><th>Khóa học</th><th>Loại</th><th>Tỷ trọng</th><th>Ngưỡng đạt</th><th>Điểm</th><th>Trạng thái</th></tr></thead>
-          <tbody>{rows.map(({cs,row}) => <tr key={cs.courseId+'-'+row.id}>
+          <tbody key={courseFilter} className="ssi-table-change">{rows.map(({cs,row}) => <tr key={cs.courseId+'-'+row.id}>
             <td data-label="Thành phần"><strong>{row.title}</strong>{row.feedback && !row.isHidden && <div className="v4-muted">{row.feedback}</div>}</td>
             <td data-label="Khóa học"><button type="button" className="v4-results-course-link" title={cs.courseName} onClick={() => onOpenCourse(cs.courseId)}>{courseDisplayName(cs.courseName)}</button></td>
             <td data-label="Loại">{row.kind}</td><td data-label="Tỷ trọng">{row.weight}%</td>
@@ -150,6 +152,5 @@ export const LearnerResults: React.FC<LearnerResultsProps> = ({ state, actor, on
         <ResultListRow icon={<Clock size={17}/>} tone="blue" title="Chờ duyệt" detail={attendance.pendingDays+' ngày chưa tính công'}/>
       </Panel>
     </div>
-    <details className="v4-strict-note"><summary>Cách tính điểm</summary><p>Điểm tạm tính chuẩn hóa về thang 100 trên tỷ trọng đã chấm và công bố. Không đưa điểm ẩn hoặc chưa chấm vào mẫu số, không gộp KPI hay chuyên cần vào điểm học tập.</p></details>
   </div>;
 };

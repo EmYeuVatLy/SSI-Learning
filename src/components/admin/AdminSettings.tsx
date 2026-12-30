@@ -218,7 +218,6 @@ export function AdminSettings({state,health,onSave,onManagerScopeChange,onRunRem
             </select></label>
             <label>Giờ nộp<input type="time" required={!!form.day} {...field('time')}/></label>
           </fieldset>
-          <p className="cfg-note">Giờ Việt Nam (UTC+7). Thay đổi áp dụng cho bản ghi chấm công và nhật ký tạo mới. Các bản ghi đã có giữ nguyên giờ và hạn nộp.</p>
           {error && <p role="alert">{error}</p>}
           <div className="cfg-actions"><button type="submit" className="cfg-btn primary" disabled={busy||!(Object.keys(saved) as (keyof typeof saved)[]).some(changed)}>{busy?'Đang lưu…':'Lưu cấu hình'}</button></div>
         </form>}

@@ -25,6 +25,17 @@ const ROLE_LABELS: Record<UserProfile['role'], string> = {
   learner: 'Thực tập sinh / Học việc',
 };
 
+function journalSource(summary: KpiEvaluationSummary | null, input: KpiMetricsInput) {
+  const valid = summary?.metrics?.filter(m => m.status === 'Hợp lệ') ?? [];
+  const checklist = valid.filter(m => m.key === 'channel_checklist').length;
+  const journal = valid.filter(m => m.key !== 'channel_checklist' && input[m.key] != null).length;
+  const sources = [
+    journal && journal + ' chỉ số từ nhật ký',
+    checklist && checklist + (journal ? ' từ checklist' : ' chỉ số từ checklist'),
+  ].filter(Boolean);
+  return sources.join(' · ') || 'Chưa có chỉ số xác nhận';
+}
+
 function toAttachmentRefs(raw: unknown): AttachmentRef[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((item) => {
@@ -462,10 +473,12 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     const rid = String(rec.id);
     const uid = String(rec.user_id);
     const prof = userById.get(uid);
-    const corrections = rawCorrections.filter((cr) => String(cr.attendance_id) === rid);
+    const corrections = rawCorrections.filter(cr => String(cr.attendance_id) === rid)
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
     const corr = corrections.find(cr => cr.status === 'Chờ xử lý') ?? corrections[0];
     const logs = rawAttAudit
       .filter((al) => String(al.attendance_id) === rid)
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
       .map((al) => ({
         id: String(al.id),
         timestamp: formatVnDateTime(String(al.created_at)),
@@ -520,10 +533,10 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     membershipId: String(j.membership_id),
     courseId: String(j.course_id),
     learnerId: String(j.learner_id),
-    periodCode: String(j.period_code),
-    periodLabel: String(j.period_label),
+    periodCode: j.period_code || '',
+    periodLabel: j.period_label || j.period_code || 'Chưa xác định',
     roadmapPhase: String(j.roadmap_phase || ''),
-    dueAt: String(j.due_at),
+    dueAt: j.due_at || '',
     status: (j.status as WorkflowStatus) || 'Nháp',
     revision: Number(j.revision || 1),
     workSummary: String(j.work_summary || ''),
@@ -535,9 +548,9 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     kpiSummary: (j.kpi_summary as unknown as KpiEvaluationSummary | null) || null,
     overallPercent: ((j.kpi_summary as Record<string,unknown>)?.overallPercent != null ? Number((j.kpi_summary as Record<string,unknown>).overallPercent) : null),
     classification: String((j.kpi_summary as Record<string,unknown>)?.classification || 'Thiếu dữ liệu'),
-    kpiPublished: Boolean(j.kpi_published),
+    kpiPublished: j.status === 'Đã duyệt' && Boolean(j.kpi_published),
     reviewReason: rawJournalRevisions.filter(r=>r.journal_id===j.id).sort((a,b)=>b.revision_number-a.revision_number)[0]?.reason || '',
-    updatedAt: formatVnDateTime(String(j.updated_at || j.created_at)),
+    updatedAt: formatVnDateTime(j.updated_at || j.created_at),
   }));
 
   const checklistItems = rawChecklist.map((ci) => ({
@@ -547,13 +560,13 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
     learnerId: String(ci.learner_id),
     itemOrder: Number(ci.item_order),
     title: String(ci.title),
-    phaseLabel: String(ci.phase_label),
-    dueWeekLabel: String(ci.due_week_label),
+    phaseLabel: ci.phase_label || '',
+    dueWeekLabel: ci.due_week_label || '',
     status: (ci.status as WorkflowStatus) || 'Nháp',
     evidenceText: String(ci.evidence_text || ''),
     evidenceFileId: ci.evidence_file_id ? String(ci.evidence_file_id) : null,
     reviewNote: String(ci.review_note || ''),
-    updatedAt: formatVnDateTime(String(ci.updated_at)),
+    updatedAt: formatVnDateTime(ci.updated_at),
   }));
 
   const trainingSessions = rawSessions.map((s) => ({
@@ -615,6 +628,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
       const course = courses.find((c) => c.id === j.courseId);
       return {
         id: j.id,
+        updatedAt: j.updatedAt,
         sourceKind: 'journal' as const,
         revision: j.revision,
         courseId: j.courseId,
@@ -631,19 +645,22 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
           j.overallPercent !== null
             ? `${j.overallPercent}% · ${j.classification}`
             : j.classification,
-        sourceLabel: 'Thực tập sinh khai báo KPI 11 chỉ số',
+        sourceLabel: journalSource(j.kpiSummary, j.kpiMetrics),
         isKpiItem: true,
         kpiPublished: j.kpiPublished,
         revisions: rawJournalRevisions.filter(r=>r.journal_id===j.id).sort((a,b)=>a.revision_number-b.revision_number).map(r=>({version:r.revision_number,updatedAt:formatVnDateTime(r.created_at),updatedBy:userById.get(r.actor_id)?.full_name as string || 'Người phụ trách',content:String((r.snapshot as Record<string,unknown>)?.work_summary || ''),metricRange:String((r.snapshot as Record<string,unknown>)?.status || r.status),status:r.status as WorkflowStatus,reason:r.reason})),
       };
     }),
     ...checklistItems
-      .filter((ci) => ci.status !== 'Nháp' || ci.evidenceText)
+      .filter((ci) => ci.status !== 'Nháp' || ci.evidenceText || ci.evidenceFileId)
       .map((ci) => {
         const u = userById.get(ci.learnerId);
         const course = courses.find((c) => c.id === ci.courseId);
         return {
           id: ci.id,
+          updatedAt: ci.updatedAt,
+          evidenceFileId: ci.evidenceFileId,
+          reviewNote: ci.reviewNote,
           sourceKind: 'checklist' as const,
           revision: 1,
           courseId: ci.courseId,
@@ -652,12 +669,12 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
           learnerName: u ? String(u.full_name) : 'Thực tập sinh',
           category: 'Checklist minh chứng' as const,
           title: `#${ci.itemOrder}. ${ci.title}`,
-          periodLabel: `${ci.phaseLabel} · ${ci.dueWeekLabel}`,
+          periodLabel: [ci.phaseLabel,ci.dueWeekLabel].filter(Boolean).join(' · ') || 'Chưa xác định',
           dueDate: ci.dueWeekLabel,
           status: ci.status,
           currentContent: ci.evidenceText || 'Chưa có mô tả minh chứng',
-          metricRange: ci.status === 'Đã duyệt' ? 'Đã xác nhận đạt' : 'Chờ Mentor kiểm tra',
-          sourceLabel: 'Checklist 20 bước',
+          metricRange: ci.status === 'Đã duyệt' ? 'Đã xác nhận đạt' : ci.status,
+          sourceLabel: ci.itemOrder > 0 ? 'Checklist · Mục ' + ci.itemOrder : 'Checklist',
           isKpiItem: false,
           kpiPublished: false,
           revisions: rawChecklistHistory.filter(r=>r.checklist_item_id===ci.id).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map((r,i)=>({version:i+1,updatedAt:formatVnDateTime(r.created_at),updatedBy:userById.get(r.actor_id)?.full_name as string || 'Người phụ trách',content:r.evidence_text,metricRange:r.status,status:r.status as WorkflowStatus,reason:r.reason})),
@@ -669,6 +686,8 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
       const u = sa ? userById.get(sa.learnerId) : undefined;
       return {
         id: ml.id,
+        updatedAt: ml.createdAt,
+        reviewNote: ml.reviewReason,
         sourceKind: 'makeup' as const,
         revision: 1,
         courseId: sess?.courseId || '',
@@ -682,16 +701,19 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
         status: ml.status === 'Đã gửi' ? ('Chờ duyệt' as const) : (ml.status as WorkflowStatus),
         currentContent: ml.evidenceNote,
         metricRange: ml.status,
-        sourceLabel: 'Liên kết buổi gốc',
+        sourceLabel: sess?.title || 'Chưa xác định buổi gốc',
         isKpiItem: false,
         kpiPublished: false,
         revisions: rawPracticeEvents.filter(r=>r.entity_type==='makeup_links'&&r.entity_id===ml.id).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map((r,i)=>({version:i+1,updatedAt:formatVnDateTime(r.created_at),updatedBy:r.actor_id ? String(userById.get(r.actor_id)?.full_name || 'Người phụ trách') : 'Hệ thống',content:r.content,metricRange:r.status,status:(r.status==='Đã gửi'?'Chờ duyệt':r.status) as WorkflowStatus,reason:r.reason})),
       };
     }),
-    ...mentoringTasks.map((mt) => {
+    ...mentoringTasks.map((mt, index) => {
       const u = userById.get(mt.learnerId);
       return {
         id: mt.id,
+        updatedAt: formatVnDateTime(rawTasks[index].updated_at),
+        evidenceFileId: rawTasks[index].evidence_file_id,
+        reviewNote: mt.reviewNote,
         sourceKind: 'mentoring_task' as const,
         revision: 1,
         courseId: mt.courseId || '',
@@ -705,7 +727,7 @@ export function mapWorkspacePayload(raw: Record<string, unknown>): {
         status: mt.status,
         currentContent: mt.evidenceText || mt.description,
         metricRange: mt.status,
-        sourceLabel: 'Nhiệm vụ Mentor giao',
+        sourceLabel: String(userById.get(mt.assignedBy)?.full_name || 'Chưa xác định'),
         isKpiItem: false,
         kpiPublished: false,
         revisions: rawPracticeEvents.filter(r=>r.entity_type==='mentoring_tasks'&&r.entity_id===mt.id).sort((a,b)=>a.created_at.localeCompare(b.created_at)).map((r,i)=>({version:i+1,updatedAt:formatVnDateTime(r.created_at),updatedBy:r.actor_id ? String(userById.get(r.actor_id)?.full_name || 'Người phụ trách') : 'Hệ thống',content:r.content,metricRange:r.status,status:(r.status==='Chưa nộp'?'Nháp':r.status) as WorkflowStatus,reason:r.reason})),

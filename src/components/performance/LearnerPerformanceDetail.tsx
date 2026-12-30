@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronRight, ClipboardList, Clock, FileText, Info, TrendingUp } from 'lucide-react';
 import { KPI_DEFINITIONS } from '../../../shared/kpi';
 import { isoWeekMonday } from '../../../shared/internship-policy';
@@ -37,7 +37,19 @@ function Link({ children, onClick }: { children: ReactNode; onClick: () => void 
   return <button type="button" className="v4-link lp-link" onClick={onClick}>{children}</button>;
 }
 function Progress({ value, label, green = false }: { value: number; label: string; green?: boolean }) {
-  return <progress className={green ? 'lp-green' : undefined} aria-label={label} max={100} value={Math.max(0, Math.min(value, 100))}/>;
+  const ref = useRef<HTMLProgressElement>(null);
+  const previous = useRef(value);
+  useLayoutEffect(() => {
+    if (value === previous.current) return;
+    previous.current = value;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const row = ref.current?.closest('tr');
+    if (!row) return;
+    const marks = Array.from(row.cells, cell => cell.animate(
+      [{backgroundColor:'#cef6e3'}, {}], {duration:720, easing:'ease-out'}));
+    return () => marks.forEach(animation => animation.cancel());
+  }, [value]);
+  return <progress ref={ref} className={green ? 'lp-green' : undefined} aria-label={label} max={100} value={Math.max(0, Math.min(value, 100))}/>;
 }
 function Metric({ label, value, note, icon, tone, progress, footer, onClick }: {
   label: string; value: ReactNode; note: string; icon: ReactNode; tone: string; progress?: number | null; footer: string; onClick: () => void;
@@ -55,8 +67,28 @@ export function LearnerPerformanceDetail({ detail: d, workspace, courses, filter
   onOpenCourse: (id: string, tab?: CourseTabKey, itemId?: string) => void; onNavigate: (nav: LearnerNavKey) => void;
 }) {
   const p = d.learner;
-  const [journalFilter, setJournalFilter] = useState('all');
   const [activityTab, setActivityTab] = useState<'all' | 'todo' | 'grading' | 'done' | 'feedback'>('all');
+  const [selectedPeriod, setSelectedPeriod] = useState<string>();
+  const [order, setOrder] = useState<'none' | 'ascending' | 'descending'>('none');
+  const activityBody = useRef<HTMLTableSectionElement>(null);
+  const beforeSort = useRef(new Map<HTMLTableRowElement, number>());
+  function sortActivities() {
+    const body = activityBody.current;
+    if (body && body.rows.length <= 50 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      beforeSort.current = new Map(Array.from(body.rows, row => [row, row.getBoundingClientRect().top]));
+    }
+    setOrder(old => old === 'none' ? 'ascending' : old === 'ascending' ? 'descending' : 'none');
+  }
+  useLayoutEffect(() => {
+    const positions = beforeSort.current;
+    beforeSort.current = new Map();
+    const moves = Array.from(positions, ([row, top]) => ({row, dy:top - row.getBoundingClientRect().top}));
+    const animations = moves.filter(({dy}) => dy).map(({row,dy}) =>
+      row.animate([{transform:'translateY(' + dy + 'px)'}, {transform:'translateY(0)'}], {duration:180,easing:'ease-out'}));
+    return () => animations.forEach(a => a.cancel());
+  }, [order,activityTab]);
+  const [journalFilter, setJournalFilter] = useState('all');
+
   const [feedbackDetail, setFeedbackDetail] = useState<Activity | null>(null);
   const [checklistPicker, setChecklistPicker] = useState(false);
   const [methodOpen, setMethodOpen] = useState(false);
@@ -89,6 +121,10 @@ export function LearnerPerformanceDetail({ detail: d, workspace, courses, filter
     try { return parseProgramConfig(version.rawConfig).kpi.passPercent; } catch { return null; }
   });
   const target = targets.length && targets[0] != null && targets.every(t => t === targets[0]) ? targets[0] : null;
+  const selectedJournal = journals.slice(-12).find(j => j.id === selectedPeriod && journalValue(j) != null);
+  const chartScore = selectedJournal ? journalValue(selectedJournal) : p.kpi;
+  const gap = chartScore != null && target != null ? Math.round((chartScore - target) * 10) / 10 : null;
+  const selectWeek = (id: string) => setSelectedPeriod(current => current === id ? undefined : id);
   const journalRows = journals.filter(j => journalFilter === 'all' || (journalFilter === 'published' ? j.kpi_published : journalFilter === 'unpublished' ? !j.kpi_published : j.status === journalFilter));
 
   // Keep all report records in scope. Consolidate a todo assignment with its corresponding assignment row.
@@ -126,6 +162,11 @@ export function LearnerPerformanceDetail({ detail: d, workspace, courses, filter
   }
   const activityMatches = (a: Activity, tab: typeof activityTab) => tab === 'all' || (tab === 'feedback' ? !!a.feedback : a.category === tab);
   const activityRows = activities.filter(a => activityMatches(a, activityTab));
+  if (order !== 'none') activityRows.sort((a,b) => {
+    const left = Date.parse(a.due ?? ''), right = Date.parse(b.due ?? '');
+    if (isNaN(left) || isNaN(right)) return Number(isNaN(left)) - Number(isNaN(right));
+    return order === 'ascending' ? left-right : right-left;
+  });
   const tabs = [['all','Tất cả'],['todo','Cần hoàn thành'],['grading','Chờ chấm / duyệt'],['done','Đã hoàn thành'],['feedback','Phản hồi']] as const;
   const openActivity = (a: Activity) => a.courseId ? onOpenCourse(a.courseId, a.tab, a.itemId) : setFeedbackDetail(a);
   const goActivity = (tab: typeof activityTab) => { setActivityTab(tab); jump('v4-activities'); };
@@ -146,8 +187,18 @@ export function LearnerPerformanceDetail({ detail: d, workspace, courses, filter
     <div className="lp-overview">
       <Panel className="lp-card lp-chart-card">
         <div className="lp-head"><h2>KPI theo tuần báo cáo</h2><Link onClick={() => jump('v4-journals')}>Xem nhật ký</Link></div>
-        <div className="lp-chart-score"><strong className="lp-value">{number(p.kpi)}</strong>{p.kpi != null && <span>/100 · Kết quả gần nhất</span>}</div>
-        <KpiChart mode="line" personal target={target} rows={journals.map(j => ({period_code:j.id,label:j.period_label,due:j.due_at,count:journalValue(j) == null ? 0 : 1,value:journalValue(j)}))}/>
+        <div className="lp-chart-score" aria-live="polite" aria-atomic="true">
+          <strong key={selectedJournal?.id ?? 'latest'} className="lp-value">{number(chartScore)}</strong>
+          {chartScore != null && <span>/100 · {selectedJournal?.period_label ?? 'Kết quả gần nhất'}</span>}
+          {gap != null && <span className="lp-delta" data-met={gap >= 0}>
+            {gap === 0 ? 'Đạt mục tiêu' : gap > 0 ? 'Vượt '+number(gap)+' điểm' : 'Còn thiếu '+number(-gap)+' điểm'}
+          </span>}
+        </div>
+        <KpiChart mode="line" personal target={target} selectedPeriod={selectedPeriod}
+          onSelectPeriod={id => {
+            if (!journalRows.some(j => j.id === id)) setJournalFilter('all');
+            selectWeek(id);
+          }} rows={journals.map(j => ({period_code:j.id,label:j.period_label,due:j.due_at,count:journalValue(j) == null ? 0 : 1,value:journalValue(j)}))}/>
       </Panel>
       <Panel className="lp-card lp-progress-card" id="v4-progress">
         <div className="lp-head"><h2>Tiến độ thực tập</h2><Link onClick={openChecklist}>Checklist</Link></div>
@@ -162,16 +213,18 @@ export function LearnerPerformanceDetail({ detail: d, workspace, courses, filter
       </Panel>
     </div>
     <Panel className="lp-table-card" id="v4-journals">
-      <div className="lp-head lp-table-head"><h2>Nhật ký theo tuần báo cáo</h2><select aria-label="Trạng thái nhật ký" value={journalFilter} onChange={e => setJournalFilter(e.target.value)}><option value="all">Tất cả trạng thái</option><option value="published">Đã công bố KPI</option><option value="unpublished">Chưa công bố KPI</option>{[...new Set(journals.map(j => j.status))].map(s => <option key={s}>{s}</option>)}</select></div>
-      <div className="lp-table-wrap" role="region" aria-label="Bảng nhật ký theo tuần" tabIndex={0}><table><thead><tr><th>Tuần báo cáo</th><th>Khóa học</th><th>Hạn nộp</th><th>Nhật ký</th><th>Công bố KPI</th><th>Điểm</th><th><span className="sr-only">Thao tác</span></th></tr></thead><tbody>
-        {journalRows.map(j => <tr key={j.id}><td><strong>{j.period_label}</strong>{journalRange(j,workspace) && <small>{journalRange(j,workspace)}</small>}</td><td>{courseName(j.course_id)}</td><td>{shortDate(j.due_at,true)}</td><td><StatusTag label={j.status} tone={mapWorkflowTone(j.status)}/></td><td><StatusTag label={j.kpi_published ? 'Đã công bố' : 'Chưa công bố'} tone={j.kpi_published ? 'success' : 'neutral'}/></td><td><strong>{journalValue(j) == null ? '—' : score(journalValue(j),100)}</strong></td><td><Link onClick={() => onOpenCourse(j.course_id,'journal_kpi',j.id)}>Xem chi tiết</Link></td></tr>)}
+      <div className="lp-head lp-table-head"><h2>Nhật ký theo tuần báo cáo</h2><select data-report-filter aria-label="Trạng thái nhật ký" value={journalFilter} onChange={e => {setJournalFilter(e.target.value); setSelectedPeriod(undefined)}}><option value="all">Tất cả trạng thái</option><option value="published">Đã công bố KPI</option><option value="unpublished">Chưa công bố KPI</option>{[...new Set(journals.map(j => j.status))].map(s => <option key={s}>{s}</option>)}</select></div>
+      <div className="lp-table-wrap" role="region" aria-label="Bảng nhật ký theo tuần" tabIndex={0}><table><thead><tr><th>Tuần báo cáo</th><th>Khóa học</th><th>Hạn nộp</th><th>Nhật ký</th><th>Công bố KPI</th><th>Điểm</th><th><span className="sr-only">Thao tác</span></th></tr></thead><tbody key={journalFilter}>
+        {journalRows.map(j => <tr key={j.id} data-linked={selectedPeriod === j.id || undefined}><td>{journalValue(j) != null && journals.slice(-12).includes(j)
+          ? <button type="button" className="ssi-period" aria-pressed={selectedPeriod===j.id} onClick={() => selectWeek(j.id)}>{j.period_label}</button>
+          : <strong>{j.period_label}</strong>}{journalRange(j,workspace) && <small>{journalRange(j,workspace)}</small>}</td><td>{courseName(j.course_id)}</td><td>{shortDate(j.due_at,true)}</td><td><StatusTag label={j.status} tone={mapWorkflowTone(j.status)}/></td><td><StatusTag label={j.kpi_published ? 'Đã công bố' : 'Chưa công bố'} tone={j.kpi_published ? 'success' : 'neutral'}/></td><td><strong>{journalValue(j) == null ? '—' : score(journalValue(j),100)}</strong></td><td><Link onClick={() => onOpenCourse(j.course_id,'journal_kpi',j.id)}>Xem chi tiết</Link></td></tr>)}
         {!journalRows.length && <tr><td colSpan={7} className="lp-empty">Không có nhật ký phù hợp bộ lọc.</td></tr>}
       </tbody></table></div><p className="lp-table-footer">{journalRows.length} nhật ký</p>
     </Panel>
     <Panel className="lp-table-card" id="v4-activities">
       <div className="lp-head lp-table-head"><h2>Hoạt động học tập</h2><Link onClick={() => onNavigate('calendar')}>Xem lịch học</Link></div>
       <div className="lp-tabs" role="group" aria-label="Lọc hoạt động học tập">{tabs.map(([key,label]) => <button key={key} type="button" aria-pressed={activityTab === key} onClick={() => setActivityTab(key)}>{label}<span>{activities.filter(a => activityMatches(a,key)).length}</span></button>)}</div>
-      <div className="lp-table-wrap" role="region" aria-label="Bảng hoạt động học tập" tabIndex={0}><table><thead><tr><th>Hoạt động</th><th>Loại</th><th>Hạn nộp</th><th>Trạng thái</th><th>Kết quả</th><th><span className="sr-only">Thao tác</span></th></tr></thead><tbody>
+      <div className="lp-table-wrap" role="region" aria-label="Bảng hoạt động học tập" tabIndex={0}><table><thead><tr><th>Hoạt động</th><th>Loại</th><th aria-sort={order}><button type="button" className="ssi-sort" onClick={sortActivities}>Hạn nộp <span aria-hidden="true">{order === 'none' ? '↕' : order === 'ascending' ? '↑' : '↓'}</span></button></th><th>Trạng thái</th><th>Kết quả</th><th><span className="sr-only">Thao tác</span></th></tr></thead><tbody ref={activityBody} key={activityTab}>
         {activityRows.map(a => <tr key={a.key}><td><strong>{a.title}</strong>{a.courseId && <small>{courseName(a.courseId)}</small>}</td><td>{a.kind}</td><td>{shortDate(a.due,true)}</td><td><StatusTag label={a.status} tone={a.tone}/>{a.late && <small>Nộp muộn</small>}</td><td>{a.result || '—'}{a.feedback && <button className="lp-feedback-link" onClick={() => setFeedbackDetail(a)}>Phản hồi</button>}</td><td><Link onClick={() => openActivity(a)}>Chi tiết</Link></td></tr>)}
         {!activityRows.length && <tr><td colSpan={6} className="lp-empty">Không có hoạt động phù hợp bộ lọc.</td></tr>}
       </tbody></table></div>
