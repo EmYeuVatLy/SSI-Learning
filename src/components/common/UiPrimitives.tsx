@@ -119,6 +119,8 @@ export const Modal: React.FC<{
   const dialogRef=useRef<HTMLDivElement>(null),closeRef=useRef(onClose);
   const requestClose = async () => {
     const element = dialogRef.current;
+    // A submitted form cannot be discarded while its request is pending.
+    if (element?.querySelector('form[aria-busy="true"]')) return;
     if (element && hasDirtyForm(element)) {
       const discard = await ask({
         title: 'Đóng biểu mẫu và bỏ thay đổi?',

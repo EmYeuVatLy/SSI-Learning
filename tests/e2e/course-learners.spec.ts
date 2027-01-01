@@ -32,6 +32,7 @@ for(const mobile of [false,true])test(`admin removes a learner from a course on 
   let calls=0;await page.route(`**/api/courses/${f.courseId}/remove-learner`,async route=>{calls++;await new Promise(resolve=>setTimeout(resolve,300));await route.continue();});
   await confirm.click();await expect(dialog.getByRole('button',{name:'Đang loại học viên…',exact:true})).toBeDisabled();
   await page.keyboard.press('Escape');await expect(dialog).toBeVisible();
+  await expect(page.getByRole('dialog',{name:'Đóng biểu mẫu và bỏ thay đổi?'})).toHaveCount(0);
   await expect(dialog.getByText('1 học viên trong khóa',{exact:true})).toBeVisible();expect(calls).toBe(1);
   await search.fill('');await expect(dialog.locator(`[data-learner-id="${f.peer.id}"]`)).toHaveCount(0);await expect(dialog.locator(`[data-learner-id="${f.learner.id}"]`)).toBeVisible();
   await dialog.getByRole('button',{name:'Đóng cửa sổ',exact:true}).click();
