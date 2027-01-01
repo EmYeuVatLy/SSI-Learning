@@ -19,12 +19,15 @@ Get-VerifiedPackage 'https://github.com/tauri-apps/binary-releases/releases/down
 $libs = "$cache\deps\sdk\lib\net462"
 Copy-Item -LiteralPath "$libs\Microsoft.Web.WebView2.Core.dll", "$libs\Microsoft.Web.WebView2.WinForms.dll", "$cache\deps\sdk\build\native\x64\WebView2Loader.dll" -Destination "$cache\app" -Force
 $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$refs = @('/nologo','/optimize+','/platform:x64',"/r:$libs\Microsoft.Web.WebView2.Core.dll","/r:$libs\Microsoft.Web.WebView2.WinForms.dll",'/win32icon:ssi.ico')
+$refs = @('/nologo','/codepage:65001','/optimize+','/platform:x64',"/r:$libs\Microsoft.Web.WebView2.Core.dll","/r:$libs\Microsoft.Web.WebView2.WinForms.dll",'/win32icon:ssi.ico')
 & $compiler @refs /target:winexe "/out:$cache\app\SSI Training.exe" /win32manifest:app.manifest Portal.cs
 if ($LASTEXITCODE) { throw 'C# compilation failed' }
-& "$cache\nsis-3.13\makensis.exe" /V2 setup.nsi
+& "$cache\nsis-3.13\makensis.exe" /V2 /INPUTCHARSET UTF8 setup.nsi
 if ($LASTEXITCODE) { throw 'Packaging failed' }
-$exe = Get-Item '..\downloads\SSI-Training-1.0.0-win-x64.exe'
+$exe = Get-Item '..\downloads\SSI-Training-1.0.1-win-x64.exe'
+# Check the compiled Unicode resource before updating the release manifest.
+$description = (Get-Content -LiteralPath 'setup.nsi' -Encoding UTF8 | Select-String '^VIAddVersionKey "FileDescription" "(.+)"$').Matches.Groups[1].Value
+if (!$description -or $exe.VersionInfo.FileDescription -cne $description) { throw 'Installer text encoding mismatch' }
 $exe | Select-Object Name, Length
 Get-FileHash $exe.FullName | Select-Object -ExpandProperty Hash
 $release = [ordered]@{ name=$exe.Name; bytes=$exe.Length; sha256=(Get-FileHash $exe.FullName).Hash.ToLowerInvariant() }

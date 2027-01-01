@@ -11,6 +11,13 @@
       "maxDuration": 60
     }
   },
+  "redirects": [
+    {
+      "source": "/downloads/SSI-Training-1.0.0-win-x64.exe",
+      "destination": "/downloads/SSI-Training-1.0.1-win-x64.exe",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",
