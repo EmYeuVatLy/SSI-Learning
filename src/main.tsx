@@ -11,6 +11,7 @@ import '@fontsource/be-vietnam-pro/500-italic.css';
 import '@fontsource/be-vietnam-pro/600-italic.css';
 import '@fontsource/be-vietnam-pro/700-italic.css';
 import './index.css';
+import './components/common/Feedback.css';
 import './v4-parity.css';
 import './v4-layout.css';
 import './design-system/tokens.css';

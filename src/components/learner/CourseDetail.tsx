@@ -1,3 +1,4 @@
+import { ask, NotifyContext, type Notice } from '../common/Feedback';
 import { MaterialFile } from '../common/MaterialFile';
 import '../../design-system/course-tools.css';
 import { SupplementalChecklistPanel } from '../common/SupplementalChecklistPanel';
@@ -74,7 +75,7 @@ export interface CourseDetailProps {
   initialTab?: CourseTabKey;
   initialItemId?: string;
   onBack: () => void;
-  onRunMutation: (fn: () => Promise<unknown>, successMessage?: string) => Promise<boolean>;
+  onRunMutation: (fn: () => Promise<unknown>, successMessage?: Notice) => Promise<boolean>;
 }
 
 const COURSE_TABS: Array<{ key: CourseTabKey; label: string; icon: typeof BookOpen }> = [
@@ -116,6 +117,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
   const [previewId, setPreviewId] = useState<string>();
   const [detailId, setDetailId] = useState<string>();
   const [activeTab, setActiveTab] = useState<CourseTabKey>(initialTab==='history'?'overview':initialTab);
+  const notify = React.useContext(NotifyContext);
   const [activeAssignment, setActiveAssignment] = useState<CourseAssignment | null>(null);
   const [acceptedExamRules, setAcceptedExamRules] = useState(false);
   const [activeQuiz, setActiveQuiz] = useState<CourseQuiz | null>(null);
@@ -388,6 +390,12 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     setActiveAssignment(asg);
   };
 
+  const viewSubmitted = useRef((id:string)=>{});
+  viewSubmitted.current = id => {
+    const assignment = course.assignments.find(a=>a.id===id);
+    if (assignment && !document.querySelector('[role="dialog"]')) openAssignmentModal(assignment);
+  };
+
   const openQuizModal = (qz: CourseQuiz, requestedAttempt?: string | null, openRoom = true) => {
     if (actor.role === 'learner' && openRoom) {
       const path = buildQuizRoomPath(course.id, qz.id);
@@ -516,8 +524,13 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
     try{
       if(!auto)await saveQueue.current?.flush();
       else if(saveQueue.current?.hasUnconfirmed())setQuizMessage('Đã hết giờ. Chỉ đáp án máy chủ nhận kịp hạn được tính; phần chưa lưu không được tự gửi lại.');
-      const ok=await onRunMutation(()=>apiClient.submitQuizAttempt(activeAttempt.id),auto?'Đã đối chiếu bài hết giờ với máy chủ.':'Đã nộp bài kiểm tra.');
-      if(ok)setReviewingQuiz(false);
+      const ok=await onRunMutation(()=>apiClient.submitQuizAttempt(activeAttempt.id),auto ? undefined :
+        {title:'Đã nộp bài kiểm tra', detail:'Hệ thống đã ghi nhận bài làm của bạn.' ,
+          action:{label:'Xem biên nhận',run:()=>document.querySelector('.ssi-exam-receipt')?.scrollIntoView({block:'center'})}});
+      if(ok) {
+        setReviewingQuiz(false);
+        if(auto) void ask({title:'Đã hết giờ làm bài',message:'Chỉ những đáp án hệ thống nhận trước hạn được tính. Đáp án chưa lưu sẽ không được gửi lại.',cancelLabel:null,confirmLabel:'Đã hiểu'});
+      }
       if(!ok)setQuizMessage('Chưa xác nhận được trạng thái nộp. Hãy kiểm tra kết nối rồi đối chiếu máy chủ; không bắt đầu lượt khác.');
     }catch(error){setQuizMessage(error instanceof Error?error.message:'Chưa lưu hết đáp án.');}
     finally{submitLock.current=false;setQuizSubmitting(false);}
@@ -664,7 +677,9 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
       const res = await apiClient.getFileDownloadUrl(fileId);
       triggerSignedDownload(res.downloadUrl, res.originalName || fallbackName);
     } catch(error) {
-      await onRunMutation(async()=>{throw error});
+      notify('error',{title:'Chưa tải được tài liệu',
+        detail: error instanceof Error ? error.message : 'Kiểm tra kết nối rồi thử tải lại tệp.',
+        action:{label:'Thử tải lại',run:()=>handleDownloadFile(fileId,fallbackName)}});
     }
   };
 
@@ -687,7 +702,10 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
           if(error instanceof ApiError&&(error.status===0||error.status>=500))setAssignmentUncertain(true);
           setAssignmentError(error instanceof Error?error.message:'Chưa lưu được bài làm. Hãy kiểm tra lại trước khi thử lại.');throw error;
         }
-      },mode==='draft'?'Đã lưu nháp bài tập.':'Bạn đã nộp bài thành công!');
+      },mode==='draft'
+        ? {title:'Đã lưu bản nháp',detail:refreshedAsg.title+' chưa được nộp. Bạn có thể tiếp tục chỉnh sửa.'}
+        : {title:'Đã nộp bài tập',detail:refreshedAsg.title+' đang chờ chấm.',
+           action:{label:'Xem bài nộp',run:()=>viewSubmitted.current(refreshedAsg.id)}});
       if(ok){assignmentView.current=null;setActiveAssignment(null);}
       else if(serverConfirmed){setAssignmentUncertain(true);setAssignmentError('Máy chủ đã nhận bài làm nhưng chưa tải được trạng thái mới. Hãy kiểm tra trạng thái trước khi thao tác tiếp.');}
     }finally{assignmentBusy.current=false;setSavingAssignment(false);}
@@ -2345,7 +2363,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                       kpiMetrics: jKpiMetrics,
                     });
                     setEditingJournal(null);
-                  }, 'Đã gửi nhật ký KPI chờ Mentor duyệt.')
+                  }, {title:'Đã gửi nhật ký '+editingJournal.periodLabel.replace(/^Tuần/, 'tuần'),detail:'Nhật ký đang chờ mentor duyệt.'})
                 }
                 className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:opacity-50"
               >
@@ -2459,7 +2477,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({
                       evidenceFileId: chkFileId,
                     });
                     setEditingChecklist(null);
-                  }, 'Đã gửi minh chứng checklist.')
+                  }, {title:'Đã gửi minh chứng',detail:'Minh chứng cho mục “'+editingChecklist.title+'” đang chờ duyệt.'})
                 }
                 className="px-4 py-2 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:opacity-50"
               >

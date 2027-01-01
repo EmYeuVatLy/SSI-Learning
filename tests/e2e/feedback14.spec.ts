@@ -59,7 +59,7 @@ test('notification bounds, menu, responsive grades, month picker and logout',asy
   await expect(page.getByText(/^(Đi làm|Nghỉ theo lịch)$/)).toHaveCount(0);
   await page.getByRole('button',{name:'Tài khoản',exact:true}).click();
   await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();
-  await expect(page.getByRole('alert')).toHaveText(/Tài khoản đã được đăng xuất/);
+  await expect(page.getByRole('status')).toHaveText(/Đã đăng xuất/);
  }finally{await f.cleanup()}
 });
 test('quiz shows separate scores and opens details only when the mentor enables each attempt',async({browser})=>{

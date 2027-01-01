@@ -4,7 +4,8 @@ import { ChevronDown, FileText, Paperclip } from 'lucide-react';
 import type { ApprovalItem, Course, InboxState, WeeklyJournalRow } from '../../types/lms';
 import { apiClient } from '../../services/apiClient';
 import { InboxActions } from '../common/InboxActions';
-import { mapWorkflowTone, Modal } from '../common/UiPrimitives';
+import { Decision as ReviewDialog } from '../common/Feedback';
+import { mapWorkflowTone } from '../common/UiPrimitives';
 
 export type ReviewRunner = (fn: () => Promise<unknown>, successMessage?: string) => Promise<boolean>;
 type Decision = 'Đã duyệt' | 'Yêu cầu sửa' | 'Mở lại';
@@ -122,6 +123,7 @@ export function ApprovalDetail({item,course,journal,canReview,shelf,run}: Detail
   const [reason,setReason] = useState('');
   const [busy,setBusy] = useState(false);
   const version = journal ? item.revision : item.revisions.at(-1)?.version;
+  const period = journal?.periodLabel.replace(/^Tuần/, 'tuần');
   const awaiting = ['Đã gửi','Chờ duyệt'].includes(item.status);
   const approved = item.status === 'Đã duyệt';
   const minLength = journal ? 3 : 2;
@@ -173,22 +175,24 @@ export function ApprovalDetail({item,course,journal,canReview,shelf,run}: Detail
       {canReview && awaiting && <button className="v4-btn primary" onClick={() => start('Đã duyệt')}>Phê duyệt</button>}
       {canReview && approved && journal && <button className="v4-btn" onClick={() => start('Mở lại')}>Mở lại</button>}
     </div>
-    <Modal open={!!review} onClose={() => {if (!busy) setReview(null);}} maxWidth="max-w-lg"
-      title={review?.decision === 'Đã duyệt' ? 'Phê duyệt hồ sơ' : (review?.decision || '')}
-      subtitle={item.learnerName+' · '+item.title}>
-      {review && <div className="space-y-4 text-sm">
-        {journal && review.decision === 'Mở lại' && <p>Học viên có thể chỉnh sửa và gửi lại nhật ký. KPI của tuần này sẽ ngừng công bố.</p>}
+    {review && <ReviewDialog onClose={() => setReview(null)} busy={busy}
+      tone={review.decision === 'Đã duyệt' ? 'success' : 'warning'}
+      title={review.decision === 'Đã duyệt' ? (journal ? 'Duyệt nhật ký '+period+'?' : 'Phê duyệt hồ sơ?')
+        : review.decision === 'Mở lại' ? 'Mở lại nhật ký '+period+'?' : (journal ? 'Yêu cầu sửa nhật ký?' : 'Yêu cầu sửa hồ sơ?')}
+      message={review.decision === 'Mở lại' ? 'KPI của tuần này sẽ ngừng công bố. Học viên có thể sửa và gửi lại nhật ký.'
+        : review.decision === 'Đã duyệt' ? 'Nhận xét của bạn sẽ được lưu cùng quyết định duyệt.'
+        : 'Ghi rõ nội dung cần sửa để học viên có thể bổ sung và gửi lại.'}
+      context={item.learnerName+' · '+item.title}
+      disabled={!!changed || reason.trim().length < minLength} onConfirm={submit}
+      confirmLabel={busy ? 'Đang lưu…' : review.decision === 'Mở lại' ? 'Mở lại nhật ký'
+        : review.decision === 'Đã duyệt' ? (journal ? 'Duyệt nhật ký' : 'Phê duyệt') : 'Gửi yêu cầu sửa'}>
+      <div className="space-y-4 text-sm">
         {changed && <p role="alert">Hồ sơ đã thay đổi. Hãy đóng và kiểm tra lại trước khi quyết định.</p>}
         <label className="block">Lý do / Nhận xét (ít nhất {minLength} ký tự)
           <textarea id="review-reason" rows={3} className="mt-2 w-full border rounded-lg p-3" required
             disabled={busy} value={reason} onChange={e => setReason(e.target.value)}/>
         </label>
-        <div className="flex flex-wrap justify-end gap-2">
-          <button className="v4-btn" disabled={busy} onClick={() => setReview(null)}>Hủy</button>
-          <button className="v4-btn primary" disabled={!!changed || busy || reason.trim().length < minLength}
-            onClick={submit}>{busy ? 'Đang lưu…' : 'Lưu quyết định ('+review.decision+')'}</button>
-        </div>
-      </div>}
-    </Modal>
+      </div>
+    </ReviewDialog>}
   </>;
 }

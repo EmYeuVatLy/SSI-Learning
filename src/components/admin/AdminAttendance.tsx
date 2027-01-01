@@ -582,9 +582,10 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ recordId, stat
             }
           }).finally(() => setVerifying(false));
         }}
-        title="Xác nhận cập nhật bảng công"
-        message="Giờ tự khai của người học được giữ nguyên; thao tác xác nhận sẽ được lưu vào nhật ký audit. Bạn chắc chắn muốn áp dụng?"
-        confirmLabel="Xác nhận lưu"
+        title="Lưu giờ công đã xác nhận?"
+        message="Giờ tự khai vẫn được giữ nguyên. Hệ thống sẽ ghi lại thao tác xác nhận của bạn."
+        context={verifyTarget && verifyTarget.userName+' · '+formatVnDate(verifyTarget.date) || undefined}
+        confirmLabel="Lưu xác nhận"
       />
 
       {/* ADD MANUAL MISSED CLOCK-IN MODAL */}
@@ -689,13 +690,14 @@ export const AdminAttendance: React.FC<AdminAttendanceProps> = ({ recordId, stat
             'Đã khôi phục bản ghi từ kho lưu trữ.'
           );
         }}
-        title="Khôi phục bản ghi từ kho lưu trữ"
-        message={
+        title="Khôi phục ngày công?"
+        message="Bản ghi sẽ chuyển từ Lưu trữ về Bảng công."
+        context={
           restoreTarget
-            ? `Khôi phục bản ghi ngày ${formatVnDate(restoreTarget.date)} của ${restoreTarget.userName}?`
+            ? `${restoreTarget.userName} · ${formatVnDate(restoreTarget.date)}`
             : ''
         }
-        confirmLabel="Xác nhận khôi phục"
+        confirmLabel="Khôi phục"
       />
 
       {/* AUDIT LOG MODAL */}

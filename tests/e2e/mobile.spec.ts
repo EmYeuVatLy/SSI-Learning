@@ -79,8 +79,13 @@ for (const width of [360, 390, 414, 768, 1440]) {
     await expect(dialog).toBeVisible();
     await fits(page);
     await dialog.locator("#course-name").fill("QA form mobile chưa lưu");
-    page.once('dialog',async dialog=>{expect(dialog.message()).toContain('chưa lưu');await dialog.accept();});
     await page.keyboard.press("Escape");
+    const prompt = page.getByRole("dialog",{name:"Đóng biểu mẫu và bỏ thay đổi?"});
+    await prompt.getByRole("button",{name:"Tiếp tục sửa"}).click();
+    await expect(prompt).toHaveCount(0);
+    await expect(dialog.locator("#course-name")).toHaveValue("QA form mobile chưa lưu");
+    await page.keyboard.press("Escape");
+    await prompt.getByRole("button",{name:"Bỏ thay đổi"}).click();
     await expect(dialog).toHaveCount(0);
   });
 }

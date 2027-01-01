@@ -1,3 +1,4 @@
+import {ask} from '../common/Feedback';
 import React, { useMemo, useState } from 'react';
 import {
   Clock,
@@ -631,7 +632,11 @@ export const LearnerCalendar: React.FC<LearnerCalendarProps> = ({ state, actor, 
                     <button
                       className="px-3 py-2 border rounded-lg text-[#B91335]"
                       onClick={async () => {
-                        if (!window.confirm(isNote ? 'Xóa ghi chú này?' : 'Xóa sự kiện này?')) return;
+                        if (!await ask({
+                          title:isNote ? 'Xóa ghi chú khỏi lịch?' : 'Xóa sự kiện khỏi lịch?',
+                          message:e.visibility==='personal' ? 'Nội dung này sẽ không còn hiển thị trên lịch cá nhân của bạn.' : 'Sự kiện này sẽ bị xóa khỏi lịch của những người liên quan.',
+                          context:e.title, tone:'error', confirmLabel:isNote ? 'Xóa ghi chú' : 'Xóa sự kiện'
+                        })) return;
                         if (
                           await onRunMutation(
                             () => apiClient.deleteCalendarEntry(e.id),

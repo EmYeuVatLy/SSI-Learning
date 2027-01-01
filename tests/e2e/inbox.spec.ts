@@ -39,6 +39,6 @@ test('notification archive can be restored on phone',async({page})=>{
  await panel.getByRole('group',{name:'Thư mục thông báo'}).getByRole('button',{name:'Lưu trữ',exact:true}).click();
  await expect(panel.getByText(title,{exact:true})).toBeVisible();
  await panel.getByRole('button',{name:'Khôi phục',exact:true}).click();await expect(panel.getByText(title,{exact:true})).toHaveCount(0);
- await panel.getByRole('group',{name:'Thư mục thông báo'}).getByRole('button',{name:'Đang hiển thị'}).click();await expect(panel.getByText(title,{exact:true})).toBeVisible();
+ await panel.getByRole('group',{name:'Thư mục thông báo'}).getByRole('button',{name:'Hộp thư'}).click();await expect(panel.getByText(title,{exact:true})).toBeVisible();
  }finally{await f.cleanup()}
 });

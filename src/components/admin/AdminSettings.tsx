@@ -6,7 +6,7 @@ import { trainingSettingsSchema, type TrainingSettings } from '../../../shared/p
 import type { BackendHealthStatus, LmsStoreState } from '../../types/lms';
 import { apiClient } from '../../services/apiClient';
 import { formatVnDateTime } from '../../utils/lmsHelpers';
-import { Modal } from '../common/UiPrimitives';
+import { Decision } from '../common/Feedback';
 import { SettingsAudit, SettingsTable } from './SettingsAudit';
 import './adminSettings.css';
 
@@ -186,6 +186,7 @@ export function AdminSettings({state,health,onSave,onManagerScopeChange,onRunRem
     setBusy(true);setResult(null);
     try {
       const count = await onRunReminders();
+      if (count === null) return;
       setResult(count);
       setConfirm(false);
       setTab('reminders');
@@ -236,11 +237,8 @@ export function AdminSettings({state,health,onSave,onManagerScopeChange,onRunRem
         {tab==='audit' && <SettingsAudit state={state}/>}
       </div>
     </div>
-    {confirm && <Modal open title="Gửi nhắc hạn" onClose={()=>{if(!busy)setConfirm(false);}} maxWidth="max-w-lg">
-      <p>Gửi thông báo trong hệ thống cho học viên có nhật ký, bài tập hoặc bài kiểm tra cần hoàn thành trong 24 giờ tới hoặc đã quá hạn tối đa 7 ngày. Mỗi nội dung chỉ được nhắc một lần trong ngày.</p>
-      <div className="cfg-actions"><button className="cfg-btn" disabled={busy} onClick={()=>setConfirm(false)}>Hủy</button>
-        <button className="cfg-btn primary" disabled={busy} onClick={send}>{busy?'Đang gửi…':'Xác nhận gửi'}</button>
-      </div>
-    </Modal>}
+    {confirm && <Decision title="Gửi nhắc hạn cho học viên?" busy={busy} onClose={()=>setConfirm(false)}
+      message="Áp dụng cho nhật ký, bài tập và bài kiểm tra đến hạn trong 24 giờ tới hoặc quá hạn tối đa 7 ngày. Mỗi nội dung được nhắc một lần mỗi ngày."
+      onConfirm={send} confirmLabel={busy?'Đang gửi…':'Gửi nhắc hạn'}/>}
   </div>;
 }

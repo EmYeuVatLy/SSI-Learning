@@ -1,3 +1,4 @@
+import type { Notice } from '../common/Feedback';
 import {ShelfActions,TrainingShelf} from './TrainingShelf';
 import {CourseLearnersDialog} from './CourseLearnersDialog';
 import { MaterialAccessSelect } from '../common/MaterialFile';
@@ -43,7 +44,7 @@ interface AdminCoursesProps {
   state: LmsStoreState;
   actor: UserProfile;
   onOpenCourse: (courseId: string) => void;
-  onRunMutation: (fn: () => Promise<unknown>, successMessage?: string) => Promise<boolean>;
+  onRunMutation: (fn: () => Promise<unknown>, successMessage?: Notice) => Promise<boolean>;
 }
 
 export const AdminCourses: React.FC<AdminCoursesProps> = ({
@@ -1766,7 +1767,8 @@ export const AdminCourses: React.FC<AdminCoursesProps> = ({
                             feedback: gFeedback.trim(),
                             requestResubmit: gResubmit,
                           }),
-                        'Đã lưu kết quả chấm bài tập.'
+                        {title:gResubmit?'Đã yêu cầu nộp lại bài':'Đã lưu kết quả chấm bài',
+                          detail:(state.users.find(u=>u.id===gradingSub.sub.learnerId)?.name || gradingSub.sub.learnerId)+' · '+gradingSub.title}
                       ).then((ok) => {
                         if (ok) setGradingSub(null);
                       });

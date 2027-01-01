@@ -1,3 +1,4 @@
+import type { Notice } from '../common/Feedback';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, Check, ClipboardCheck, Clock, Info, LogIn, LogOut, Plus } from 'lucide-react';
 import { DEFAULT_SHIFT_CONFIG } from '../../../shared/time';
@@ -23,7 +24,7 @@ interface LearnerAttendanceProps {
   recordId?: string;
   state: LmsStoreState;
   actor: UserProfile;
-  onRunMutation:(fn:()=>Promise<unknown>,message?:string)=>Promise<boolean>;
+  onRunMutation:(fn:()=>Promise<unknown>,message?: Notice)=>Promise<boolean>;
   onClockIn: () => Promise<boolean>;
   onClockOut: () => Promise<boolean>;
   onRequestAdjustment: (

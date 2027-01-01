@@ -1,3 +1,4 @@
+import type { Notice } from '../common/Feedback';
 import { MetricCard, Meter } from '../v4/Primitives';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -30,7 +31,7 @@ import {
 interface AdminReportsProps {
   state: LmsStoreState;
   actor: UserProfile;
-  onShowToast: (type: 'success' | 'error' | 'info', message: string) => void;
+  onShowToast: (type: 'success' | 'error' | 'info', message: Notice) => void;
 }
 
 interface SummaryResponse {
@@ -154,9 +155,9 @@ export const AdminReports: React.FC<AdminReportsProps> = ({
       if (isNative()) return;
       onShowToast(
         'success',
-        isManager
-          ? 'Đã xuất tệp CSV tổng hợp theo đợt từ máy chủ (không chứa PII/ghi chú riêng).'
-          : 'Đã xuất CSV bảng tổng hợp với cùng bộ lọc và ghi chú giới hạn dữ liệu.'
+        {title:'Đã xuất báo cáo CSV',detail:isManager
+          ? 'Tệp tổng hợp theo đợt không chứa thông tin cá nhân hoặc ghi chú riêng.'
+          : 'Tệp tổng hợp sử dụng bộ lọc hiện tại và có ghi chú về phạm vi dữ liệu.'}
       );
     } catch (err) {
       onShowToast(

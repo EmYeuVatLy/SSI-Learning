@@ -1,3 +1,4 @@
+import {ask} from '../common/Feedback';
 import React, { useState } from 'react';
 import { ArrowLeft, MessageSquare, Star, X } from 'lucide-react';
 import { DiscussionEditor, DiscussionContent } from '../common/DiscussionEditor';
@@ -68,7 +69,7 @@ export function CourseForum({ state, course, onRunMutation, download }: Props) {
   function confirmLeave() {
     return (
       (!quick.trim() && !threadBody.trim() && !attachment && !threadTitle.trim()) ||
-      window.confirm('Bỏ phần phản hồi chưa gửi?')
+      ask({title:'Bỏ phản hồi này?',message:'Nội dung bạn đang viết sẽ bị mất và chưa được đăng lên thảo luận.',cancelLabel:'Tiếp tục viết',confirmLabel:'Bỏ phản hồi'})
     );
   }
   async function send(advanced: boolean) {
@@ -133,8 +134,8 @@ export function CourseForum({ state, course, onRunMutation, download }: Props) {
             type="button"
             className={secondary + ' flex gap-2 items-center'}
             disabled={posting}
-            onClick={() => {
-              if (confirmLeave()) {
+            onClick={async () => {
+              if (await confirmLeave()) {
                 reset();
                 select('');
               }
@@ -336,8 +337,8 @@ export function CourseForum({ state, course, onRunMutation, download }: Props) {
                     type="button"
                     disabled={posting}
                     className={secondary}
-                    onClick={() => {
-                      if (confirmLeave()) {
+                    onClick={async () => {
+                      if (await confirmLeave()) {
                         reset();
                         reply(p.id);
                       }

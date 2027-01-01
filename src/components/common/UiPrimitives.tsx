@@ -1,3 +1,4 @@
+import {ask, Decision} from './Feedback';
 import React, { useEffect,useRef } from 'react';
 import {hasDirtyForm,clearDirtyForm} from '../../services/activity';
 import {
@@ -116,7 +117,21 @@ export const Modal: React.FC<{
   children: React.ReactNode;
 }> = ({ open, onClose, title, subtitle, maxWidth = 'max-w-2xl', fullPage=false, children }) => {
   const dialogRef=useRef<HTMLDivElement>(null),closeRef=useRef(onClose);
-  const requestClose=()=>{const element=dialogRef.current;if(element&&hasDirtyForm(element)){if(!window.confirm('Có nội dung chưa lưu. Đóng và bỏ phần chưa lưu?'))return;clearDirtyForm(element);}onClose();};closeRef.current=requestClose;
+  const requestClose = async () => {
+    const element = dialogRef.current;
+    if (element && hasDirtyForm(element)) {
+      const discard = await ask({
+        title: 'Đóng biểu mẫu và bỏ thay đổi?',
+        message: 'Các thay đổi chưa lưu sẽ bị mất khi bạn đóng cửa sổ này.',
+        cancelLabel: 'Tiếp tục sửa',
+        confirmLabel: 'Bỏ thay đổi'
+      });
+      if (!discard || !element.isConnected) return;
+      clearDirtyForm(element);
+    }
+    onClose();
+  };
+  closeRef.current = requestClose;
   useEffect(() => {
     if (!open) return;
     const previous=document.activeElement as HTMLElement|null,element=dialogRef.current;
@@ -127,8 +142,8 @@ export const Modal: React.FC<{
     const focusable=()=>Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')||[]).filter(e=>e.getClientRects().length);
     (dialogRef.current?.querySelector<HTMLElement>('input:not(:disabled),textarea:not(:disabled),select:not(:disabled)')||focusable()[0]||dialogRef.current)?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if(dialogStack.at(-1)!==element)return;
-      if (e.key === 'Escape'){e.stopPropagation();closeRef.current();}
+      if(dialogStack.at(-1)!==element || document.querySelector('dialog[open]'))return;
+      if (e.key === 'Escape'){e.preventDefault();e.stopPropagation();closeRef.current();}
       if(e.key==='Tab') {const items=focusable(),first=items[0],last=items.at(-1);if(!first){e.preventDefault();return;}if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
     };
     window.addEventListener('keydown', onKey);
@@ -181,40 +196,10 @@ export const ConfirmDialog: React.FC<{
   message: string;
   confirmLabel?: string;
   danger?: boolean;
-}> = ({
-  open,
-  onClose,
-  onConfirm,
-  title,
-  message,
-  confirmLabel = 'Xác nhận thực hiện',
-  danger = false,
-}) => (
-  <Modal open={open} onClose={onClose} title={title} maxWidth="max-w-md">
-    <p className="text-sm text-[#24334B] leading-relaxed">{message}</p>
-    <div className="mt-6 flex items-center justify-end gap-2.5">
-      <button
-        type="button"
-        onClick={onClose}
-        className="px-4 py-2 text-sm font-medium rounded-xl border border-[#E4E8F0] text-[#24334B] hover:bg-[#F5F6FA] whitespace-nowrap"
-      >
-        Hủy bỏ
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          onConfirm();
-          onClose();
-        }}
-        className={`px-4 py-2 text-sm font-medium rounded-xl text-white whitespace-nowrap transition-colors ${
-          danger ? 'bg-[#D7193F] hover:bg-[#B91335]' : 'bg-[#24334B] hover:bg-[#1A2538]'
-        }`}
-      >
-        {confirmLabel}
-      </button>
-    </div>
-  </Modal>
-);
+  context?: string;
+}> = ({open, onClose, onConfirm, title, message, context, confirmLabel='Xác nhận thực hiện', danger}) =>
+  open ? <Decision {...{onClose, title, message, context, confirmLabel}}
+    tone={danger ? 'error' : 'info'} onConfirm={() => {onConfirm(); onClose();}}/> : null;
 
 export const EmptyState: React.FC<{
   title: string;
@@ -245,35 +230,3 @@ export const SkeletonRows: React.FC<{ rows?: number }> = ({ rows = 4 }) => (
     ))}
   </div>
 );
-
-export const ToastBanner: React.FC<{
-  toast: { type: 'success' | 'error' | 'info'; message: string;position?:'left'|'right' } | null;
-  onDismiss: () => void;
-}> = ({ toast, onDismiss }) => {
-  if (!toast) return null;
-  const tone =
-    toast.type === 'success'
-      ? 'bg-emerald-900 text-white border-emerald-700'
-      : toast.type === 'error'
-        ? 'bg-[#B91335] text-white border-[#D7193F]'
-        : 'bg-[#24334B] text-white border-[#344663]';
-
-  return (
-    <div
-      className={`fixed top-5 ${toast.position==='left'?'left-5':'right-5'} z-[100] max-w-md flex items-start gap-3 px-4 py-3 rounded-xl border shadow-lg text-sm toast-enter ${tone}`}
-      role={toast.type==='error'?'alert':'status'}
-      aria-live={toast.type==='error'?'assertive':'polite'}
-    >
-      {toast.type==='success'?<CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true"/>:toast.type==='error'?<XCircle className="w-5 h-5 shrink-0" aria-hidden="true"/>:<AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true"/>}
-      <span className="flex-1 leading-snug">{toast.message}</span>
-      <button
-        type="button"
-        onClick={onDismiss}
-        className="opacity-80 hover:opacity-100 p-0.5"
-        aria-label="Đóng thông báo"
-      >
-        <X className="w-4 h-4" />
-      </button>
-    </div>
-  );
-};

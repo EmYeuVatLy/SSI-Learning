@@ -77,3 +77,23 @@
 @media (max-height: 420px) {
   .ssi-notices { display: block; overflow-y: auto; overscroll-behavior: contain; }
 }
+
+.ssi-topbar .ssi-notices {
+  right: 0; width: 422px; bottom: env(safe-area-inset-bottom);
+  max-height: none; border-radius: 16px 0 0 16px;
+  box-shadow: -16px 12px 48px #10233b20;
+}
+.ssi-notices .sn-head span { display: inline-block; font-weight: 500; color: #b71434; font-size: 12px }
+.ssi-notices .sn-row[data-unread=true] .sn-icon { color: #b71434; background: #ffe7ed }
+.ssi-notices .sn-actions { justify-content: flex-start; margin-top: 5px }
+@media (prefers-reduced-motion: no-preference) {
+  .ssi-topbar .ssi-notices { animation: inbox-open .26s cubic-bezier(.16,1,.3,1) both }
+}
+@keyframes inbox-open { from { opacity: 0; clip-path: inset(0 0 0 12%) } to { clip-path: inset(0) } }
+
+@media (max-width: 390px) {
+  .ssi-notices .sn-head { display: grid; grid-template-columns: 1fr auto; gap: 6px }
+  .ssi-notices .sn-head > div { display: flex; align-items: center; gap: 10px }
+  .ssi-notices .sn-head .sn-close { grid-area: 1 / 2 }
+  .ssi-notices .sn-head .sn-mark { justify-self: start; padding: 6px 9px }
+}

@@ -1,3 +1,5 @@
+import {useContext} from 'react';
+import {NotifyContext} from '../common/Feedback';
 import {useEffect,useState} from 'react';
 import {registerPlugin} from '@capacitor/core';
 import {BellRing} from 'lucide-react';
@@ -64,6 +66,14 @@ export function InstantAlerts({userId,enabled,onChange}:{
     return ()=>{alive=false;navigator.serviceWorker?.removeEventListener('message',received);window.removeEventListener('focus',load);};
   },[userId,install,possible,native,onChange]);
 
+  const notify = useContext(NotifyContext);
+  function enabledNotice() {
+    notify('success',{title:'Đã bật thông báo trên thiết bị',detail:'Bạn có thể gửi thông báo thử để kiểm tra.',
+      action:{label:'Gửi thử',run:async()=>{
+        try { await device('test'); notify('success','Đã gửi thông báo thử'); }
+        catch(error) {notify('error',friendlyPushError(error));}
+      }}});
+  }
   async function click(action:'direct'|'subscribe'|'test'|'disable') {
     setBusy(true); setMessage('');
     try {
@@ -72,7 +82,7 @@ export function InstantAlerts({userId,enabled,onChange}:{
         setDirect(true);
         setBlocked(false);
         onChange(true);
-        setMessage('Đã bật thông báo trực tiếp. Bạn có thể gửi thử ngay.');
+        enabledNotice();
       } else if(action==='subscribe') {
         if(native) {
           const {ticket}=await device<{ticket:string}>('pair');
@@ -81,7 +91,7 @@ export function InstantAlerts({userId,enabled,onChange}:{
         } else if(prepared) {
           await subscribe(prepared);
           onChange(true);
-          setMessage('Đã bật. Bạn có thể gửi thử ngay.');
+          enabledNotice();
         }
       } else if(action==='disable') {
         if(native&&direct)await android.clearFcm();

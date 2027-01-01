@@ -83,8 +83,8 @@ test("icon rail toggles, submission validates both fields and pending status is 
     .getByRole("button", { name: "Nộp bài", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("status")).toContainText(
-    "Bạn đã nộp bài thành công!",
+  await expect(page.locator(".ssi-toast").filter({hasText:"Đã nộp bài tập"})).toContainText(
+    "đang chờ chấm",
   );
   const status = page.getByText("Chờ chấm bài", { exact: true });
   await expect(status).toBeVisible();
@@ -147,7 +147,7 @@ test("account dialog shows the signed-in staff profile and returns to the same c
   await expect(account).toBeFocused();
 });
 
-test("password mismatch and successful change show timed messages before leaving the profile", async ({
+test("password mismatch stays in profile and a successful change prompts a new login", async ({
   page,
 }) => {
   await login(page, f.peer);
@@ -169,21 +169,15 @@ test("password mismatch and successful change show timed messages before leaving
   );
   await expect(page).toHaveURL(/ho-so/);
   await page.locator("#pwd-confirm").fill(next);
-  const start = Date.now();
   await page
     .getByRole("button", { name: "Lưu thay đổi", exact: true })
     .click();
-  await expect(page.getByRole("status")).toContainText(
-    "Mật khẩu đã được thay đổi thành công!",
-  );
-  await expect(page).toHaveURL(/ho-so/);
-  await expect(page.getByRole("alert")).toContainText(
-    "Phiên đăng nhập kết thúc, hãy đăng nhập lại!",
-    { timeout: 7500 },
-  );
-  await expect(page).toHaveURL(/ho-so/);
-  await expect(page).toHaveURL(/login/, { timeout: 7500 });
-  expect(Date.now() - start).toBeGreaterThanOrEqual(9800);
+  await expect(page).toHaveURL(/login/);
+  const changed = page.getByRole("dialog", {name:"Đã đổi mật khẩu"});
+  await expect(changed).toContainText("mật khẩu mới");
+  await changed.getByRole("button",{name:"Đăng nhập lại"}).click();
+  await expect(changed).toHaveCount(0);
+  await expect(page.locator("#login-username")).toBeVisible();
 });
 test("admin publishes a holiday range and learners see every date in pale red", async ({
   browser,
@@ -232,7 +226,7 @@ test("admin publishes a holiday range and learners see every date in pale red", 
     await lc.close();
   }
 });
-test("revoked sessions display the ending notice before redirecting", async ({
+test("revoked sessions clear the workspace and explain why a new login is needed", async ({
   page,
 }) => {
   await login(page, f.learner);
@@ -240,11 +234,11 @@ test("revoked sessions display the ending notice before redirecting", async ({
   await page
     .getByRole("button", { name: "Khóa học & thực tập", exact: true })
     .click();
-  await expect(page.getByRole("alert")).toContainText(
-    "Phiên đăng nhập kết thúc, hãy đăng nhập lại!",
-  );
-  await expect(page).not.toHaveURL(/login/);
-  await expect(page).toHaveURL(/login/, { timeout: 7500 });
+  await expect(page).toHaveURL(/login/, {timeout: 7500});
+  const expired = page.getByRole("dialog",{name:"Phiên đăng nhập đã hết hạn"});
+  await expect(expired).toBeVisible();
+  await expired.getByRole("button",{name:"Đăng nhập lại"}).click();
+  await expect(expired).toHaveCount(0);
 });
 test("quiz displays its opening window and starts fullscreen after opening", async ({
   page,

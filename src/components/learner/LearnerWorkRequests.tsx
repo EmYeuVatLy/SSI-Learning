@@ -1,3 +1,4 @@
+import type { Notice } from '../common/Feedback';
 import { useState, type FormEvent } from 'react';
 import { CalendarDays, Check, Clock } from 'lucide-react';
 import { activeWorkSchedule, DEFAULT_WORK_DAYS, WORK_DAY_OPTIONS, workDaysLabel } from '../../../shared/work-schedule';
@@ -14,7 +15,7 @@ type Props = {
   today: string;
   mode: WorkRequestMode | null;
   close: () => void;
-  onRunMutation: (fn: () => Promise<unknown>, message?: string) => Promise<boolean>;
+  onRunMutation: (fn: () => Promise<unknown>, message?: Notice) => Promise<boolean>;
 };
 
 const labels = { pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Từ chối', withdrawn: 'Đã rút' };
@@ -52,7 +53,7 @@ function WorkRequestForm({ state, actor, today, mode, close, onRunMutation }: Pr
         () => schedule
           ? apiClient.requestWorkSchedule({ weekdays: days, effectiveFrom: date, note: note.trim() })
           : apiClient.requestWorkException({ date, reason: note.trim() }),
-        schedule ? 'Đã gửi lịch đi làm tới quản trị/mentor.' : 'Đã gửi đề xuất ngoại lệ đi làm.',
+        schedule ? {title:'Đã gửi lịch đi làm',detail:'Lịch bạn đề xuất đang chờ duyệt.'} : 'Đã gửi đề xuất ngoại lệ đi làm.',
       );
       if (ok) close();
       else setError('Chưa gửi được đề xuất. Kiểm tra thông báo và thử lại.');

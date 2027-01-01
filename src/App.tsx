@@ -24,7 +24,8 @@ import {
   parsePathname,
 } from './utils/router';
 import { LoginStatus } from './components/auth/LoginFrame';
-import { Panel, SkeletonRows, ToastBanner } from './components/common/UiPrimitives';
+import { ask, Decision, NotifyContext, dismissQuestion, useFeedback, type Notice } from './components/common/Feedback';
+import { Panel, SkeletonRows } from './components/common/UiPrimitives';
 import { LoginPage } from './components/auth/LoginPage';
 import { RequiredPasswordChange } from './components/common/ProfileSettingsView';
 import { AppShell } from './components/layout/AppShell';
@@ -95,8 +96,7 @@ export default function App() {
   const mutationRefreshIssued=useRef(0);
   const mutationRefreshApplied=useRef(0);
   const refreshActor=useRef<string|null>(null);
-  const toastTimer=useRef<number|undefined>(undefined);
-  const [sessionNotice,setSessionNotice]=useState(false);
+  const [sessionNotice,setSessionNotice]=useState<'password'|'expired'|null>(null);
   const [health, setHealth] = useState<BackendHealthStatus | null>(null);
   const [actor, setActor] = useState<UserProfile | null>(null);
   const currentActorId=useRef<string|null>(null);
@@ -116,38 +116,22 @@ export default function App() {
   const [activeCourseTab, setActiveCourseTab] = useState<CourseTabKey>('overview');
   const [activeCourseItemId, setActiveCourseItemId] = useState<string | undefined>(undefined);
 
-  const [toast, setToast] = useState<{
-    type: 'success' | 'error' | 'info';
-    message: string;
-    position?:'left'|'right';
-  } | null>(null);
-
-  const showToast = useCallback(
-    (type: 'success' | 'error' | 'info', message: string,position:'left'|'right'='right') => {
-      setToast({ type, message,position });
-      window.clearTimeout(toastTimer.current);
-      toastTimer.current=window.setTimeout(() => {
-        setToast(null);
-      }, 5000);
-    },
-    []
-  );
-
-  const endSession=useCallback(async()=>{
-    if(endingSession.current)return;
-    endingSession.current=true;setSessionNotice(true);
-    showToast('error','Phiên đăng nhập kết thúc, hãy đăng nhập lại!','left');
-    await new Promise(resolve=>window.setTimeout(resolve,5000));
-    setActor(null);setState(null);setActiveCourseId(null);setSessionNotice(false);window.history.replaceState(null,'','/login');
+  const {feedback, notify: showToast, clear: clearFeedback} = useFeedback();
+  const endSession=useCallback((reason: 'password' | 'expired' = 'expired')=>{
+    if(endingSession.current || !currentActorId.current)return;
+    endingSession.current=true;
+    currentActorId.current=null;
+    dismissQuestion();
+    clearFeedback();
+    clearDirtyForm();
+    setActor(null);setState(null);setActiveCourseId(null);
+    window.history.replaceState(null,'','/login');
+    setSessionNotice(reason);
     endingSession.current=false;
-  },[showToast]);
-  const onPasswordChanged=useCallback(async()=>{
-    endingSession.current=true;setSessionNotice(true);
-    showToast('success','Mật khẩu đã được thay đổi thành công!','left');
-    await new Promise(resolve=>window.setTimeout(resolve,5000));
-    endingSession.current=false;
-    await endSession();
-  },[showToast,endSession]);
+  },[clearFeedback]);
+  const onPasswordChanged=useCallback(async()=>endSession('password'),[endSession]);
+  const closeNotice=()=>setSessionNotice(null);
+
 
   const syncRouteFromLocation = useCallback((currentActor: UserProfile | null) => {
     if (typeof window === 'undefined' || !currentActor) return;
@@ -285,7 +269,7 @@ export default function App() {
   }, [actor, syncRouteFromLocation]);
 
   const runMutation = useCallback(
-    async (fn: () => Promise<unknown>, successMessage?: string): Promise<boolean> => {
+    async (fn: () => Promise<unknown>, successMessage?: Notice | ((updated: LmsStoreState) => Notice), refreshOnly = false): Promise<boolean> => {
       const initiatedBy=currentActorId.current;
       if(endingSession.current||!initiatedBy)return false;
       workspaceRevision.current+=1;
@@ -300,15 +284,16 @@ export default function App() {
           mutationRefreshApplied.current=refreshNumber;
           workspaceSyncToken.current=String(raw.syncToken||'');
           workspaceRefreshedAt.current=Date.now();
-          clearDirtyForm();
+          if (!refreshOnly) clearDirtyForm();
           setActor(mapped.actor);
           setState(mapped.state);
         }
         if (successMessage) {
-          showToast('success', successMessage);
+          showToast('success', typeof successMessage === 'function' ? successMessage(mapped.state) : successMessage);
         }
         return true;
       } catch (err) {
+        if (currentActorId.current !== initiatedBy || endingSession.current) return false;
         if (err instanceof ApiError && err.status === 401) {
           void endSession();
           return false;
@@ -317,7 +302,11 @@ export default function App() {
           err instanceof Error
             ? err.message
             : 'Thao tác thất bại. Vui lòng kiểm tra kết nối và thử lại.';
-        showToast('error', msg);
+        if (err instanceof ApiError && (err.code === 'NETWORK_UNAVAILABLE' || err.status >= 500)) {
+          showToast('error', {title: 'Chưa xác nhận được kết quả',
+            detail: 'Hãy kiểm tra kết nối và tải lại trạng thái trước khi gửi lại.',
+            action: {label:'Kiểm tra lại', run:()=>{ void runMutation(async () => {}, 'Đã tải lại trạng thái mới nhất.', true); }}});
+        } else showToast('error', msg);
         return false;
       }
     },
@@ -331,11 +320,28 @@ export default function App() {
     [state, activeCourseId]
   );
 
+  const confirmLeave = () => ask({title: 'Bỏ thay đổi chưa lưu?',
+    message: 'Nếu rời trang, bạn sẽ mất những thay đổi kể từ lần lưu gần nhất.',
+    cancelLabel: 'Ở lại', confirmLabel: 'Bỏ thay đổi'});
+  function recordClock(direction: 'in' | 'out') {
+    const start = direction === 'in';
+    let recordId: string | undefined;
+    return runMutation(async () => {
+      const result = await (start ? apiClient.clockIn() : apiClient.clockOut());
+      recordId = (result.record as {id?: string} | null)?.id;
+    }, updated => {
+      const row = updated.attendance.find(r => r.id === recordId && r.userId === actor?.id);
+      const time = start ? row?.selfClockIn : row?.selfClockOut;
+      const label = start ? 'vào ca' : 'ra ca';
+      return {title:'Đã ghi nhận giờ '+label,detail:'Giờ '+label+(time ? ' '+time : '')+' đang chờ quản trị xác nhận.'};
+    });
+  }
   const handleSelectLearnerNav = useCallback(
-    (nav: LearnerNavKey) => {
-      if(hasDirtyForm()&&!window.confirm('Có nội dung chưa lưu. Rời trang và bỏ phần chưa lưu?'))return;clearDirtyForm();
+    async (nav: LearnerNavKey) => {
+      if (hasDirtyForm() && !await confirmLeave()) return;
+      clearDirtyForm();
       if (actor?.mustChangePassword && nav !== 'profile') {
-        showToast('info', 'Vui lòng hoàn tất đổi mật khẩu bắt buộc trước khi truy cập mục khác.');
+        void ask({title:'Bạn cần đổi mật khẩu',message:'Hãy đặt mật khẩu mới trước khi sử dụng các chức năng khác.',cancelLabel:null,confirmLabel:'Đã hiểu'});
         return;
       }
       setLearnerNav(nav);
@@ -349,11 +355,12 @@ export default function App() {
   );
 
   const handleSelectAdminNav = useCallback(
-    (nav: AdminNavKey) => {
-      if(hasDirtyForm()&&!window.confirm('Có nội dung chưa lưu. Rời trang và bỏ phần chưa lưu?'))return;clearDirtyForm();
+    async (nav: AdminNavKey) => {
+      if (hasDirtyForm() && !await confirmLeave()) return;
+      clearDirtyForm();
       if (!actor) return;
       if (actor.mustChangePassword && nav !== 'profile') {
-        showToast('info', 'Vui lòng hoàn tất đổi mật khẩu bắt buộc trước khi truy cập mục khác.');
+        void ask({title:'Bạn cần đổi mật khẩu',message:'Hãy đặt mật khẩu mới trước khi sử dụng các chức năng khác.',cancelLabel:null,confirmLabel:'Đã hiểu'});
         return;
       }
       const safeNav = sanitizeAdminNavForRole(nav, actor.role);
@@ -371,7 +378,7 @@ export default function App() {
     (courseId: string, tab: CourseTabKey = 'overview', itemId?: string) => {
       if (!actor) return;
       if (actor.mustChangePassword) {
-        showToast('info', 'Vui lòng đổi mật khẩu trước khi mở khóa học.');
+        void ask({title:'Bạn cần đổi mật khẩu',message:'Hãy đặt mật khẩu mới trước khi sử dụng các chức năng khác.',cancelLabel:null,confirmLabel:'Đã hiểu'});
         return;
       }
       setActiveCourseId(courseId);
@@ -388,9 +395,9 @@ export default function App() {
     [actor, showToast]
   );
 
-  const handleSearchTarget = (target: SearchTarget) => {
+  const handleSearchTarget = async (target: SearchTarget) => {
     if (!actor || actor.mustChangePassword || actor.role === 'manager') return;
-    if (hasDirtyForm() && !window.confirm('Có nội dung chưa lưu. Rời trang và bỏ phần chưa lưu?')) return;
+    if (hasDirtyForm() && !await confirmLeave()) return;
     clearDirtyForm();
     setSearchTarget(target);
     setSearchVersion(v => v + 1);
@@ -405,25 +412,27 @@ export default function App() {
     if (searchTarget && searchTarget.kind !== 'course' && searchTarget.kind !== nav) setSearchTarget(undefined);
   }, [space, learnerNav, adminNav, searchTarget]);
 
-  const handleLogout = useCallback(async () => {
+  const handleLogout = useCallback(async function logout() {
     if(endingSession.current)return;
     endingSession.current=true;
     setLoggingOut(true);
-    setToast(null);
+    clearFeedback();
+    dismissQuestion();
     try {
       await apiClient.logout();
     } catch(error) {
       if(!(error instanceof ApiError && error.status===401)){
         setLoggingOut(false);endingSession.current=false;
-        showToast('error','Máy chủ chưa xác nhận đăng xuất. Hãy kiểm tra mạng và thử lại.','left');
+        showToast('error',{title:'Chưa thể đăng xuất',detail:'Kiểm tra kết nối và thử lại trước khi rời thiết bị.',action:{label:'Thử đăng xuất lại',run:logout}});
         return;
       }
     }
     setActor(null);setState(null);setActiveCourseId(null);
     window.history.replaceState(null,'','/login');
     endingSession.current=false;setLoggingOut(false);
-    showToast('error','Tài khoản đã được đăng xuất.','left');
-  }, [showToast]);
+    clearDirtyForm();
+    showToast('success',{title:'Đã đăng xuất',detail:'Bạn có thể đăng nhập lại bất cứ lúc nào.'});
+  }, [showToast,clearFeedback]);
 
   const openNotification = (notice: AppNotification) => {
     if (notice.targetSpace !== space) return;
@@ -468,12 +477,14 @@ export default function App() {
       });
       if(due.length){
         const e=due[0];reminded.current.add(e.id+e.startsAt+e.remindMinutes);
-        showToast('info','Sắp đến giờ · '+e.title+' · '+new Date(e.startsAt).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'}));
+        const time = new Date(e.startsAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+        showToast('info',{title:'Sắp đến giờ',detail:e.title+' bắt đầu lúc '+time+'.',
+          action:{label:'Xem lịch',run:()=>space==='learner' ? handleSelectLearnerNav('calendar') : handleSelectAdminNav('calendar')}});
       }
     };
     check();const timer=setInterval(check,20000);window.addEventListener('focus',check);
     return()=>{clearInterval(timer);window.removeEventListener('focus',check)};
-  },[actor,state,showToast]);
+  },[actor,state,showToast,space,handleSelectLearnerNav,handleSelectAdminNav]);
   if (bootLoading || loggingOut) {
     return <LoginStatus loggingOut={loggingOut} />;
   }
@@ -501,7 +512,7 @@ export default function App() {
             Thử kết nối lại
           </button>
         </Panel>
-        <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+        {feedback}
       </div>
     );
   }
@@ -510,14 +521,19 @@ export default function App() {
     return (
       <>
         <UpdatePrompt release={health?.androidRelease} />
+        {sessionNotice && <Decision title={sessionNotice === "password" ? "Đã đổi mật khẩu" : "Phiên đăng nhập đã hết hạn"}
+          tone={sessionNotice === "password" ? "success" : "warning"}
+          message={sessionNotice === "password" ? "Đăng nhập lại bằng mật khẩu mới để tiếp tục." : "Đăng nhập lại để tiếp tục sử dụng SSI Training."}
+          cancelLabel={null} confirmLabel="Đăng nhập lại" onClose={closeNotice} onConfirm={closeNotice}/> }
         <LoginPage
           health={health}
           onLoggedIn={async () => {
+            clearFeedback();
             setBootLoading(true);
             await loadWorkspace();
           }}
         />
-        <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+        {feedback}
       </>
     );
   }
@@ -525,6 +541,7 @@ export default function App() {
   return (
     <>
       <UpdatePrompt release={health?.androidRelease} />
+      <NotifyContext.Provider value={showToast}>
       <AppShell
         installControl={<MobileDownload toolbar release={health?.androidRelease} />}
         state={state}
@@ -552,12 +569,12 @@ export default function App() {
         onRunInboxMutation={runMutation}
         preview={health?.simulateAccountActions === true}
         onPasswordChanged={onPasswordChanged}
-        onNotify={(type, message) => showToast(type, message, 'left')}
+        onNotify={showToast}
         onLogout={() => void handleLogout()}
       >
         <Suspense fallback={<SkeletonRows rows={4} />} >
         {actor.mustChangePassword ? (
-          <RequiredPasswordChange preview={false} onPasswordChanged={onPasswordChanged} onNotify={(type,message)=>showToast(type,message,'left')} />
+          <RequiredPasswordChange preview={false} onPasswordChanged={onPasswordChanged} onNotify={showToast} />
         ) : space === 'learner' ? (
           <>
             {learnerNav==='performance'&&<PerformanceDashboard key={actor.id+':'+actor.role} actor={actor} sync={workspaceSyncToken.current} learnerWorkspace={state} onOpenLearnerCourse={handleOpenCourse} onLearnerNavigate={handleSelectLearnerNav}/>}
@@ -596,22 +613,12 @@ export default function App() {
                 state={state}
                 actor={actor}
                 onRunMutation={runMutation}
-                onClockIn={async () => {
-                  return await runMutation(
-                    () => apiClient.clockIn(),
-                    'Đã ghi nhận Bắt đầu ca (Trạng thái: Chờ duyệt).'
-                  );
-                }}
-                onClockOut={async () => {
-                  return await runMutation(
-                    () => apiClient.clockOut(),
-                    'Đã ghi nhận Kết thúc ca (Trạng thái: Chờ duyệt).'
-                  );
-                }}
+                onClockIn={() => recordClock('in')}
+                onClockOut={() => recordClock('out')}
                 onRequestAdjustment={async (recordId, payload) => {
                   return await runMutation(
                     () => apiClient.requestCorrection(recordId, payload),
-                    'Đã gửi đề nghị điều chỉnh chấm công tới Quản trị.'
+                    {title:'Đã gửi đề nghị điều chỉnh công',detail:'Quản trị sẽ xem xét đề nghị của bạn.'}
                   );
                 }}
               />
@@ -638,7 +645,7 @@ export default function App() {
                 onCreateTicket={async (category, subject, message) => {
                   return runMutation(
                     () => apiClient.createSupportTicket({ category, subject, message }),
-                    'Đã gửi yêu cầu hỗ trợ tới Quản trị đào tạo.'
+                    {title:'Đã gửi yêu cầu hỗ trợ',detail:'Bạn có thể theo dõi phản hồi trong mục Hỗ trợ.'}
                   );
                 }}
               />
@@ -719,8 +726,8 @@ export default function App() {
               <AdminSettings
                 state={state}
                 health={health}
-                onSave={changes => runMutation(() => apiClient.updateTrainingSettings(changes), 'Đã lưu cấu hình đào tạo.')}
-                onManagerScopeChange={(intakeId, managerId, isActive) => runMutation(() => apiClient.manageIntakeManager(intakeId, managerId, isActive), isActive ? 'Đã cấp quyền báo cáo.' : 'Đã thu hồi quyền báo cáo.')}
+                onSave={changes => runMutation(() => apiClient.updateTrainingSettings(changes), {title:'Đã lưu cấu hình đào tạo',detail:'Các bản ghi chấm công và nhật ký đã có vẫn giữ nguyên giờ và hạn nộp.'})}
+                onManagerScopeChange={(intakeId, managerId, isActive) => runMutation(() => apiClient.manageIntakeManager(intakeId, managerId, isActive), isActive ? {title:'Đã cấp quyền xem báo cáo',detail:'Quản lý được chọn có thể xem báo cáo của đợt '+(state.cohorts.find(c=>c.id===intakeId)?.code || intakeId)+'.'} : 'Đã thu hồi quyền báo cáo.')}
                 onRunReminders={async () => {
                   let count = 0;
                   const ok = await runMutation(async () => {
@@ -734,9 +741,9 @@ export default function App() {
         )}
         </Suspense>
       </AppShell>
+      </NotifyContext.Provider>
 
-      {sessionNotice&&<div className="fixed inset-0 z-[90] bg-white/20" role="presentation"/>}
-      <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+      {feedback}
     </>
   );
 }

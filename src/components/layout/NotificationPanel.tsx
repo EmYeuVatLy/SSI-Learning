@@ -17,7 +17,7 @@ interface Props {
   run: (fn: () => Promise<unknown>, message?: string) => Promise<boolean>;
 }
 
-const folders = { active: 'Đang hiển thị', archive: 'Lưu trữ', trash: 'Thùng rác' };
+const folders = { active: 'Hộp thư', archive: 'Lưu trữ', trash: 'Thùng rác' };
 const filters = { all: 'Tất cả', unread: 'Chưa đọc', action: 'Cần xử lý' };
 
 function needsAction(n: Notice) {
@@ -121,7 +121,7 @@ export function NotificationPanel({ settings, notices, unreadCount, today, onOpe
                     </>
                   ) : (
                     <>
-                      <button type="button" disabled={busy} onClick={() => update(() => apiClient.markNotificationRead(n.id, !n.read))}>{n.read ? 'Chưa đọc' : 'Đã đọc'}</button>
+                      <button type="button" disabled={busy} onClick={() => update(() => apiClient.markNotificationRead(n.id, !n.read))}>{n.read ? 'Đánh dấu chưa đọc' : 'Đánh dấu đã đọc'}</button>
                       <button type="button" disabled={busy} onClick={() => move(n.id, 'archive')}>Lưu trữ</button>
                       <button type="button" className="sn-danger" disabled={busy} onClick={() => setConfirmId(n.id)}>Xóa</button>
                     </>

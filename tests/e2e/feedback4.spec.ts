@@ -98,8 +98,8 @@ test('calendar note without date, edit, schedule and remove from private card', 
     await expect(form.getByRole('link')).toHaveAttribute('href', 'https://example.com/qa');
     await expect(form.getByText('Nội dung riêng tư', { exact: true })).toBeVisible();
     await page.screenshot({ path: '.review/note4.png' });
-    page.once('dialog', (d) => d.accept());
     await btn('Xóa ghi chú').click();
+    await page.getByRole('dialog',{name:'Xóa ghi chú khỏi lịch?'}).getByRole('button',{name:'Xóa ghi chú'}).click();
     await expect(form).toHaveCount(0);
     await expect(page.getByText('QA đặt lịch', { exact: true })).toHaveCount(0);
     await expect(page.locator('[data-calendar-event-id]').filter({hasText:'QA đặt lịch'})).toHaveCount(0);
@@ -128,26 +128,32 @@ test('admin can send a course to trash and restore by verified ID', async ({ pag
   }
 });
 
-test('logout displays a spinner during the request then the signed-out alert', async ({ page }) => {
+test('logout preserves the session on failure and can be retried from the notice', async ({ page }) => {
   const f = await createFixture();
   try {
     await login(page, f.learner);
     let resume!: () => void;
     const pending = new Promise<void>((r) => (resume = r));
+    let attempts = 0;
     await page.route('**/api/auth/logout', async (r) => {
       await pending;
+      if (++attempts === 1) return r.fulfill({status:503,json:{error:'UNAVAILABLE'}});
       await r.continue();
     });
     await page.getByRole('button',{name:'Tài khoản',exact:true}).click();
     await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
     try {
       await expect(page.getByText('Đang đăng xuất…')).toBeVisible();
-      await expect(page.getByText('Tài khoản đã được đăng xuất.')).toHaveCount(0);
+      await expect(page.getByText('Đã đăng xuất')).toHaveCount(0);
     } finally {
       resume();
     }
+    await expect(page.getByRole('alert')).toContainText('Chưa thể đăng xuất');
+    await expect(page.locator('.ssi-shell')).toBeVisible();
+    await page.getByRole('button',{name:'Thử đăng xuất lại'}).click();
     await expect(page.locator('#login-username')).toBeVisible();
-    await expect(page.getByRole('alert')).toContainText('Tài khoản đã được đăng xuất.');
+    await expect(page.getByRole('status')).toContainText('Đã đăng xuất');
+    expect(attempts).toBe(2);
   } finally {
     await f.cleanup();
   }

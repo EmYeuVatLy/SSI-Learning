@@ -396,7 +396,7 @@ export const AdminProgram: React.FC<AdminProgramProps> = ({ state, actor, onRunM
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={commitFutureVersion}
-        title="Xác nhận phát hành phiên bản hiệu lực tương lai"
+        title="Tạo phiên bản chương trình mới?"
         message={`Phiên bản ${vCode} sẽ có hiệu lực từ ${formatVnDate(vEffective)}.`}
         confirmLabel="Tạo phiên bản"
       />
