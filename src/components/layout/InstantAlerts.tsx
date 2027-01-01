@@ -106,8 +106,8 @@ export function InstantAlerts({userId,enabled,onChange}:{
   }
   return <section aria-label="Thông báo tức thời" className="bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-700 border-b border-slate-200">
     <strong className="flex gap-2 items-center"><BellRing size={15} color="#B91335"/>Thông báo tức thời</strong>
-    {install?<p>Trên iOS 16.4 trở lên, mở bằng Safari, chọn Chia sẻ → Thêm vào Màn hình chính. Mở ứng dụng từ biểu tượng vừa thêm để bật.</p>:
-      !possible?<p>Hãy mở bằng Chrome trên Android hoặc bản đã thêm vào Màn hình chính trên iPhone.</p>:<>
+    {install?<p>Thông báo đẩy chưa khả dụng trên thiết bị này. Bạn có thể xem thông báo trong mục chuông.</p>:
+      !possible?<p>Trình duyệt hiện tại chưa hỗ trợ thông báo đẩy.</p>:<>
         <p>{native
           ?direct?blocked?'Android đang chặn thông báo của SSI Training.':'Đang nhận trực tiếp trong ứng dụng SSI Training.'
             :enabled?'Đang nhận qua trình duyệt.':options?'Nhận tin ngay trong ứng dụng qua Dịch vụ Google Play.':'Có thể nhận tin qua trình duyệt trên máy này.'

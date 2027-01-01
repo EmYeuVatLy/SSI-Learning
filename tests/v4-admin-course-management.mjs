@@ -93,6 +93,8 @@ try{
   assert.equal(afterGrade.submissions.find(s=>s.id==='submission-result-2').score,82);
 
   await admin.goto(A+'/quan-tri/cham-cong');
+  await admin.locator('#att-from-date').fill('2026-12-01');
+  await admin.locator('#att-to-date').fill('2026-12-31');
   const row=admin.getByRole('row').filter({hasText:'15/12/2026'});
   await row.getByRole('button',{name:'Thao tác khác'}).click();
   await row.getByRole('button',{name:'Sửa bản khai'}).click();

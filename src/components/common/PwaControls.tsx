@@ -1,19 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
-import { InstallDialog, isAppleMobile } from './InstallDialog';
+import { InstallDialog } from './InstallDialog';
 import { requestPwaUpdate, hasPwaUpdate } from '../../services/pwa';
 import { canReload } from '../../services/activity';
-import { androidRelease, androidUpdatePage, apkUrl, newerAndroid, releasePage } from '../../../shared/mobile-release';
+import { androidRelease, androidUpdatePage, newerAndroid } from '../../../shared/mobile-release';
+import { androidDownload } from '../../services/downloads';
 import { apiClient } from '../../services/apiClient';
 
-type InstallEvent = Event & { prompt: () => Promise<void> };
 type ReleaseProps = { release?: typeof androidRelease };
 const native = import.meta.env.MODE === 'native';
 const standalone = () =>
   matchMedia('(display-mode: standalone)').matches ||
   !!(navigator as Navigator & { standalone?: boolean }).standalone;
 const controls = createContext<{
-  install?: () => void;
+  canSuggest?: boolean;
   update: boolean;
   message: string;
   activate: () => void;
@@ -26,20 +26,20 @@ const controls = createContext<{
 });
 
 export function PwaControls({ children }: { children: ReactNode }) {
-  const [prompt, setPrompt] = useState<InstallEvent | null>(null);
+  const [canSuggest, setCanSuggest] = useState(false);
   const [update, setUpdate] = useState(false),
     [message, setMessage] = useState(''),
     [offline, setOffline] = useState(!navigator.onLine);
   useEffect(() => {
     const ready = (e: Event) => {
       e.preventDefault();
-      setPrompt(e as InstallEvent);
+      setCanSuggest(true);
     };
     const updated = () => setUpdate(hasPwaUpdate());
     const blocked = () => setMessage('Còn tab đang thi, tải tệp hoặc chỉnh sửa. Hãy hoàn tất trước khi cập nhật.');
     const online = () => setOffline(false),
       off = () => setOffline(true),
-      installed = () => setPrompt(null);
+      installed = () => setCanSuggest(false);
     const handlers: Record<string, EventListener> = {
       beforeinstallprompt: ready,
       appinstalled: installed,
@@ -53,17 +53,13 @@ export function PwaControls({ children }: { children: ReactNode }) {
       for (const [name, handler] of Object.entries(handlers)) window.removeEventListener(name, handler);
     };
   }, []);
-  function install() {
-    setPrompt(null);
-    void Promise.resolve().then(() => prompt?.prompt()).catch(() => setMessage('Không thể mở trình cài đặt. Hãy thử lại từ menu trình duyệt.'));
-  }
   function activate() {
     setMessage(requestPwaUpdate() ? '' : 'Hãy lưu dữ liệu và đóng bài thi/biểu mẫu trước khi cập nhật.');
   }
   return (
     <controls.Provider
       value={{
-        install: prompt ? install : undefined,
+        canSuggest,
         update,
         message,
         activate,
@@ -86,11 +82,11 @@ export function PwaControls({ children }: { children: ReactNode }) {
 const suggestionKey = 'ssi:install-suggested';
 
 export function MobileDownload({ release, toolbar = false }: ReleaseProps & { toolbar?: boolean }) {
-  const { install } = useContext(controls);
+  const { canSuggest } = useContext(controls);
   const [view, setView] = useState<'invite' | 'guide' | null>(null);
   const close = useCallback(() => setView(null), []);
-  const hidden = native || standalone();
-  const suggest = toolbar && !hidden && (!!install || isAppleMobile());
+  const hidden = native || standalone() || navigator.userAgent.includes('SSITrainingDesktop/');
+  const suggest = toolbar && !hidden && canSuggest && !/iPhone|iPad|iPod/.test(navigator.userAgent);
   useEffect(() => {
     if (!toolbar || hidden) return;
     try {
@@ -115,7 +111,7 @@ export function MobileDownload({ release, toolbar = false }: ReleaseProps & { to
       aria-label={toolbar ? 'Tải ứng dụng' : undefined}
       onClick={() => setView('guide')}>
       <Download size={18} className="text-[#D7193F]" aria-hidden="true" />
-      <span>{toolbar ? 'Tải ứng dụng' : 'Tải ứng dụng trên điện thoại'}</span>
+      <span>Tải ứng dụng</span>
     </button>
   );
   return (
@@ -128,7 +124,7 @@ export function MobileDownload({ release, toolbar = false }: ReleaseProps & { to
           {trigger}
         </div>
       )}
-      {view && <InstallDialog invite={view === 'invite'} version={version} install={install} onClose={close} />}
+      {view && <InstallDialog invite={view === 'invite'} version={version} onClose={close} />}
     </>
   );
 }
@@ -144,19 +140,20 @@ export function AndroidDownloadPage() {
       // The release bundled with this web build remains available.
     });
   }, []);
+  const file = androidDownload(version);
   return (
     <main className="min-h-dvh grid place-items-center bg-[#F5F6FA] p-4 text-[#24334B]">
       <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <p className="font-extrabold text-[#B91335]">SSI Training</p>
-        <h1 className="mt-4 text-2xl font-bold">Cập nhật ứng dụng Android</h1>
+        <h1 className="mt-4 text-2xl font-bold">Tải SSI Training cho Android</h1>
         <p className="mt-3 text-sm leading-6">Nếu đã cài SSI Training, hãy giữ ứng dụng trên máy. Bạn có thể cài bản mới trực tiếp lên bản cũ.</p>
-        <a href={apkUrl(version)!} target="_blank" rel="noopener noreferrer"
+        <a href={file.url} download={file.name}
           className="my-5 flex items-center justify-center gap-2 rounded-xl bg-[#B91335] p-3 font-semibold text-white">
-          <Download size={20} aria-hidden="true" /> Tải APK {version}
+          <Download size={20} aria-hidden="true" /> Tải APK {version} {file.size && '· ' + file.size}
         </a>
-        <p className="text-sm leading-6">Mở <strong className="break-all">SSI-Training-{version}-android.apk</strong> trong thư mục <strong>Tải xuống</strong> và chọn <strong>Cập nhật</strong>.</p>
+        <p className="text-sm leading-6">Mở <strong className="break-all">SSI-Training-{version}-android.apk</strong> trong thư mục <strong>Tải xuống</strong> và chọn <strong>Cài đặt</strong> hoặc <strong>Cập nhật</strong>.</p>
         <p className="mt-3 text-sm leading-6 text-slate-600">Nếu tải bị dừng, mở trang này trong Chrome và bấm tải lại.</p>
-        <a href={releasePage(version)} target="_blank" rel="noopener noreferrer" className="mt-3 block text-sm font-semibold text-[#B91335] underline">Tải dự phòng trên GitHub</a>
+        {file.backup && <a href={file.backup} download={file.name} className="mt-3 block text-sm font-semibold text-[#B91335] underline">Không tải được? Tải dự phòng .apk</a>}
         <a href="/" className="mt-5 inline-block text-sm font-semibold underline">Mở SSI Training trên web</a>
       </section>
     </main>

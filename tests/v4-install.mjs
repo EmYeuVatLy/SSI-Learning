@@ -72,12 +72,9 @@ try {
     await press('Tải ứng dụng');
     await check('guide');
     const apk = await dialog.locator('a.primary').getAttribute('href');
-    const version = apk.match(/android-v([\d.]+)\//)[1];
-    assert.ok(apk.endsWith('/SSI-Training-' + version + '-android.apk'));
-    await expect(dialog.locator('.backup a')).toHaveAttribute(
-      'href',
-      'https://github.com/EmYeuVatLy/SSI-Learning/releases/tag/android-v' + version,
-    );
+    const version = apk.match(/SSI-Training-([\d.]+)-android.apk/)[1];
+    await expect(dialog.getByRole('tab')).toHaveCount(2);
+    await expect(dialog.locator('.backup a')).toHaveAttribute('href', /\/releases\/download\/.+\.apk$/);
     await press('Bước tiếp theo');
     await expect(dialog.locator('.step[aria-pressed=true]')).toContainText(version);
     await press('Bước trước');
@@ -89,19 +86,12 @@ try {
       assert.ok(await dialog.locator('img').evaluate((el) => el.naturalWidth > 0));
       await press('Trở lại hình hướng dẫn');
     }
-    await dialog.getByRole('tab', { name: 'iPhone / iPad' }).click();
-    await expect(dialog.locator('a.primary')).toHaveAttribute(
-      'href',
-      'https://ssi-learning-portal.vercel.app/login',
-    );
-    await expect(dialog.locator('.backup a')).toHaveAttribute('href', /^https:\/\/support.apple.com\//);
-    await check('ios');
-    await dialog.getByRole('tab', { name: 'iPhone / iPad' }).press('ArrowRight');
-    await expect(dialog.getByRole('tab', { name: 'Máy tính' })).toBeFocused();
-    await expect(dialog.locator('.backup a')).toHaveAttribute('href', /^https:\/\/support.google.com\//);
+    await dialog.getByRole('tab', {name:'Android'}).press('ArrowRight');
+    await expect(dialog.getByRole('tab', {name:'Máy tính'})).toBeFocused();
+    await expect(dialog.locator('a.primary')).toHaveAttribute('href', /^\/downloads\/.+\.exe$/);
+    await expect(dialog.locator('.backup a')).toHaveAttribute('href', /\.exe$/);
     await check('desktop');
-    await press('Cài bản web trên thiết bị');
-    assert.ok(await page.evaluate(() => window.prompted));
+    await expect(dialog.getByText(/iPhone|iPad|Cài bản web/)).toHaveCount(0);
     await press('Quay lại gợi ý');
     await press('Để sau');
     await expect(dialog).toHaveCount(0);

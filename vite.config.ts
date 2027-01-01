@@ -1,6 +1,9 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
+import {createHash} from 'node:crypto';
+import windowsRelease from './shared/windows-release.json' with {type:'json'};
+import androidPackage from './shared/android-package.json' with {type:'json'};
 import path from 'path';
 import {defineConfig} from 'vite';
 import {pwaBuild} from './scripts/pwa-build.ts';
@@ -8,6 +11,21 @@ import {pwaBuild} from './scripts/pwa-build.ts';
 export default defineConfig(() => {
   return {
     plugins: [
+      {
+        name: 'ssi-desktop-and-android-downloads',
+        apply: 'build',
+        writeBundle(options) {
+          if (process.env.SSI_NATIVE_BUILD === '1') return;
+          const destination = path.join(options.dir ?? 'dist', 'downloads');
+          fs.mkdirSync(destination, {recursive:true});
+          for(const {name,sha256} of [windowsRelease,androidPackage]){
+            const file = path.resolve('downloads', name);
+            if (createHash('sha256').update(fs.readFileSync(file)).digest('hex') !== sha256)
+              throw new Error('Checksum mismatch for ' + name);
+            fs.copyFileSync(file,path.join(destination, name));
+          }
+        },
+      },
       pwaBuild(),
       react(),
       tailwindcss(),
