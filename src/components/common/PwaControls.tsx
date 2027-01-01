@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Download, X } from 'lucide-react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Download } from 'lucide-react';
+import { InstallDialog, isAppleMobile } from './InstallDialog';
 import { requestPwaUpdate, hasPwaUpdate } from '../../services/pwa';
 import { canReload } from '../../services/activity';
-import { androidRelease, androidUpdatePage, apkUrl, newerAndroid } from '../../../shared/mobile-release';
+import { androidRelease, androidUpdatePage, apkUrl, newerAndroid, releasePage } from '../../../shared/mobile-release';
 import { apiClient } from '../../services/apiClient';
 
 type InstallEvent = Event & { prompt: () => Promise<void> };
@@ -54,7 +55,7 @@ export function PwaControls({ children }: { children: ReactNode }) {
   }, []);
   function install() {
     setPrompt(null);
-    void prompt?.prompt().catch(() => setMessage('Không thể mở trình cài đặt. Hãy thử lại từ menu trình duyệt.'));
+    void Promise.resolve().then(() => prompt?.prompt()).catch(() => setMessage('Không thể mở trình cài đặt. Hãy thử lại từ menu trình duyệt.'));
   }
   function activate() {
     setMessage(requestPwaUpdate() ? '' : 'Hãy lưu dữ liệu và đóng bài thi/biểu mẫu trước khi cập nhật.');
@@ -82,49 +83,53 @@ export function PwaControls({ children }: { children: ReactNode }) {
   );
 }
 
-const button =
-  'inline-flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold hover:bg-slate-50';
+const suggestionKey = 'ssi:install-suggested';
 
-export function MobileDownload({ release }: ReleaseProps) {
+export function MobileDownload({ release, toolbar = false }: ReleaseProps & { toolbar?: boolean }) {
   const { install } = useContext(controls);
-  const [open, setOpen] = useState(false);
-  if (native || standalone()) return null;
-  const version = release?.version ?? androidRelease.version;
-  const url = apkUrl(version);
+  const [view, setView] = useState<'invite' | 'guide' | null>(null);
+  const close = useCallback(() => setView(null), []);
+  const hidden = native || standalone();
+  const suggest = toolbar && !hidden && (!!install || isAppleMobile());
+  useEffect(() => {
+    if (!toolbar || hidden) return;
+    try {
+      if (view) {
+        localStorage.setItem(suggestionKey, '1');
+        return;
+      }
+      if (!suggest) return;
+      if (localStorage.getItem(suggestionKey) || !canReload() ||
+          document.querySelector('.ssi-exam-room, dialog[open], [aria-expanded="true"][aria-haspopup="dialog"]')) return;
+      setView('invite');
+    } catch {
+      // Storage may be blocked. Keep the manual download available.
+    }
+  }, [toolbar, hidden, suggest, view]);
+  if (hidden) return null;
+  const version = newerAndroid(release, androidRelease.build) ?? androidRelease.version;
+  const trigger = (
+    <button type="button" aria-haspopup="dialog" aria-expanded={!!view}
+      className={toolbar ? 'ssi-download' : 'w-full inline-flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold hover:bg-slate-50'}
+      title={toolbar ? 'Tải ứng dụng' : undefined}
+      aria-label={toolbar ? 'Tải ứng dụng' : undefined}
+      onClick={() => setView('guide')}>
+      <Download size={18} className="text-[#D7193F]" aria-hidden="true" />
+      <span>{toolbar ? 'Tải ứng dụng' : 'Tải ứng dụng trên điện thoại'}</span>
+    </button>
+  );
   return (
-    <div className="space-y-3 text-sm text-[#24334B]">
-      <div className="flex items-center gap-3 text-xs text-slate-600">
-        <hr className="flex-1" />
-        hoặc
-        <hr className="flex-1" />
-      </div>
-      <button type="button" className={button + ' w-full'} aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Download className="w-4 h-4 text-[#D7193F]" />
-        Tải ứng dụng trên điện thoại
-      </button>
-      {open && (
-        <div className="rounded-xl bg-slate-50 p-3 space-y-3">
-          {url && (
-            <a
-              className="block underline text-[#B91335] font-semibold"
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Android · Tải APK {version} (thử nghiệm)
-            </a>
-          )}
-          <p>
-            <strong>iPhone</strong> · Mở trang này bằng Safari, chọn Chia sẻ → Thêm vào Màn hình chính. Mở từ biểu tượng vừa thêm, đăng nhập rồi bật thông báo ở mục chuông (iOS 16.4 trở lên).
-          </p>
-          {install && (
-            <button type="button" className={button} onClick={install}>
-              Cài bản web trên thiết bị
-            </button>
-          )}
+    <>
+      {toolbar ? trigger : (
+        <div className="space-y-3 text-sm text-[#24334B]">
+          <div className="flex items-center gap-3 text-xs text-slate-600">
+            <hr className="flex-1" />hoặc<hr className="flex-1" />
+          </div>
+          {trigger}
         </div>
       )}
-    </div>
+      {view && <InstallDialog invite={view === 'invite'} version={version} install={install} onClose={close} />}
+    </>
   );
 }
 
@@ -151,33 +156,10 @@ export function AndroidDownloadPage() {
         </a>
         <p className="text-sm leading-6">Mở <strong className="break-all">SSI-Training-{version}-android.apk</strong> trong thư mục <strong>Tải xuống</strong> và chọn <strong>Cập nhật</strong>.</p>
         <p className="mt-3 text-sm leading-6 text-slate-600">Nếu tải bị dừng, mở trang này trong Chrome và bấm tải lại.</p>
+        <a href={releasePage(version)} target="_blank" rel="noopener noreferrer" className="mt-3 block text-sm font-semibold text-[#B91335] underline">Tải dự phòng trên GitHub</a>
         <a href="/" className="mt-5 inline-block text-sm font-semibold underline">Mở SSI Training trên web</a>
       </section>
     </main>
-  );
-}
-
-export function InstallBanner() {
-  const { install } = useContext(controls);
-  const [hidden, setHidden] = useState(false);
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-  if (native || hidden || standalone() || (!install && !ios)) return null;
-  return (
-    <section
-      aria-label="Cài đặt ứng dụng"
-      className="ssi-install-banner flex items-center justify-between gap-2 p-2 text-sm text-[#24334B] bg-white"
-    >
-      {install ? (
-        <button type="button" className="underline p-2" onClick={install}>
-          Cài SSI Training trên thiết bị
-        </button>
-      ) : (
-        <p>Để cài SSI Training, chọn Chia sẻ → Thêm vào Màn hình chính.</p>
-      )}
-      <button type="button" className="p-2" aria-label="Đóng gợi ý cài đặt" onClick={() => setHidden(true)}>
-        <X size={18} />
-      </button>
-    </section>
   );
 }
 

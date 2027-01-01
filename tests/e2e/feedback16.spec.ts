@@ -26,11 +26,16 @@ test('mobile downloads and installation can be opened and dismissed without a fo
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     }
     await page.getByRole('button', { name: 'Tải ứng dụng trên điện thoại' }).click();
-    await expect(page.getByRole('link', { name: /Android · Tải APK/ })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: /Tải APK cho Android/ })).toHaveAttribute(
       'href',
       /^https:\/\/github.com\/EmYeuVatLy\/SSI-Learning\/releases\/download\/android-v[\d.]+\/SSI-Training-[\d.]+-android.apk$/,
     );
-    await expect(page.getByText('iPhone', { exact: true })).toBeVisible();
+    const guide = page.getByRole('dialog', { name: 'Hướng dẫn cài đặt' });
+    await expect(guide.getByRole('link', { name: /Tải dự phòng/ })).toHaveAttribute('href', /releases\/tag\/android-v[\d.]+$/);
+    await guide.getByRole('tab', { name: 'iPhone / iPad' }).click();
+    await expect(guide.getByRole('link', { name: 'Mở SSI Training' })).toHaveAttribute('href', 'https://ssi-learning-portal.vercel.app/login');
+    await page.keyboard.press('Escape');
+    await expect(guide).toHaveCount(0);
     await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt')));
     await expect(page.getByText('Cài SSI Training trên thiết bị')).toHaveCount(0);
     await page.locator('#login-username').fill(f.learner.username);

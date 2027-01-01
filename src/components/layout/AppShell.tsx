@@ -36,6 +36,7 @@ import { SsiLogoMark } from '../common/BrandArtwork';
 import { buildAdminPath, buildLearnerPath, navigateToUrl } from '../../utils/router';
 
 interface AppShellProps {
+  installControl: React.ReactNode;
   state: LmsStoreState;
   actor: UserProfile;
   space: WorkspaceSpace;
@@ -88,6 +89,7 @@ const ADMIN_MENU: Array<{
 ];
 
 export const AppShell: React.FC<AppShellProps> = ({
+  installControl,
   state,
   actor,
   space,
@@ -250,6 +252,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               <Search size={16}/>Tìm kiếm<kbd className="ssi-v4-search-shortcut" aria-hidden="true">Ctrl K</kbd>
             </button>
 
+            {installControl}
             <div ref={bellRef} className="relative" onKeyDown={e => { if (bellOpen && e.key === 'Escape') closeBell(); }}>
               <button
                 type="button"

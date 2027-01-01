@@ -1,0 +1,1176 @@
+dialog.ssi-installer {
+  --ink: #162e4c;
+  --muted: #586e87;
+  --border: #dde5ef;
+  --red: #c91032;
+  --rose: #fff2f4;
+  --fog: #f4f7fb;
+  margin: auto;
+  position: fixed;
+  inset: 0;
+  background: white;
+  font: 14px/1.55 var(--font-sans);
+  overflow: auto;
+}
+dialog.ssi-installer h2 {
+  font-weight: 700;
+}
+dialog.ssi-installer button,
+dialog.ssi-installer a {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: none;
+  text-decoration: none;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  padding: 0;
+  transition:
+    background 0.16s,
+    color 0.16s,
+    transform 0.16s,
+    box-shadow 0.16s;
+}
+dialog.ssi-installer :focus-visible {
+  outline: 3px solid #3585e0;
+  outline-offset: 3px;
+}
+dialog.ssi-installer button:active:not(:disabled),
+dialog.ssi-installer a:active {
+  transform: scale(0.97);
+}
+dialog.ssi-installer button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+dialog.ssi-installer svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  vertical-align: middle;
+  stroke-width: 1.85;
+}
+dialog.ssi-installer .fly,
+dialog.ssi-installer .tabs,
+dialog.ssi-installer .pager,
+dialog.ssi-installer .guideHead,
+dialog.ssi-installer footer,
+dialog.ssi-installer .backup,
+dialog.ssi-installer .ctaRow,
+dialog.ssi-installer .miniHead,
+dialog.ssi-installer .miniCard,
+dialog.ssi-installer .phoneTop,
+dialog.ssi-installer .browserTop,
+dialog.ssi-installer .barLine,
+dialog.ssi-installer .sim,
+dialog.ssi-installer .paper {
+  display: flex;
+  align-items: center;
+}
+dialog.ssi-installer .logo,
+dialog.ssi-installer .num,
+dialog.ssi-installer .ornament {
+  display: inline-grid;
+  place-items: center;
+  font-style: normal;
+  flex: none;
+}
+dialog.ssi-installer .logo {
+  color: white;
+  background: var(--red);
+  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  font-weight: 700;
+  font-size: 19px;
+  letter-spacing: -1.5px;
+}
+dialog.ssi-installer .pager,
+dialog.ssi-installer footer,
+dialog.ssi-installer .phoneTop {
+  justify-content: space-between;
+}
+dialog.ssi-installer small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 3px;
+  font-weight: 400;
+}
+dialog.ssi-installer {
+  color: var(--ink);
+  padding: 0;
+  border: 0;
+  max-width: calc(100vw - 28px);
+  width: 444px;
+  max-height: calc(100dvh - 32px);
+  border-radius: 23px;
+  box-shadow:
+    0 28px 85px #06182d35,
+    0 4px 18px #06182d10;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  transition: none;
+}
+dialog.ssi-installer[open] {
+  animation: ssi-install-enter 0.32s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+dialog.ssi-installer::backdrop {
+  background: rgba(17, 39, 64, 0.46);
+  backdrop-filter: blur(4px);
+  animation: ssi-install-fade 0.22s ease;
+}
+dialog.ssi-installer.closing {
+  animation: ssi-install-exit 0.17s ease both;
+}
+dialog.ssi-installer.closing::backdrop {
+  animation: ssi-install-fade 0.17s reverse both;
+}
+@keyframes ssi-install-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ssi-install-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.955);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ssi-install-exit {
+  to {
+    opacity: 0;
+    transform: translateY(9px) scale(0.985);
+  }
+}
+@keyframes ssi-install-swap {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ssi-install-pop {
+  from {
+    transform: scale(0.55) rotate(-12deg);
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+dialog.ssi-installer .surface {
+  position: relative;
+}
+dialog.ssi-installer .plain {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  color: var(--muted);
+  border-radius: 50%;
+}
+dialog.ssi-installer .plain:hover:not(:disabled) {
+  background: #e9edf4;
+  color: var(--ink);
+}
+dialog.ssi-installer .close {
+  position: absolute;
+  z-index: 4;
+  right: 16px;
+  top: 16px;
+  background: #ffffffed;
+  border: 1px solid #e6eaf0;
+}
+dialog.ssi-installer .hero {
+  height: 192px;
+  overflow: hidden;
+  background: linear-gradient(156deg, #fff7f7, #ffeff2);
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-top: 32px;
+  isolation: isolate;
+}
+dialog.ssi-installer .halo {
+  position: absolute;
+  width: 364px;
+  height: 364px;
+  top: 2px;
+  border-radius: 50%;
+  border: 1px solid #f8cdd4;
+  background: #ffd6dc44;
+  z-index: -1;
+}
+dialog.ssi-installer .halo.small {
+  width: 284px;
+  height: 284px;
+  top: 42px;
+  background: #ffd3da99;
+  border: 0;
+}
+dialog.ssi-installer .device {
+  background: white;
+  width: 174px;
+  height: 268px;
+  border-radius: 24px;
+  box-shadow:
+    0 0 0 2px #4b5c71,
+    0 13px 32px #23365127,
+    inset 0 0 0 1px #11192d;
+  overflow: hidden;
+  border: 5px solid #18283d;
+  font-size: 10px;
+}
+dialog.ssi-installer .phoneTop {
+  font-size: 8px;
+  height: 19px;
+  padding: 0 12px;
+  color: var(--ink);
+}
+dialog.ssi-installer .phoneTop span {
+  width: 44px;
+  height: 10px;
+  background: #18283d;
+  border-radius: 10px;
+}
+dialog.ssi-installer .phoneTop svg {
+  width: 12px;
+  height: 12px;
+}
+dialog.ssi-installer .heroPhone {
+  transform: rotate(-8deg);
+  width: 171px;
+  background: #f5f7fc;
+  animation: ssi-install-rise 0.58s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes ssi-install-rise {
+  from {
+    transform: translateY(90px) rotate(-14deg);
+  }
+}
+dialog.ssi-installer .miniHead {
+  font-size: 11px;
+  font-weight: 700;
+  gap: 6px;
+  padding: 8px 12px;
+  background: white;
+}
+dialog.ssi-installer .miniHead .logo {
+  width: 23px;
+  height: 23px;
+  border-radius: 6px;
+  font-size: 12px;
+  letter-spacing: -0.7px;
+}
+dialog.ssi-installer .miniTitle {
+  font-size: 10px;
+  font-weight: 600;
+  margin: 11px 12px 6px;
+}
+dialog.ssi-installer .miniCard {
+  background: white;
+  margin: 6px 10px;
+  padding: 8px;
+  border-radius: 8px;
+  gap: 10px;
+}
+dialog.ssi-installer .skeleton {
+  background: #dbe3ee;
+  width: 48%;
+  height: 5px;
+  border-radius: 4px;
+  box-shadow: 0 9px 0 #edf1f7;
+  margin-top: -7px;
+}
+dialog.ssi-installer .donut {
+  font-size: 9px;
+  font-weight: 700;
+  height: 39px;
+  width: 39px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 52%, transparent 54%), conic-gradient(var(--red) 68%, #fbe4e9 0);
+  display: grid;
+  place-items: center;
+}
+dialog.ssi-installer .fly {
+  position: absolute;
+  justify-content: center;
+  box-shadow: 0 9px 23px #8c24422a;
+  animation: ssi-install-pop 0.48s 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards;
+}
+dialog.ssi-installer .left {
+  top: 103px;
+  left: calc(50% - 136px);
+  background: white;
+  color: var(--ink);
+  border-radius: 16px;
+  width: 56px;
+  height: 56px;
+  transform: rotate(-11deg);
+}
+dialog.ssi-installer .fly svg {
+  width: 32px;
+  height: 32px;
+}
+dialog.ssi-installer .right {
+  top: 60px;
+  left: calc(50% + 57px);
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #ef3152, #be0630);
+  color: white;
+  transform: rotate(10deg);
+  animation-delay: 0.26s;
+}
+dialog.ssi-installer .ornament {
+  position: absolute;
+  color: #e5506c;
+}
+dialog.ssi-installer .ornament svg {
+  fill: currentColor;
+}
+dialog.ssi-installer .one {
+  left: calc(50% - 120px);
+  top: 52px;
+}
+dialog.ssi-installer .two {
+  right: calc(50% - 142px);
+  top: 143px;
+  transform: scale(0.7);
+}
+dialog.ssi-installer .pitch {
+  text-align: center;
+  padding: 26px 34px 16px;
+}
+dialog.ssi-installer .pitch h2 {
+  font-size: 23px;
+  line-height: 1.4;
+  letter-spacing: -0.8px;
+}
+dialog.ssi-installer .pitch p {
+  margin: 10px auto 23px;
+  color: var(--muted);
+  max-width: 342px;
+  line-height: 1.7;
+}
+dialog.ssi-installer .primary {
+  background: var(--red);
+  color: white;
+  width: 100%;
+  min-height: 46px;
+  border-radius: 10px;
+  box-shadow: 0 4px 8px #c910321a;
+  font-weight: 600;
+}
+dialog.ssi-installer .primary:hover {
+  background: #b10c2b;
+  box-shadow: 0 5px 12px #c9103229;
+  transform: translateY(-1px);
+}
+dialog.ssi-installer .later {
+  margin-top: 6px;
+  height: 42px;
+  color: var(--muted);
+  width: 100%;
+  border-radius: 10px;
+}
+dialog.ssi-installer .later:hover {
+  background: var(--fog);
+  color: var(--ink);
+}
+
+dialog.ssi-installer.wide {
+  width: 752px;
+}
+dialog.ssi-installer .install-guide {
+  padding: 24px 26px 0;
+  animation: ssi-install-swap 0.28s ease both;
+}
+dialog.ssi-installer .guideHead {
+  gap: 12px;
+  margin-right: 34px;
+}
+dialog.ssi-installer .guideHead h2 {
+  font-size: 21px;
+  line-height: 1.3;
+}
+dialog.ssi-installer .back {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+dialog.ssi-installer .tabs {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1fr;
+  padding: 4px;
+  background: #f0f3f8;
+  border-radius: 12px;
+  gap: 4px;
+  margin: 21px 0 18px;
+}
+dialog.ssi-installer .tabs button {
+  height: 42px;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+dialog.ssi-installer .tabs button:hover {
+  background: #ffffff99;
+}
+dialog.ssi-installer .tabs button[aria-selected='true'] {
+  color: var(--red);
+  background: white;
+  box-shadow: 0 1px 6px #12284918;
+}
+dialog.ssi-installer .tabs svg {
+  width: 18px;
+}
+dialog.ssi-installer .install-panel {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  gap: 22px;
+}
+dialog.ssi-installer .install-preview {
+  background:
+    radial-gradient(ellipse at 50% 42%, #ffe1e6 0 40%, transparent 40.5%),
+    linear-gradient(150deg, #fff7f8, #ffedf0);
+  border-radius: 15px;
+  display: grid;
+  grid-template-rows: 1fr 44px;
+  position: relative;
+  min-height: 347px;
+}
+dialog.ssi-installer .install-art {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 15px 0 6px;
+}
+dialog.ssi-installer .install-art > div {
+  animation: ssi-install-swap 0.26s ease both;
+}
+dialog.ssi-installer .pager {
+  padding: 0 18px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #754456;
+}
+dialog.ssi-installer .pager button {
+  background: white;
+  border: 1px solid #f5dbe0;
+  height: 32px;
+  width: 32px;
+}
+dialog.ssi-installer .pager button:hover:not(:disabled) {
+  color: var(--red);
+  background: white;
+  box-shadow: 0 1px 6px #91203e15;
+}
+dialog.ssi-installer .actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 15px;
+}
+dialog.ssi-installer .install-steps {
+  display: grid;
+  gap: 7px;
+}
+dialog.ssi-installer .step {
+  text-align: left;
+  align-items: flex-start;
+  justify-content: start;
+  gap: 11px;
+  border: 1px solid transparent;
+  padding: 11px 10px;
+  border-radius: 12px;
+  font-weight: 400;
+}
+dialog.ssi-installer .step:hover {
+  background: var(--fog);
+}
+dialog.ssi-installer .step[aria-pressed='true'] {
+  background: #fff6f7;
+  border-color: #f8cbd2;
+}
+dialog.ssi-installer .num {
+  height: 26px;
+  width: 26px;
+  background: #eaf0f7;
+  color: #455e7e;
+  font-weight: 600;
+  border-radius: 50%;
+  font-size: 13px;
+}
+dialog.ssi-installer .step[aria-pressed='true'] .num {
+  background: var(--red);
+  color: white;
+}
+dialog.ssi-installer .step b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 1px 0 3px;
+}
+dialog.ssi-installer .step small {
+  font-size: 12.5px;
+  margin: 0;
+  line-height: 1.55;
+}
+dialog.ssi-installer .install-qr {
+  background: white;
+  border: 1px solid #cfd9e5;
+  width: 48px;
+  height: 46px;
+  border-radius: 10px;
+  flex: none;
+}
+dialog.ssi-installer .install-qr[aria-pressed='true'],
+dialog.ssi-installer .install-qr:hover {
+  color: var(--red);
+  background: var(--rose);
+  border-color: #fac4cd;
+}
+dialog.ssi-installer .install-meta {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 7px;
+}
+dialog.ssi-installer footer {
+  gap: 10px;
+  margin-top: 20px;
+  border-top: 1px solid var(--border);
+  padding: 17px 0 20px;
+  font-size: 12px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+dialog.ssi-installer .backup {
+  gap: 7px;
+}
+dialog.ssi-installer footer svg {
+  width: 16px;
+}
+dialog.ssi-installer footer a {
+  color: var(--ink);
+  gap: 3px;
+}
+dialog.ssi-installer footer a:hover {
+  text-decoration: underline;
+}
+dialog.ssi-installer .backup a {
+  color: var(--red);
+  margin-left: 4px;
+}
+dialog.ssi-installer .device:not(.heroPhone) {
+  background: #f4f7fb;
+  position: relative;
+}
+dialog.ssi-installer .device .miniHead {
+  font-size: 11px;
+}
+dialog.ssi-installer .artMain {
+  padding: 13px 10px;
+  text-align: center;
+  font-size: 10px;
+}
+dialog.ssi-installer .artMain .logo {
+  width: 45px;
+  height: 45px;
+  border-radius: 13px;
+  font-size: 22px;
+  margin: 12px 0 7px;
+}
+dialog.ssi-installer .artMain strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+dialog.ssi-installer .artMain small,
+dialog.ssi-installer .browser small {
+  font-size: 9px;
+}
+dialog.ssi-installer .sim,
+dialog.ssi-installer .barLine,
+dialog.ssi-installer .paper {
+  border-radius: 7px;
+  background: white;
+  gap: 6px;
+  padding: 9px 6px;
+  font-weight: 600;
+  text-align: left;
+  font-size: 10px;
+  line-height: 1.4;
+}
+dialog.ssi-installer .sim {
+  justify-content: center;
+  background: var(--red);
+  color: white;
+  margin-top: 14px;
+  box-shadow:
+    0 0 0 3px white,
+    0 0 0 4px #e25068;
+}
+dialog.ssi-installer .sim svg,
+dialog.ssi-installer .barLine svg,
+dialog.ssi-installer .paper svg {
+  width: 15px;
+  height: 15px;
+}
+dialog.ssi-installer .point {
+  color: var(--red);
+  background: #fff3f5;
+  box-shadow: 0 0 0 1.5px #db2344;
+  position: relative;
+}
+dialog.ssi-installer .point:after {
+  position: absolute;
+  content: '';
+  width: 9px;
+  height: 9px;
+  border: 2px solid white;
+  background: #d2133a;
+  box-shadow: 0 0 0 5px #db204133;
+  right: 8%;
+  bottom: -5px;
+  border-radius: 50%;
+  animation: ssi-install-pop 0.4s 0.15s backwards;
+}
+dialog.ssi-installer .barLine {
+  background: #fff;
+  margin: 8px 0;
+}
+dialog.ssi-installer .paper {
+  margin-top: 14px;
+}
+dialog.ssi-installer .paper div {
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+dialog.ssi-installer .paper small {
+  font-weight: 400;
+}
+dialog.ssi-installer .mockRow {
+  margin-top: 18px;
+  height: 21px;
+  background: #e7edf4;
+  border-radius: 5px;
+  box-shadow:
+    0 29px #e7edf4,
+    0 58px #e7edf4;
+}
+dialog.ssi-installer .browser {
+  width: 90%;
+  max-width: 264px;
+  background: white;
+  border: 4px solid #203550;
+  border-radius: 11px;
+  position: relative;
+  font-size: 11px;
+  min-height: 172px;
+  box-shadow: 0 13px 20px #28375a23;
+}
+dialog.ssi-installer .browser:after {
+  content: '';
+  background: #657488;
+  height: 7px;
+  position: absolute;
+  bottom: -9px;
+  width: 108%;
+  left: -4%;
+  border-radius: 2px 2px 9px 9px;
+}
+dialog.ssi-installer .browserTop {
+  gap: 5px;
+  background: #e7edf4;
+  border-radius: 6px 6px 0 0;
+  padding: 8px 7px;
+}
+dialog.ssi-installer .browserTop i {
+  width: 6px;
+  height: 6px;
+  background: #b1bfd1;
+  border-radius: 50%;
+}
+dialog.ssi-installer .browserTop div {
+  background: white;
+  flex: 1;
+  font-size: 8.5px;
+  line-height: 1.6;
+  border-radius: 7px;
+  padding: 3px 6px;
+  white-space: nowrap;
+}
+dialog.ssi-installer .browserTop svg {
+  width: 14px;
+  height: 14px;
+}
+dialog.ssi-installer .browserTop .point {
+  padding: 4px;
+  border-radius: 4px;
+}
+dialog.ssi-installer .browser .artMain {
+  padding: 8px 15px;
+}
+dialog.ssi-installer .browser .logo {
+  margin-top: 6px;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  font-size: 18px;
+}
+dialog.ssi-installer .popupMock {
+  background: white;
+  border-radius: 11px;
+  padding: 14px 11px;
+  text-align: left;
+  box-shadow: 0 3px 12px #13284320;
+  margin-top: 22px;
+}
+dialog.ssi-installer .qrImage {
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink);
+  font-weight: 600;
+}
+dialog.ssi-installer .qrImage img {
+  display: block;
+  width: 196px;
+  height: 196px;
+  border: 6px solid white;
+  border-radius: 12px;
+  box-shadow: 0 3px 16px #162e4c12;
+  margin: 0 auto 16px;
+}
+@media (max-width: 760px) {
+  dialog.ssi-installer .install-guide {
+    padding: 18px 16px 0;
+  }
+  dialog.ssi-installer .install-panel {
+    gap: 13px;
+  }
+  dialog.ssi-installer .guideHead h2 {
+    font-size: 18px;
+  }
+  dialog.ssi-installer .guideHead small {
+    font-size: 12px;
+  }
+  dialog.ssi-installer .tabs {
+    margin: 16px 0;
+  }
+  dialog.ssi-installer .step {
+    padding: 9px;
+  }
+  dialog.ssi-installer .tabs button {
+    font-size: 12px;
+  }
+  dialog.ssi-installer .close {
+    top: 13px;
+    right: 13px;
+  }
+}
+@media (max-width: 630px) {
+  dialog.ssi-installer,
+  dialog.ssi-installer.wide {
+    max-width: 100%;
+    width: 100%;
+    margin: auto 0 0;
+    border-radius: 22px 22px 0 0;
+    max-height: calc(100dvh - 15px);
+    padding-bottom: env(safe-area-inset-bottom);
+    transition: none;
+  }
+  dialog.ssi-installer .install-guide {
+    padding: 18px 15px 0;
+  }
+  dialog.ssi-installer .guideHead {
+    gap: 9px;
+  }
+  dialog.ssi-installer .guideHead small {
+    display: none;
+  }
+  dialog.ssi-installer .guideHead h2 {
+    font-size: 17px;
+  }
+  dialog.ssi-installer .tabs {
+    margin: 14px 0 12px;
+    gap: 1px;
+  }
+  dialog.ssi-installer .tabs button {
+    height: 40px;
+    gap: 4px;
+  }
+  dialog.ssi-installer .tabs svg {
+    width: 15px;
+  }
+  dialog.ssi-installer .pitch {
+    padding: 24px 21px 16px;
+  }
+  dialog.ssi-installer .pitch h2 {
+    font-size: 21px;
+  }
+  dialog.ssi-installer .hero {
+    height: 180px;
+  }
+  dialog.ssi-installer .install-panel {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  dialog.ssi-installer .install-preview {
+    height: clamp(182px, 27dvh, 238px);
+    min-height: 0;
+    grid-template-rows: 1fr;
+    background: radial-gradient(circle, #ffdfe5 0 42%, transparent 42.5%), #fff3f5;
+  }
+  dialog.ssi-installer .install-art {
+    padding: 0;
+    height: 100%;
+  }
+  dialog.ssi-installer .install-art .device {
+    position: absolute;
+    scale: 0.78;
+  }
+  dialog.ssi-installer .install-art .qrImage {
+    scale: 0.78;
+  }
+  dialog.ssi-installer .install-art .browser {
+    scale: 0.87;
+    width: 68%;
+  }
+  dialog.ssi-installer .pager {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    transform: translateY(-50%);
+    padding: 0 10px;
+    pointer-events: none;
+  }
+  dialog.ssi-installer .pager button {
+    pointer-events: auto;
+    width: 34px;
+    height: 34px;
+  }
+  dialog.ssi-installer .pager span {
+    position: absolute;
+    left: 11px;
+    top: 64px;
+    font-size: 10px;
+  }
+  dialog.ssi-installer .install-steps {
+    gap: 3px;
+  }
+  dialog.ssi-installer .step {
+    padding: 8px 9px;
+    gap: 10px;
+    min-height: 44px;
+    align-items: center;
+  }
+  dialog.ssi-installer .step b {
+    font-size: 13px;
+    margin: 0;
+  }
+  dialog.ssi-installer .step small {
+    font-size: 12px;
+    margin-top: 3px;
+  }
+  dialog.ssi-installer .step:not([aria-pressed='true']) small {
+    display: none;
+  }
+  dialog.ssi-installer .step:after {
+    content: '›';
+    font-size: 19px;
+    color: #8997aa;
+    margin-left: auto;
+  }
+  dialog.ssi-installer .step[aria-pressed='true']:after {
+    display: none;
+  }
+  dialog.ssi-installer .actions {
+    gap: 11px;
+  }
+  dialog.ssi-installer .num {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+  dialog.ssi-installer .ctaRow {
+    gap: 0;
+  }
+  dialog.ssi-installer .install-qr {
+    display: none;
+  }
+  dialog.ssi-installer .install-meta {
+    font-size: 11px;
+  }
+  dialog.ssi-installer footer {
+    font-size: 11.5px;
+    margin-top: 12px;
+    padding: 12px 0 16px;
+    justify-content: center;
+    gap: 6px 16px;
+  }
+  dialog.ssi-installer .backup {
+    gap: 5px;
+  }
+  dialog.ssi-installer footer svg {
+    width: 14px;
+  }
+  @keyframes ssi-install-enter {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes ssi-install-exit {
+    to {
+      transform: translateY(100%);
+    }
+  }
+}
+@media (max-width: 630px) and (max-height: 790px) {
+  dialog.ssi-installer .install-art .device {
+    scale: 0.64;
+  }
+  dialog.ssi-installer .install-art .qrImage {
+    scale: 0.63;
+  }
+  dialog.ssi-installer .install-art .browser {
+    scale: 0.8;
+  }
+}
+@media (max-width: 390px) {
+  dialog.ssi-installer .tabs svg {
+    display: none;
+  }
+  dialog.ssi-installer .tabs button {
+    font-size: 11px;
+  }
+  dialog.ssi-installer .guideHead h2 {
+    font-size: 16px;
+  }
+  dialog.ssi-installer .pitch h2 {
+    font-size: 20px;
+  }
+  dialog.ssi-installer .install-art .browser {
+    scale: 0.76;
+    width: 80%;
+  }
+  dialog.ssi-installer .pager span {
+    left: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.ssi-installer *,
+  dialog.ssi-installer *::before,
+  dialog.ssi-installer *::after,
+  dialog.ssi-installer::backdrop {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+dialog.ssi-installer .ctaRow {
+  gap: 10px;
+}
+dialog.ssi-installer h2[tabindex='-1'] {
+  outline: 0;
+}
+dialog.ssi-installer .device .popupMock {
+  margin-top: 9px;
+  padding: 12px 9px;
+}
+dialog.ssi-installer .device .popupMock .miniHead {
+  padding: 7px 2px;
+}
+dialog.ssi-installer .device .popupMock .barLine {
+  padding: 7px 6px;
+}
+dialog.ssi-installer .device .artMain > .logo {
+  margin-top: 8px;
+}
+dialog.ssi-installer .device .artMain .paper {
+  margin-top: 10px;
+}
+dialog.ssi-installer .device .artMain .paper.point {
+  margin-top: 16px;
+}
+dialog.ssi-installer .point:after {
+  right: 4%;
+}
+dialog.ssi-installer .tabs {
+  margin-bottom: 17px;
+}
+dialog.ssi-installer .step b {
+  line-height: 1.45;
+}
+dialog.ssi-installer .back:focus-visible,
+dialog.ssi-installer .tabs button:focus-visible,
+dialog.ssi-installer .primary:focus-visible {
+  outline-color: #c9103280;
+}
+dialog.ssi-installer .qrImage img {
+  image-rendering: pixelated;
+}
+@media (max-height: 700px) and (max-width: 630px) {
+  dialog.ssi-installer .install-preview {
+    height: 161px;
+  }
+  dialog.ssi-installer .install-art .device {
+    scale: 0.55;
+  }
+  dialog.ssi-installer .install-art .browser {
+    scale: 0.7;
+  }
+  dialog.ssi-installer .pager span {
+    top: 52px;
+  }
+  dialog.ssi-installer .install-guide {
+    padding-top: 12px;
+  }
+  dialog.ssi-installer .tabs {
+    margin: 10px 0;
+  }
+  dialog.ssi-installer .step {
+    padding: 6px 8px;
+  }
+  dialog.ssi-installer .step small {
+    line-height: 1.45;
+  }
+  dialog.ssi-installer .actions {
+    gap: 6px;
+  }
+  dialog.ssi-installer .install-panel {
+    gap: 8px;
+  }
+  dialog.ssi-installer footer {
+    margin-top: 7px;
+    padding: 7px 0;
+    gap: 4px;
+  }
+  dialog.ssi-installer .guideHead .plain,
+  dialog.ssi-installer .close {
+    height: 32px;
+    width: 32px;
+  }
+  dialog.ssi-installer .close {
+    top: 12px;
+  }
+  dialog.ssi-installer .guideHead h2 {
+    font-size: 15px;
+  }
+  dialog.ssi-installer .primary {
+    min-height: 44px;
+  }
+}
+@media (max-height: 680px) and (min-width: 631px) {
+  dialog.ssi-installer .guideHead small {
+    display: none;
+  }
+  dialog.ssi-installer .install-guide {
+    padding-top: 15px;
+  }
+  dialog.ssi-installer .tabs {
+    margin: 10px 0;
+  }
+  dialog.ssi-installer footer {
+    margin-top: 11px;
+    padding: 11px 0;
+  }
+  dialog.ssi-installer .step {
+    padding: 7px;
+  }
+  dialog.ssi-installer .install-steps {
+    gap: 4px;
+  }
+  dialog.ssi-installer .actions {
+    gap: 8px;
+  }
+  dialog.ssi-installer .install-preview {
+    min-height: 300px;
+  }
+  dialog.ssi-installer .close {
+    top: 12px;
+  }
+  dialog.ssi-installer .device {
+    scale: 0.92;
+  }
+}
+body:has(dialog.ssi-installer[open]) {
+  overflow: hidden;
+}
+dialog.ssi-installer .step {
+  overflow-wrap: anywhere;
+}
+dialog.ssi-installer .web-install {
+  font-size: 12px;
+  color: var(--red);
+  margin-top: 6px;
+  text-decoration: underline;
+}
+dialog.ssi-installer .links {
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.ssi-installer[open] {
+    animation: none;
+  }
+}
+.ssi-topbar .ssi-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #efbdc6;
+  border-radius: 9px;
+  background: #fff9fa;
+  color: #c91032;
+  height: 39px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ssi-topbar .ssi-download:hover {
+  background: #fff2f4;
+}
+@media (max-width: 1250px) {
+  .ssi-topbar .ssi-download {
+    width: 39px;
+    padding: 0;
+  }
+  .ssi-download span {
+    display: none;
+  }
+}
+@media (max-width: 440px) {
+  .ssi-v4 .ssi-topbar:has(.ssi-download) .ssi-mobile-title {
+    display: none;
+  }
+  .ssi-v4 .ssi-topbar:has(.ssi-download) {
+    justify-content: flex-end;
+  }
+  .ssi-topbar > div:has(.ssi-download) {
+    gap: 7px;
+  }
+}

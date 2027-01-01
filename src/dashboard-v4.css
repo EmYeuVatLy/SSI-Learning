@@ -125,8 +125,7 @@
 }
 
 
-.ssi-v4:has(.ssi-exam-room) :is(.ssi-sidebar, .ssi-topbar, .ssi-menu-backdrop),
-body:has(.ssi-v4 .ssi-exam-room) .ssi-install-banner {
+.ssi-v4:has(.ssi-exam-room) :is(.ssi-sidebar, .ssi-topbar, .ssi-menu-backdrop) {
   display: none;
 }
 .ssi-v4:has(.ssi-exam-room) .ssi-main {

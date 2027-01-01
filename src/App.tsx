@@ -1,7 +1,7 @@
 import { resolveNotices } from './utils/activity';
 import type { AppNotification } from './types/lms';
 import type { SearchTarget } from './components/layout/SystemSearch';
-import {InstallBanner, UpdatePrompt} from './components/common/PwaControls';
+import {MobileDownload, UpdatePrompt} from './components/common/PwaControls';
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { AlertCircle, LoaderCircle, RefreshCw } from 'lucide-react';
 import type {
@@ -534,9 +534,9 @@ export default function App() {
 
   return (
     <>
-      <InstallBanner />
       <UpdatePrompt release={health?.androidRelease} />
       <AppShell
+        installControl={<MobileDownload toolbar release={health?.androidRelease} />}
         state={state}
         actor={actor}
         space={space}

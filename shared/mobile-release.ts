@@ -17,6 +17,10 @@ export function apkUrl(version: string) {
   );
 }
 
+export function releasePage(version: string) {
+  return 'https://github.com/EmYeuVatLy/SSI-Learning/releases/tag/android-v' + version;
+}
+
 export function newerAndroid(candidate: typeof androidRelease | undefined, installed: number) {
   return candidate &&
     Number.isSafeInteger(installed) &&
