@@ -36,6 +36,7 @@ if(import.meta.env.MODE!=='native' && ['/ket-noi','/mo-ung-dung'].includes(locat
   root.render(<PairAndroid ticket={ticket}/>);
 } else if (import.meta.env.MODE !== 'native' && /^\/android\/?$/.test(location.pathname)) {
   root.render(<AndroidDownloadPage />);
+  void setupPwa().catch(()=>{});
 } else {
   root.render(<PwaControls><App /></PwaControls>);
   void setupPwa().catch(()=>{});

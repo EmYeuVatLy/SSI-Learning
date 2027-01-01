@@ -217,6 +217,8 @@ export const apiClient = {
       }),
     });
 
+    // The signed Storage PUT bypasses apiResponse's automatic write tracking.
+    trackWrite(1);
     const uploadRes = await fetch(intent.signedUrl, {
       method: 'PUT',
       headers: {
@@ -224,7 +226,7 @@ export const apiClient = {
       },
       body: file,
       signal:AbortSignal.timeout(120000),
-    }).catch(()=>{throw new ApiError(0,'STORAGE_UPLOAD_INTERRUPTED','Tải tệp bị gián đoạn hoặc quá lâu. Hãy kiểm tra kết nối rồi thử tải lại.');});
+    }).catch(()=>{throw new ApiError(0,'STORAGE_UPLOAD_INTERRUPTED','Tải tệp bị gián đoạn hoặc quá lâu. Hãy kiểm tra kết nối rồi thử tải lại.');}).finally(() => trackWrite(-1));
 
     if (!uploadRes.ok) {
       throw new ApiError(uploadRes.status, 'STORAGE_UPLOAD_FAILED', 'Không thể tải tệp lên kho lưu trữ.');
