@@ -10,6 +10,13 @@ export function pwaBuild(): Plugin {
       const native = process.env.SSI_NATIVE_BUILD === '1';
       const root = path.resolve(native ? 'dist-native' : 'dist');
       if (native) return;
+      // Reuse the cached app stylesheet and its local fonts on the offline fallback.
+      const index = path.join(root, 'index.html');
+      const html = await readFile(index, 'utf8');
+      const styles = html.match(/<link\b[^>]*rel="stylesheet"[^>]*>/g) ?? [];
+      const offline = path.join(root, 'offline.html');
+      await writeFile(offline, (await readFile(offline, 'utf8')).replace('<!-- app-styles -->', styles.join('\n')));
+
       const files = (await readdir(root, { recursive: true }))
         .map((n) => n.replaceAll('\\', '/'))
         .filter(
@@ -26,10 +33,9 @@ export function pwaBuild(): Plugin {
       for (const f of files.sort()) hash.update(await readFile(path.join(root, f)));
       const version = hash.digest('hex').slice(0, 16),
         urls = files.map((n) => '/' + n);
-      const index = path.join(root, 'index.html');
       await writeFile(
         index,
-        (await readFile(index, 'utf8')).replace(
+        html.replace(
           '</head>',
           `<meta name="ssi-build" content="${version}" /></head>`,
         ),

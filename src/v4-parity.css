@@ -2,7 +2,7 @@
    Uses the existing React shell and component model; no demo engine/store. */
 .ssi-v4 {
   --ssi-v4-muted:#58697d;
-  font-family:"Segoe UI",Arial,sans-serif;
+  font-family:var(--font-sans);
   font-size:15px;
   line-height:1.5;
 }

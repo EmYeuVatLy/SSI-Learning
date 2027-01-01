@@ -1,5 +1,5 @@
 /* V4 React markup: spacing belongs to grids, not Tailwind space-y sibling margins. */
-.ssi-v4 {font-family:"Segoe UI",Arial,sans-serif; --v4-red:#c8102e; --v4-navy:#182f4a; --v4-line:#dfe5ec; --v4-muted:#58697d}
+.ssi-v4 {font-family:var(--font-sans); --v4-red:#c8102e; --v4-navy:#182f4a; --v4-line:#dfe5ec; --v4-muted:#58697d}
 .ssi-v4 .ssi-main > .space-y-6 {display:flex;flex-direction:column;gap:20px}
 .ssi-v4 .ssi-main > .space-y-6 > :not([hidden]) ~ :not([hidden]) {margin-block:0}
 .ssi-v4 .ssi-main h1 {font-size:29px;letter-spacing:-.55px;font-weight:700;line-height:1.25}

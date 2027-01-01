@@ -3,7 +3,7 @@ import type { AppNotification } from './types/lms';
 import type { SearchTarget } from './components/layout/SystemSearch';
 import {MobileDownload, UpdatePrompt} from './components/common/PwaControls';
 import React, { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
-import { AlertCircle, LoaderCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import type {
   AdminNavKey,
   BackendHealthStatus,
@@ -23,7 +23,7 @@ import {
   navigateToUrl,
   parsePathname,
 } from './utils/router';
-import { SsiLogoMark } from './components/common/BrandArtwork';
+import { LoginStatus } from './components/auth/LoginFrame';
 import { Panel, SkeletonRows, ToastBanner } from './components/common/UiPrimitives';
 import { LoginPage } from './components/auth/LoginPage';
 import { RequiredPasswordChange } from './components/common/ProfileSettingsView';
@@ -475,17 +475,7 @@ export default function App() {
     return()=>{clearInterval(timer);window.removeEventListener('focus',check)};
   },[actor,state,showToast]);
   if (bootLoading || loggingOut) {
-    return (
-      <div className="min-h-screen bg-[#F5F6FA] flex items-center justify-center p-6">
-        <Panel className="w-full max-w-xs p-5">
-          <div role="status" className="flex items-center gap-4 text-sm font-semibold text-[#24334B]">
-            <SsiLogoMark className="w-11 h-11 shrink-0" />
-            {loggingOut?'Đang đăng xuất…':'Đang đăng nhập…'}
-            <LoaderCircle className="ml-auto w-5 h-5 text-[#D7193F] motion-safe:animate-spin" aria-hidden="true" />
-          </div>
-        </Panel>
-      </div>
-    );
+    return <LoginStatus loggingOut={loggingOut} />;
   }
 
   if (bootError) {

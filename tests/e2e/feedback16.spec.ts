@@ -14,10 +14,12 @@ test('mobile downloads and installation can be opened and dismissed without a fo
   const f = await createFixture();
   try {
     await page.goto('/login');
-    await expect(page.getByAltText('Logo SSI')).toBeVisible();
+    const artwork = page.locator('.login-story .login-art');
+    await expect(artwork).toBeVisible();
+    await expect(page.locator('#login-username')).toHaveCSS('font-family', /^["']?Be Vietnam Pro/);
     for (const width of [768, 414, 390, 360]) {
       await page.setViewportSize({ width, height: 790 });
-      await expect(page.getByAltText('Logo SSI')).toBeHidden();
+      await expect(artwork).toBeHidden();
       const logo = page.getByRole('img', { name: 'SSI', exact: true });
       await expect(logo).toBeVisible();
       const mark = (await logo.boundingBox())!;

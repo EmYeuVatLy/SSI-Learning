@@ -1,10 +1,10 @@
-import { SsiLogoMark } from '../common/BrandArtwork';
-import {MobileDownload} from '../common/PwaControls';
+import { LoginFrame, LoginStatus } from './LoginFrame';
+import { StudyArtwork } from './StudyArtwork';
+import { MobileDownload } from '../common/PwaControls';
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, ArrowRight, KeyRound, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowRight, LockKeyhole, ShieldCheck, UserRound } from 'lucide-react';
 import type { BackendHealthStatus } from '../../types/lms';
 import { ApiError, apiClient } from '../../services/apiClient';
-import { Panel } from '../common/UiPrimitives';
 import { PasswordInput } from '../common/PasswordInput';
 
 interface LoginPageProps {
@@ -45,7 +45,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ health, onLoggedIn }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!configured || submitting) return;
+    if (!configured || submitting || !username.trim() || !password) return;
     setErrorMsg(null);
     setSubmitting(true);
     try {
@@ -62,29 +62,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({ health, onLoggedIn }) => {
     }
   };
 
-  return (
-    <main className="min-h-screen bg-[#c8102e] flex items-center justify-center p-4 sm:p-7 text-[#24334B]">
-      <div className="w-full max-w-lg lg:max-w-6xl grid lg:grid-cols-[1.05fr_0.95fr] overflow-hidden rounded-[28px] bg-white shadow-[0_24px_80px_rgba(70,0,17,0.32)]">
-        <div className="relative hidden lg:block lg:min-h-[680px] bg-[#df1427] overflow-hidden" aria-label="SSI Training">
-          <img src="/ssi-login-hero.png" alt="Logo SSI" className="absolute inset-0 w-full h-full object-cover object-center" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#8f0d29]/80 via-transparent to-transparent" />
-          <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-9 text-white">
-            <div className="text-xs font-bold uppercase tracking-[0.3em] text-white/80">SSI Training</div>
-            <h2 className="mt-2 text-xl sm:text-2xl font-bold leading-tight">Không gian đào tạo và thực tập</h2>
-            <p className="mt-2 text-sm text-white/85">Học tập, theo dõi tiến độ và phối hợp cùng người hướng dẫn trên nhiều thiết bị.</p>
-          </div>
-        </div>
+  if (submitting) return <LoginStatus />;
 
-        <Panel className="p-6 sm:p-10 lg:p-12 space-y-5 border-0 rounded-none shadow-none flex flex-col justify-center">
+  return (
+    <LoginFrame>
+      <div className="login-content">
+        <div className="login-story">
+          <StudyArtwork />
+          <h2>Không gian đào tạo và thực tập</h2>
+          <p>Học tập và theo dõi tiến độ cùng SSI Training.</p>
+        </div>
+        <section className="login-card">
           <div>
-            <div className="flex items-center gap-3 text-sm font-extrabold tracking-[0.16em] text-[#D7193F] mb-5">
-              <SsiLogoMark className="w-11 h-11 shrink-0 lg:hidden" />
-              SSI TRAINING
-            </div>
-            <h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-[#24334B]">Chào mừng trở lại</h1>
-            <p className="text-sm text-[#5B6B84] mt-2">
-              Đăng nhập bằng tài khoản được Quản trị đào tạo cấp.
-            </p>
+            <h1>Chào mừng trở lại!</h1>
+            <p>Đăng nhập bằng tài khoản được cấp.</p>
           </div>
 
           {!configured && (
@@ -112,7 +103,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ health, onLoggedIn }) => {
           )}
 
           {(errorMsg || oauthError) && (
-            <div className="p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800 font-medium flex items-start gap-2">
+            <div role="alert" className="p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-800 font-medium flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{errorMsg || oauthError}</span>
             </div>
@@ -120,49 +111,51 @@ export const LoginPage: React.FC<LoginPageProps> = ({ health, onLoggedIn }) => {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="login-username" className="block text-xs font-semibold text-[#24334B] mb-1.5">
-                Tên đăng nhập hoặc Email nội bộ
+              <label htmlFor="login-username" className="block text-sm font-semibold text-[#24334B] mb-1.5">
+                Tên đăng nhập hoặc email nội bộ
               </label>
-              <input
-                id="login-username"
-                type="text"
-                autoComplete="username"
-                required
-                disabled={!configured || submitting}
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="vd: kiennt.intern@ssi"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E8F0] text-sm focus:border-[#D7193F] focus:outline-none disabled:bg-[#F5F6FA]"
-              />
+              <div className="login-field">
+                <UserRound aria-hidden="true" />
+                <input
+                  id="login-username"
+                  type="text"
+                  autoComplete="username"
+                  required
+                  disabled={!configured}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="vd: kiennt.intern@ssi"
+                />
+              </div>
             </div>
 
             <div>
-              <label htmlFor="login-password" className="block text-xs font-semibold text-[#24334B] mb-1.5">
+              <label htmlFor="login-password" className="block text-sm font-semibold text-[#24334B] mb-1.5">
                 Mật khẩu
               </label>
-              <PasswordInput
-                id="login-password"
-                autoComplete="current-password"
-                required
-                disabled={!configured || submitting}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Nhập mật khẩu được cấp"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E8F0] text-sm focus:border-[#D7193F] focus:outline-none disabled:bg-[#F5F6FA]"
-              />
+              <div className="login-field">
+                <LockKeyhole aria-hidden="true" />
+                <PasswordInput
+                  id="login-password"
+                  autoComplete="current-password"
+                  required
+                  disabled={!configured}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Nhập mật khẩu được cấp"
+                />
+              </div>
             </div>
 
             <button
               type="submit"
-              disabled={!configured || submitting || !username.trim() || !password}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#D7193F] text-white text-sm font-semibold hover:bg-[#B91335] disabled:bg-[#E4E8F0] disabled:text-[#56657A] transition-colors inline-flex items-center justify-center gap-2"
+              disabled={!configured || !username.trim() || !password}
+              className="w-full min-h-[51px] py-2.5 px-4 rounded-xl bg-[#D7193F] text-white text-base font-semibold hover:bg-[#B91335] disabled:bg-[#E4E8F0] disabled:text-[#56657A] transition-colors inline-flex items-center justify-center gap-2"
             >
-              <KeyRound className="w-4 h-4" />
-              <span>{submitting ? 'Đang xác thực...' : 'Đăng nhập'}</span>
+              <span>Đăng nhập</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
-          <MobileDownload release={health?.androidRelease} />
 
           {health?.googleOAuthConfigured && configured && (
               <button
@@ -174,8 +167,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ health, onLoggedIn }) => {
                 Đăng nhập với Google / Gmail
               </button>
           )}
-        </Panel>
+          <MobileDownload release={health?.androidRelease} />
+        </section>
       </div>
-    </main>
+    </LoginFrame>
   );
 };

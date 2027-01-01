@@ -75,7 +75,7 @@
   background: #d7193f;
   color: white;
   box-shadow: 0 0 0 2px var(--rail-bg);
-  font: 700 11px/17px 'Segoe UI', sans-serif;
+  font: 700 11px/17px var(--font-sans);
   border-radius: 12px;
 }
 .ssi-rail-tip {
