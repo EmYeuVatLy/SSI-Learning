@@ -98,8 +98,7 @@
 .login-field input::placeholder { font-size: 14px; color: #63738b; }
 .login-field input:focus { outline: 0; border-color: #dd2850; box-shadow: 0 0 0 3px #fde5eb; }
 
-.login-dots { display: inline-flex; gap: 4px; margin-left: 5px; vertical-align: baseline; }
-.login-dots i { height: .14em; width: .14em; background: var(--ssi-red); border-radius: 50%; }
+.login-dots { display: inline-block; margin-left: 3px; color: var(--ssi-red); }
 .login-progress {
   width: min(272px, 72vw);
   height: 6px;
@@ -121,9 +120,7 @@
   .login-art .tassel { transform-origin: 321px 154px; animation: study-swing 4.6s ease-in-out infinite; }
   .login-art .spark { animation: study-spark 3s ease-in-out infinite; }
   .login-art .late { animation-delay: -1.5s; }
-  .login-dots i { animation: study-dots 1.45s infinite; }
-  .login-dots i:nth-child(2) { animation-delay: .16s; }
-  .login-dots i:nth-child(3) { animation-delay: .32s; }
+  .login-dots { animation: study-dots 1.45s ease-in-out infinite; }
   .login-progress::after { animation: study-load 1.35s ease-in-out infinite alternate; }
 }
 @keyframes study-float { 50% { transform: translateY(-9px); } }

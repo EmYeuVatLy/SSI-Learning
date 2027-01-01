@@ -57,7 +57,7 @@ export function LoginStatus({ loggingOut = false }: { loggingOut?: boolean }) {
         <StudyArtwork />
         <h1>
           {loggingOut ? 'Đang đăng xuất' : 'Đang đăng nhập'}
-          <span className="login-dots" aria-hidden="true"><i /><i /><i /></span>
+          <span className="login-dots">…</span>
         </h1>
         <p>{loggingOut ? 'Đang kết thúc phiên làm việc của bạn' : 'Đang chuẩn bị không gian học tập của bạn'}</p>
         <div className="login-progress" aria-hidden="true" />
