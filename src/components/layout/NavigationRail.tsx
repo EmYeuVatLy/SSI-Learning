@@ -1,5 +1,6 @@
-import { Menu } from 'lucide-react';
+import { Menu, Power } from 'lucide-react';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { desktopExit } from '../common/DesktopExit';
 import './NavigationRail.css';
 
 export interface RailLink {
@@ -67,9 +68,13 @@ export function NavigationRail({ links, inboxOpen }: { links: RailLink[]; inboxO
     setTip({ text, y: Math.min(innerHeight - 24, rect.top + rect.height / 2) });
   }
 
+  function describeExit(element: HTMLElement) {
+    const rect = element.getBoundingClientRect();
+    setTip({text:'Thoát ứng dụng', y:rect.top + rect.height / 2});
+  }
   const action = open ? 'Đóng menu điều hướng' : 'Mở menu điều hướng';
   return (
-    <aside id="ssi-primary-sidebar" className="ssi-sidebar" data-open={open}
+    <aside id="ssi-primary-sidebar" className="ssi-sidebar" data-open={open} data-desktop-exit={!!desktopExit || undefined}
       role={drawer ? 'dialog' : undefined} aria-modal={drawer || undefined} aria-label="Menu điều hướng"
       onKeyDown={event => {
         if (event.key === 'Escape') {
@@ -77,7 +82,7 @@ export function NavigationRail({ links, inboxOpen }: { links: RailLink[]; inboxO
           setDrawer(false);
         }
         if (!drawer || event.key !== 'Tab') return;
-        const last = event.currentTarget.querySelector<HTMLAnchorElement>('a:last-of-type');
+        const last = event.currentTarget.querySelector<HTMLElement>(desktopExit ? '.ssi-exit' : 'a:last-of-type');
         if (event.shiftKey && event.target === button.current) {
           event.preventDefault();
           last?.focus();
@@ -113,6 +118,19 @@ export function NavigationRail({ links, inboxOpen }: { links: RailLink[]; inboxO
           </a>
         ))}
       </nav>
+      {desktopExit && <div className="ssi-rail-footer" inert={!open}>
+        <button type="button" className="ssi-exit" aria-label="Thoát ứng dụng" aria-haspopup="dialog"
+          onPointerEnter={e => describeExit(e.currentTarget)}
+          onPointerLeave={() => setTip(null)}
+          onFocus={e => {if (e.currentTarget.matches(':focus-visible')) describeExit(e.currentTarget)}}
+          onBlur={() => setTip(null)}
+          onClick={() => {
+            setTip(null);
+            desktopExit?.postMessage('ssi.requestExit');
+          }}>
+          <Power size={21} strokeWidth={2} aria-hidden="true" />
+        </button>
+      </div>}
       {tip && open && <div className="ssi-rail-tip" role="tooltip" style={{ top: tip.y }}>{tip.text}</div>}
     </aside>
   );

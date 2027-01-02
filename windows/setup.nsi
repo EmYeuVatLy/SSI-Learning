@@ -6,14 +6,14 @@ SetFont "Segoe UI" 9
 !include "x64.nsh"
 !include "WinVer.nsh"
 Name "SSI Training"
-OutFile "..\downloads\SSI-Training-1.0.1-win-x64.exe"
+OutFile "..\downloads\SSI-Training-1.0.2-win-x64.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\SSI Training"
 SetCompressor /SOLID lzma
-VIProductVersion "1.0.1.0"
+VIProductVersion "1.0.2.0"
 VIAddVersionKey "ProductName" "SSI Training"
 VIAddVersionKey "FileDescription" "Cài đặt SSI Training cho Windows"
-VIAddVersionKey "FileVersion" "1.0.1"
+VIAddVersionKey "FileVersion" "1.0.2"
 VIAddVersionKey "LegalCopyright" "SSI Training"
 !define MUI_ICON "ssi.ico"
 !define MUI_UNICON "ssi.ico"
@@ -83,7 +83,7 @@ Section
   CreateShortcut "$SMPROGRAMS\SSI Training.lnk" "$INSTDIR\SSI Training.exe"
   CreateShortcut "$DESKTOP\SSI Training.lnk" "$INSTDIR\SSI Training.exe"
   WriteRegStr HKCU "${ARP}" "DisplayName" "SSI Training"
-  WriteRegStr HKCU "${ARP}" "DisplayVersion" "1.0.1"
+  WriteRegStr HKCU "${ARP}" "DisplayVersion" "1.0.2"
   WriteRegStr HKCU "${ARP}" "DisplayIcon" "$INSTDIR\SSI Training.exe"
   WriteRegStr HKCU "${ARP}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${ARP}" "NoModify" 1

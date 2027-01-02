@@ -87,6 +87,8 @@ type Question = {
   cancelLabel?: string | null;
 };
 type DecisionProps = Question & {
+  icon?: typeof Info;
+  focusCancel?: boolean;
   onClose: () => void;
   onConfirm: () => void;
   busy?: boolean;
@@ -94,7 +96,7 @@ type DecisionProps = Question & {
   children?: React.ReactNode;
 };
 
-export function Decision({title, message, context, tone='warning', confirmLabel, cancelLabel='Hủy',
+export function Decision({icon, focusCancel, title, message, context, tone='warning', confirmLabel, cancelLabel='Hủy',
   onClose, onConfirm, busy, disabled, children}: DecisionProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState('');
@@ -107,12 +109,13 @@ export function Decision({title, message, context, tone='warning', confirmLabel,
   }, []);
   useEffect(() => { if (busy) setError(''); }, [busy]);
   const leaving = useRef(false);
-  const Icon = icons[tone];
+  const Icon = icon ?? icons[tone];
   const description = React.useId();
   useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
-    dialog.querySelector('textarea')?.focus();
+    if (focusCancel) dialog.querySelector<HTMLButtonElement>('.feedback-buttons button')?.focus();
+    else dialog.querySelector('textarea')?.focus();
     return () => dialog.close();
   }, []);
   function finish(callback: () => void) {
@@ -136,7 +139,7 @@ export function Decision({title, message, context, tone='warning', confirmLabel,
     <div>
       <span className="feedback-icon"><Icon size={25}/></span>
       <button type="button" disabled={busy} className="feedback-x" onClick={() => finish(onClose)}
-        aria-label="Đóng cửa sổ"><X size={19}/></button>
+        aria-label={focusCancel ? "Đóng hộp thoại" : "Đóng cửa sổ"}><X size={19}/></button>
       <h2>{title}</h2>
       <p id={description}>{message}</p>
       {context && <div className="feedback-context">{context}</div>}

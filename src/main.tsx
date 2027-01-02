@@ -1,5 +1,6 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
+import { setupDesktopExit } from './components/common/DesktopExit';
 import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/500.css';
 import '@fontsource/be-vietnam-pro/600.css';
@@ -29,6 +30,7 @@ import {AndroidDownloadPage, PwaControls} from './components/common/PwaControls'
 import {setupNative} from './services/native';
 
 if(import.meta.env.MODE!=='native' && new URLSearchParams(location.search).get('inbox')==='1') sessionStorage.setItem('ssi:inbox','1');
+setupDesktopExit();
 const root = createRoot(document.getElementById('root')!);
 if(import.meta.env.MODE!=='native' && ['/ket-noi','/mo-ung-dung'].includes(location.pathname)) {
   const ticket=location.pathname==='/ket-noi'?location.hash.slice(1):'';

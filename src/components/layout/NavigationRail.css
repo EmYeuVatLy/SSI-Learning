@@ -129,3 +129,31 @@
 @keyframes ssi-rail-label {
   from { opacity: 0; transform: translate(-5px, -50%) }
 }
+
+/* Pin the exit control outside the scrollable list on Windows. */
+.ssi-sidebar[data-desktop-exit] { --exit-height: calc(70px + env(safe-area-inset-bottom)) }
+.ssi-sidebar[data-desktop-exit] #ssi-rail-links {height: calc(100dvh - var(--rail-top) - var(--exit-height)); padding-bottom: 6px}
+.ssi-rail-footer {
+  position: absolute; top: calc(100dvh - var(--exit-height)); left: 0;
+  width: 100%; height: var(--exit-height); padding: 12px 10px 14px;
+  background: var(--rail-bg);
+}
+.ssi-rail-footer::before {
+  content: ''; position: absolute; inset: 0 13px auto; height: 1px; background: #ffffff30;
+}
+.ssi-sidebar[data-open=false] .ssi-rail-footer {visibility:hidden; transform: translateX(-100%)}
+.ssi-rail-footer .ssi-exit {
+  display: grid; place-items:center; width:44px; height:44px;
+  border-radius:12px; background: #ffffff10; color:#f1f6ff;
+  cursor:pointer; border:1px solid #ffffff12;
+}
+.ssi-rail-footer .ssi-exit:is(:hover,:focus-visible) {background:#d7193f; color:#fff; border-color:transparent}
+.ssi-rail-footer .ssi-exit:focus-visible {outline:2px solid white;outline-offset:2px}
+.ssi-rail-footer .ssi-exit:active {background:#ba1133}
+@media (prefers-reduced-motion: no-preference) {
+  .ssi-rail-footer {transition: transform 180ms ease-out,visibility 180ms}
+  .ssi-exit {transition: background-color 140ms,color 140ms}
+  .ssi-exit svg {transition:transform 130ms ease-out}
+  .ssi-exit:hover svg {transform:scale(1.08)}
+  .ssi-exit:active svg {transform:scale(.9)}
+}

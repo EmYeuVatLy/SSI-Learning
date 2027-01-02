@@ -8,7 +8,7 @@ using System.Reflection;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("SSI Training")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.0.2.0")]
 
 internal partial class Portal : Form
 {
@@ -21,6 +21,7 @@ internal partial class Portal : Form
     private FormWindowState previous;
     private Rectangle bounds;
     private bool full;
+    private bool exitReady, exitPending, exitApproved;
     private readonly string origin;
     private readonly string profile;
 
@@ -83,13 +84,17 @@ internal partial class Portal : Form
         catch { MessageBox.Show("Không mở được liên kết trong trình duyệt mặc định.", "SSI Training"); }
     }
 
-    private async Task Initialize(CoreWebView2Environment env)
+    private async Task Initialize(CoreWebView2Environment env, bool mainWindow = true)
     {
         await view.EnsureCoreWebView2Async(env);
         var core = view.CoreWebView2;
-        core.Settings.UserAgent += " SSITrainingDesktop/1.0";
+        core.Settings.UserAgent += " SSITrainingDesktop/1.0.2" + (mainWindow ? " SSIExit/1" : "");
         core.Settings.AreHostObjectsAllowed = false;
-        core.Settings.IsWebMessageEnabled = false;
+        core.Settings.IsWebMessageEnabled = mainWindow;
+        if (mainWindow) {
+            core.ContentLoading += (s,e) => { exitReady = exitPending = false; };
+            core.WebMessageReceived += HandleExitMessage;
+        }
         core.Settings.IsPasswordAutosaveEnabled = false;
         core.Settings.IsGeneralAutofillEnabled = false;
         core.Settings.AreDevToolsEnabled = false;
@@ -108,7 +113,7 @@ internal partial class Portal : Form
             var child = new Portal(origin, profile, false);
             try {
                 child.Show();
-                await child.Initialize(env);
+                await child.Initialize(env, false);
                 e.NewWindow = child.view.CoreWebView2;
             } catch {
                 child.Close();
@@ -143,20 +148,63 @@ internal partial class Portal : Form
         core.WindowCloseRequested += delegate { Close(); };
         core.ProcessFailed += (s,e) => {
             if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) {
+                exitReady = exitPending = false;
                 status.Text = "Phiên hiển thị bị gián đoạn. Hãy tải lại.";
                 status.Visible = retry.Visible = true;
             } else if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) {
+                exitReady = exitPending = false;
                 MessageBox.Show("Phiên ứng dụng bị gián đoạn. Vui lòng mở lại SSI Training.", Text);
                 Close();
             }
         };
     }
+
+    // Limit this protocol to the main portal document. Documents and blobs cannot close the app.
+    private bool PortalDocument(string url) {
+        Uri uri;
+        return Uri.TryCreate(url, UriKind.Absolute, out uri) && uri.UserInfo.Length == 0 &&
+            String.Equals(uri.GetLeftPart(UriPartial.Authority), origin, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void HandleExitMessage(object sender, CoreWebView2WebMessageReceivedEventArgs e) {
+        if (exitApproved || !PortalDocument(e.Source) || !PortalDocument(view.CoreWebView2.Source)) return;
+        switch (e.WebMessageAsJson) {
+            case "\"ssi.exitReady\"":
+                exitReady = true;
+                break;
+            case "\"ssi.requestExit\"":
+                if (exitReady && !exitPending) BeginInvoke(new Action(Close));
+                break;
+            case "\"ssi.exitCanceled\"":
+                if (!exitPending) return;
+                exitPending = false;
+                view.Focus();
+                break;
+            case "\"ssi.exitAccepted\"":
+                if (!exitPending) return;
+                exitApproved = true;
+                BeginInvoke(new Action(Close));
+                break;
+        }
+    }
+
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        if (e.CloseReason == CloseReason.UserClosing && view.Source != null && view.Source.AbsolutePath != "/login" && Internal(view.Source.AbsoluteUri) &&
-            !retry.Visible && MessageBox.Show("Bạn muốn thoát SSI Training? Hãy lưu bài hoặc nộp bài kiểm tra trước khi thoát.",
-                Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
-            e.Cancel = true;
+        if (e.CloseReason == CloseReason.UserClosing && !exitApproved && view.Source != null &&
+            view.Source.AbsolutePath != "/login" && Internal(view.Source.AbsoluteUri) && !retry.Visible) {
+            if (exitReady && PortalDocument(view.Source.AbsoluteUri)) {
+                e.Cancel = true;
+                if (!exitPending) {
+                    exitPending = true;
+                    view.Focus();
+                    view.CoreWebView2.PostWebMessageAsString("ssi.askExit");
+                }
+            } else {
+                // Startup, documents and cached web builds predating the exit protocol.
+                e.Cancel = MessageBox.Show(this, "Bạn muốn thoát SSI Training? Hãy lưu bài hoặc nộp bài kiểm tra trước khi thoát.",
+                    Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes;
+            }
+        }
         base.OnFormClosing(e);
     }
 }
